@@ -1,3 +1,5 @@
+import type { KodeCakupan, KodePeran, KodeStatusPengguna } from '@hibudget/shared';
+
 /** Alamat dasar API; dapat diatur lewat VITE_API_BASE_URL. */
 export const ALAMAT_API = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000/api/v1';
 
@@ -130,4 +132,79 @@ export function setelUlangKataSandi(
     method: 'POST',
     body: JSON.stringify({ token, kataSandi }),
   });
+}
+
+// ───────────────────────────────────────────────────────────────────────────────
+// US-09 — administrasi pengguna (API-04, FR-44b).
+// ───────────────────────────────────────────────────────────────────────────────
+
+export interface RingkasanPengguna {
+  id: string;
+  nama: string;
+  email: string;
+  peran: KodePeran[];
+  cakupan: KodeCakupan;
+  status: KodeStatusPengguna;
+  terakhirMasuk: string | null;
+  undanganMenunggu: boolean;
+}
+
+export interface DaftarPengguna {
+  pengguna: RingkasanPengguna[];
+  peranTanpaPenggunaAktif: KodePeran[];
+}
+
+export interface HasilTambahPengguna {
+  pengguna: RingkasanPengguna;
+  undangan: { kedaluwarsa: string; tautan?: string };
+}
+
+/** API-04 `GET /users`. */
+export function ambilDaftarPengguna(): Promise<DaftarPengguna> {
+  return panggil<DaftarPengguna>('/users');
+}
+
+/** API-04 `POST /users` — menambah pengguna; tautan undangan dikirim server (FR-44d). */
+export function tambahPengguna(badan: {
+  nama: string;
+  email: string;
+  peran: KodePeran[];
+  cakupan: KodeCakupan;
+}): Promise<HasilTambahPengguna> {
+  return panggil<HasilTambahPengguna>('/users', {
+    method: 'POST',
+    body: JSON.stringify(badan),
+  });
+}
+
+/** API-04 `PATCH /users/:id/roles`. */
+export function ubahPeranPengguna(id: string, peran: KodePeran[]): Promise<RingkasanPengguna> {
+  return panggil<RingkasanPengguna>(`/users/${id}/roles`, {
+    method: 'PATCH',
+    body: JSON.stringify({ peran }),
+  });
+}
+
+/** API-04 `PATCH /users/:id/scope` (K-30). */
+export function ubahCakupanPengguna(id: string, cakupan: KodeCakupan): Promise<RingkasanPengguna> {
+  return panggil<RingkasanPengguna>(`/users/${id}/scope`, {
+    method: 'PATCH',
+    body: JSON.stringify({ cakupan }),
+  });
+}
+
+/** API-04 `PATCH /users/:id/status`. */
+export function ubahStatusPengguna(
+  id: string,
+  status: 'aktif' | 'nonaktif',
+): Promise<RingkasanPengguna> {
+  return panggil<RingkasanPengguna>(`/users/${id}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  });
+}
+
+/** Mengirim tautan setel ulang kata sandi dari layar Pengguna & Peran (FR-44d). */
+export function kirimSetelUlang(id: string): Promise<{ kedaluwarsa: string; tautan?: string }> {
+  return panggil(`/users/${id}/reset-password`, { method: 'POST' });
 }
