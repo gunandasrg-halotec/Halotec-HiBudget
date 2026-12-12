@@ -34,28 +34,28 @@ const PENGANGGARAN: KodePeran[] = [P.dir, P.gaf, P.amf, P.ama, P.mdn, P.jkt];
 const MANAJEMEN: KodePeran[] = [P.dir, P.gaf, P.amf, P.ama];
 
 export const MENU: MenuAplikasi[] = [
-  { kunci: 'dasbor', label: 'Dasbor', kelompok: 'Beranda', peran: SEMUA, cerita: 'US-40' },
+  { kunci: 'dasbor', label: 'Dasbor', kelompok: 'Beranda', peran: SEMUA, cerita: 'US-53' },
 
   {
     kunci: 'tahunan',
     label: 'Anggaran Tahunan',
     kelompok: 'Penganggaran',
     peran: PENGANGGARAN,
-    cerita: 'US-15',
+    cerita: 'US-19',
   },
   {
     kunci: 'kas',
     label: 'Anggaran Kas Mingguan',
     kelompok: 'Penganggaran',
     peran: PENGANGGARAN,
-    cerita: 'US-25',
+    cerita: 'US-42',
   },
   {
     kunci: 'aturan',
     label: 'Aturan Waktu Kas',
     kelompok: 'Penganggaran',
     peran: MANAJEMEN,
-    cerita: 'US-24',
+    cerita: 'US-18',
   },
 
   {
@@ -63,7 +63,7 @@ export const MENU: MenuAplikasi[] = [
     label: 'Kotak Persetujuan',
     kelompok: 'Persetujuan',
     peran: MANAJEMEN,
-    cerita: 'US-30',
+    cerita: 'US-33',
   },
 
   {
@@ -71,21 +71,21 @@ export const MENU: MenuAplikasi[] = [
     label: 'Anggaran vs Realisasi',
     kelompok: 'Realisasi (dari Jurnal)',
     peran: MANAJEMEN,
-    cerita: 'US-35',
+    cerita: 'US-57',
   },
   {
     kunci: 'pend',
     label: 'Pendapatan: Invoice vs Kas',
     kelompok: 'Realisasi (dari Jurnal)',
     peran: MANAJEMEN,
-    cerita: 'US-36',
+    cerita: 'US-58',
   },
   {
     kunci: 'lapkas',
     label: 'Laporan Kas Mingguan',
     kelompok: 'Realisasi (dari Jurnal)',
     peran: MANAJEMEN,
-    cerita: 'US-37',
+    cerita: 'US-59',
   },
 
   {
@@ -93,14 +93,14 @@ export const MENU: MenuAplikasi[] = [
     label: 'Proyek & Kategori',
     kelompok: 'Master Data',
     peran: MANAJEMEN,
-    cerita: 'US-16',
+    cerita: 'US-15',
   },
   {
     kunci: 'aset',
     label: 'Item Aset CAPEX',
     kelompok: 'Master Data',
     peran: MANAJEMEN,
-    cerita: 'US-20',
+    cerita: 'US-17',
   },
   {
     kunci: 'akun',
@@ -122,7 +122,7 @@ export const MENU: MenuAplikasi[] = [
     label: 'Sinkronisasi Jurnal',
     kelompok: 'Sistem',
     peran: [P.dir, P.gaf, P.amf, P.adm],
-    cerita: 'US-33',
+    cerita: 'US-51',
   },
   {
     kunci: 'user',
