@@ -194,11 +194,62 @@ model TahunAnggaran {
 
   realisasiAkun RealisasiAkunBulan[]
   piutangAwal   PiutangTerbuka[]
+  proyek        ProyekTahun[]
 
   @@map("fiscal_year")
 }
 
 /// ENT-06 — kelompok akun untuk tampilan laba rugi dan dasbor.
+/// Empat kategori pendapatan (FR-04, K-07, K-26).
+enum KategoriPendapatan {
+  carry_over
+  contracted
+  committed
+  leads
+
+  @@map("kategori_pendapatan")
+}
+
+/// ENT-07 — master proyek (FR-03, K-09, K-16). Proyek Committed Work/Leads boleh belum
+/// punya produk di Jurnal; tautannya diisi setelah kontrak terbit.
+model Proyek {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code                  String   @unique
+  name                  String
+  startYear             Int      @map("start_year")
+  jurnalProductId       String?  @map("jurnal_product_id")
+  jurnalProductName     String?  @map("jurnal_product_name")
+  jurnalProductCategory String?  @map("jurnal_product_category")
+  revenueAccountId      String   @map("revenue_account_id") @db.Uuid
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy             String?  @map("created_by") @db.Uuid
+  updatedBy             String?  @map("updated_by") @db.Uuid
+
+  akunPendapatan Akun          @relation(fields: [revenueAccountId], references: [id])
+  perTahun       ProyekTahun[]
+
+  @@map("project")
+}
+
+/// ENT-08 — kategori proyek per tahun anggaran (FR-04, K-26).
+model ProyekTahun {
+  id           String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectId    String             @map("project_id") @db.Uuid
+  fiscalYearId String             @map("fiscal_year_id") @db.Uuid
+  category     KategoriPendapatan
+  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedBy    String?            @map("updated_by") @db.Uuid
+
+  proyek Proyek        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tahun  TahunAnggaran @relation(fields: [fiscalYearId], references: [id])
+
+  @@unique([projectId, fiscalYearId])
+  @@index([fiscalYearId, category])
+  @@map("project_year")
+}
+
 model KelompokAkun {
   id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   code         String   @unique
@@ -233,6 +284,7 @@ model Akun {
   kelompok  KelompokAkun?        @relation(fields: [groupCode], references: [code])
   realisasi RealisasiAkunBulan[]
   saldoBank RealisasiSaldoBank[]
+  proyek    Proyek[]
 
   @@index([groupCode])
   @@index([type])

@@ -4,3 +4,4 @@ export * from './persetujuan.js';
 export * from './uang.js';
 export * from './tahun.js';
 export * from './akun.js';
+export * from './proyek.js';

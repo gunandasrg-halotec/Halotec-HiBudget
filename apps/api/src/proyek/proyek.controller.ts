@@ -1,0 +1,76 @@
+/**
+ * API-07 — master proyek (US-15, FR-03, FR-04).
+ *
+ * Melihat: seluruh peran. Menambah dan mengubah: Asisten Manajer Finance (SRS §6.2 "Master
+ * proyek"), Direktur lewat Super User; hanya selama tahun anggarannya dapat disunting
+ * (mockup `annualLocked`, SRS-S06).
+ */
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { peranAktor, type KategoriPendapatan, type KodePeran } from '@hibudget/shared';
+import { Butuh, ButuhKeadaan } from '../akses/dekorator.js';
+import { PenggunaSaatIni } from '../auth/publik.decorator.js';
+import type { MuatanAkses } from '../auth/auth.service.js';
+import { DtoSaringanProyek, DtoTambahProyek, DtoUbahKategori, DtoUbahProyek } from './dto.js';
+import {
+  ProyekService,
+  type Aktor,
+  type DaftarProyek,
+  type RingkasanProyek,
+} from './proyek.service.js';
+import { KategoriProyekService } from './kategori-proyek.service.js';
+
+function aktorDari(m: MuatanAkses): Aktor {
+  return { id: m.sub, peran: peranAktor(m.peran as KodePeran[], m.super) };
+}
+
+@Controller('projects')
+export class ProyekController {
+  constructor(
+    private readonly proyek: ProyekService,
+    private readonly kategori: KategoriProyekService,
+  ) {}
+
+  @Get()
+  @Butuh('lihat_anggaran')
+  daftar(@Query() q: DtoSaringanProyek): Promise<DaftarProyek> {
+    return this.proyek.daftar(q.year);
+  }
+
+  @Post()
+  @Butuh('kelola_master')
+  @ButuhKeadaan({ dokumen: 'tahun_anggaran', sumber: { dari: 'body', kunci: 'year' } })
+  tambah(@Body() b: DtoTambahProyek, @PenggunaSaatIni() a: MuatanAkses): Promise<RingkasanProyek> {
+    return this.proyek.tambah(
+      {
+        year: b.year,
+        name: b.name,
+        category: b.category as KategoriPendapatan,
+        revenueAccountId: b.revenueAccountId,
+        jurnalProductName: b.jurnalProductName ?? null,
+      },
+      aktorDari(a),
+    );
+  }
+
+  @Patch(':id')
+  @Butuh('kelola_master')
+  ubah(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() b: DtoUbahProyek,
+    @PenggunaSaatIni() a: MuatanAkses,
+  ): Promise<RingkasanProyek> {
+    return this.proyek.ubah(id, b, aktorDari(a));
+  }
+
+  /** API-07 `PATCH /projects/:id/category` — kategori per tahun anggaran (FR-04, K-26). */
+  @Patch(':id/category')
+  @Butuh('kelola_master')
+  @ButuhKeadaan({ dokumen: 'tahun_anggaran', sumber: { dari: 'body', kunci: 'year' } })
+  ubahKategori(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() b: DtoUbahKategori,
+    @PenggunaSaatIni() a: MuatanAkses,
+  ): Promise<RingkasanProyek> {
+    return this.kategori.pindahkan(id, b.year, b.category as KategoriPendapatan, aktorDari(a));
+  }
+}

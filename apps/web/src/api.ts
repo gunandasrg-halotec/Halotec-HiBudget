@@ -320,3 +320,49 @@ export function ubahLokasiAkun(
     body: JSON.stringify({ location }),
   });
 }
+
+// ───────────────────────────────────────────────────────────────────────────────
+// US-15 — master proyek (API-07, FR-03, FR-04).
+// ───────────────────────────────────────────────────────────────────────────────
+
+export type KategoriPendapatan = 'carry_over' | 'contracted' | 'committed' | 'leads';
+
+export interface RingkasanProyek {
+  id: string;
+  code: string;
+  name: string;
+  startYear: number;
+  jurnalProductName: string | null;
+  akun: { id: string; code: string; name: string };
+  category: KategoriPendapatan;
+}
+
+export interface DaftarProyek {
+  tahun: number | null;
+  proyek: RingkasanProyek[];
+}
+
+export function ambilProyek(year?: number): Promise<DaftarProyek> {
+  return panggil<DaftarProyek>(`/projects${year ? `?year=${year}` : ''}`);
+}
+
+export function tambahProyek(badan: {
+  year: number;
+  name: string;
+  category: KategoriPendapatan;
+  revenueAccountId: string;
+  jurnalProductName: string;
+}): Promise<RingkasanProyek> {
+  return panggil<RingkasanProyek>('/projects', { method: 'POST', body: JSON.stringify(badan) });
+}
+
+export function ubahKategoriProyek(
+  id: string,
+  year: number,
+  category: KategoriPendapatan,
+): Promise<RingkasanProyek> {
+  return panggil<RingkasanProyek>(`/projects/${id}/category`, {
+    method: 'PATCH',
+    body: JSON.stringify({ year, category }),
+  });
+}
