@@ -35,7 +35,9 @@ export function gambarLayar(
   });
   vi.spyOn(api, 'ambilTahunAnggaran').mockResolvedValue({
     aktif: 2027,
-    daftar: [{ id: 't-27', year: 2027, status, openingCash: '0.00', aktif: true }],
+    daftar: [
+      { id: 't-27', year: 2027, status, openingCash: '0.00', aktif: true, versiBerlaku: null },
+    ],
   });
   return render(
     <QueryClientProvider

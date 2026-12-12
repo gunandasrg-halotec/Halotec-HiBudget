@@ -9,6 +9,7 @@ import { ambilKesehatan, ambilTahunAnggaran } from '../api';
 import { Catatan, Kartu, IsiKartu, KepalaKartu, PenyediaToast } from '../komponen';
 import { GaleriKomponen } from '../halaman/GaleriKomponen';
 import { HalamanAkun } from '../halaman/HalamanAkun';
+import { HalamanAnggaranTahunan } from '../halaman/HalamanAnggaranTahunan';
 import { HalamanAturanKas } from '../halaman/HalamanAturanKas';
 import { HalamanAudit } from '../halaman/HalamanAudit';
 import { HalamanPengguna } from '../halaman/HalamanPengguna';
@@ -43,6 +44,7 @@ function Isi({ kunci }: { kunci: string }) {
   if (kunci === 'akun') return <HalamanAkun />;
   if (kunci === 'proyek') return <HalamanProyek />;
   if (kunci === 'aturan') return <HalamanAturanKas />;
+  if (kunci === 'tahunan') return <HalamanAnggaranTahunan />;
 
   const menu = cariMenu(kunci);
   if (!menu) return null;

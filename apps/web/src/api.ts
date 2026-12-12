@@ -256,6 +256,7 @@ export interface RingkasanTahun {
   /** String desimal (SRS §7). */
   openingCash: string;
   aktif: boolean;
+  versiBerlaku: number | null;
 }
 
 export interface DaftarTahun {
@@ -449,4 +450,26 @@ export function ubahAturanTagih(
     method: 'PATCH',
     body: JSON.stringify({ year, category, timing }),
   });
+}
+
+// ───────────────────────────────────────────────────────────────────────────────
+// US-19 — dokumen anggaran tahunan (API-11, FR-14j).
+// ───────────────────────────────────────────────────────────────────────────────
+
+export interface RingkasanAnggaranTahunan {
+  id: string;
+  year: number;
+  version: number;
+  status: 'draf' | 'diajukan' | 'berlaku' | 'ditutup';
+  statusTampil: 'draf' | 'menunggu_gaf' | 'menunggu_dir' | 'berlaku' | 'ditutup';
+  persetujuan: { gaf: string | null; dir: string | null };
+  diajukan: string | null;
+  ditutup: string | null;
+  catatanBukaKembali: string | null;
+  hak: { isi: boolean; ajukan: boolean; setujui: boolean; tutup: boolean; bukaKembali: boolean };
+  cakupan: 'all' | 'medan' | 'jakarta';
+}
+
+export function ambilAnggaranTahunan(year: number): Promise<RingkasanAnggaranTahunan> {
+  return panggil<RingkasanAnggaranTahunan>(`/annual/${year}`);
 }

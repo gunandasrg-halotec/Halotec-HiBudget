@@ -5,6 +5,20 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-19 — Dokumen anggaran tahunan
+
+- Migrasi `us_19_dokumen_anggaran_tahunan`: ENT-14 `annual_budget` (versi, status
+  `draf/diajukan/berlaku/ditutup`, jejak persetujuan GAF dan Direktur, penutupan). Indeks unik
+  parsial menjaga satu versi berlaku per tahun (BR-01). Tahun yang sudah ada mendapat versi 1.
+- Membuat tahun anggaran sekaligus membuat dokumen versi 1 berstatus draf; status tahun
+  mengikuti dokumen. `GET /fiscal-years` menyertakan `versiBerlaku`.
+- API-11 `GET /annual/:year`: dokumen berlaku (atau versi terbaru), status tampil
+  (menunggu GAF/Direktur), hak pengguna (isi, ajukan, setujui, tutup, buka kembali), dan
+  cakupan pengisian (K-15). Penjaga keadaan mengenali dokumen `anggaran_tahunan` (BR-02).
+- Web: kerangka layar **Anggaran Tahunan** sesuai `P.tahunan` — cip versi dan status, alur
+  persetujuan, catatan sesuai keadaan, dan tujuh tab (Laba Rugi lebih dulu, FR-14a). Isi tab
+  menyusul di US-20 s.d. US-23 dan US-35.
+
 ### US-18 — Aturan waktu kas
 
 - Migrasi `us_18_aturan_waktu_kas`: ENT-11 `cash_rule`, ENT-12 `cash_rule_account`, ENT-13

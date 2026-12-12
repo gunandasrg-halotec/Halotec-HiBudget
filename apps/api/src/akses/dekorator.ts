@@ -31,7 +31,7 @@ export const Butuh = (...kemampuan: Kemampuan[]) => SetMetadata(KUNCI_KEMAMPUAN,
 export const ButuhCakupanAkun = (sumber: SumberNilai) => SetMetadata(KUNCI_CAKUPAN_AKUN, sumber);
 
 /** Jenis dokumen yang keadaannya dapat diperiksa (SRS-S06). */
-export type JenisDokumen = 'tahun_anggaran';
+export type JenisDokumen = 'tahun_anggaran' | 'anggaran_tahunan';
 
 export interface SyaratKeadaan {
   dokumen: JenisDokumen;

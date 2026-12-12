@@ -180,6 +180,13 @@ async function main(): Promise<void> {
     },
     update: { openingCash: bukuBesar.kasAwalTahun },
   });
+  // US-19: tahun anggaran selalu punya dokumen anggaran tahunan; status dokumen sama dengan
+  // status tahunnya (data uji 2026 sudah berlaku).
+  if ((await prisma.anggaranTahunan.count({ where: { fiscalYearId: tahun.id } })) === 0) {
+    await prisma.anggaranTahunan.create({
+      data: { fiscalYearId: tahun.id, version: 1, status: 'berlaku' },
+    });
+  }
 
   // ── Salinan realisasi ───────────────────────────────────────────────────────
   // Data uji selalu ditulis ulang dari awal agar hasilnya sama setiap kali dijalankan.

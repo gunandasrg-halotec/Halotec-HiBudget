@@ -144,7 +144,7 @@ export function HalamanTahunAnggaran() {
                   <td>
                     <Cip ragam={RAGAM_STATUS[t.status]}>{NAMA_STATUS_TAHUN[t.status]}</Cip>
                   </td>
-                  <td>{t.status === 'berlaku' || t.status === 'ditutup' ? 'v1' : '—'}</td>
+                  <td>{t.versiBerlaku ? `v${t.versiBerlaku}` : '—'}</td>
                   <td>
                     {t.aktif ? 'Tahun anggaran aktif · ' : ''}
                     Saldo kas awal {formatRupiah(Number(t.openingCash))}
