@@ -5,6 +5,19 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-17 — Item aset CAPEX
+
+- Migrasi `us_17_item_aset_capex`: ENT-10 `capex_item` (kode `A-n`, nama, kategori aset) dan
+  ENT-16 `capex_line` (dokumen tahunan × item × bulan 1–12, unik).
+- API-08 `GET /capex-items?year=` (nilai per bulan dari dokumen tahun itu dan total CAPEX),
+  `POST` (item baru + nilai pada bulan perolehan), `PATCH /capex-items/:id`,
+  `DELETE /capex-items/:id?year=`. Mengubah: Asisten Manajer Finance (Direktur lewat Super
+  User); tambah/hapus hanya selama dokumen tahunan dapat disunting (BR-02). Audit tiap
+  perubahan. Item yang bernilai pada dokumen lain tidak dapat dihapus
+  (`DOCS/issues/2026-12-12_item-aset-capex-ubah-hapus.md`).
+- Web: layar **Item Aset CAPEX** sesuai `P.aset` dengan modal tambah (nama, kategori, bulan
+  perolehan, nilai) serta tindakan Ubah · Hapus. `TombolTautan` dipindah ke `komponen/`.
+
 ### US-19 — Dokumen anggaran tahunan
 
 - Migrasi `us_19_dokumen_anggaran_tahunan`: ENT-14 `annual_budget` (versi, status

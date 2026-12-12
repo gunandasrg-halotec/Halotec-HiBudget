@@ -7,7 +7,6 @@
  * Tidak ada kolom kata sandi di mana pun (FR-44d, K-37).
  */
 import { useMemo, useState } from 'react';
-import type { ButtonHTMLAttributes } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   KODE_CAKUPAN,
@@ -43,6 +42,7 @@ import {
   Pilihan,
   Tabel,
   Tombol,
+  TombolTautan,
   useToast,
 } from '../komponen';
 import { usePenggunaMasuk } from '../tataletak/sesi';
@@ -73,31 +73,6 @@ const CAKUPAN_KHAS: Record<KodePeran, string> = {
   staff_jkt: 'Akun/lokasi Jakarta',
   admin: 'Semua unit',
 };
-
-/**
- * Tindakan baris berupa tautan teks yang dipisah titik tengah, seperti kolom terakhir
- * tabel pengguna pada mockup v1.0. Tetap `<button>` agar dapat dinonaktifkan dan terbaca
- * pembaca layar sebagai tindakan, bukan perpindahan halaman.
- */
-function TombolTautan({
-  warna = 'biasa',
-  className,
-  ...sisa
-}: ButtonHTMLAttributes<HTMLButtonElement> & { warna?: 'biasa' | 'ok' | 'bahaya' }) {
-  const KELAS_WARNA = { biasa: 'text-merek-tua', ok: 'text-ok', bahaya: 'text-bahaya' };
-  return (
-    <button
-      type="button"
-      {...sisa}
-      className={[
-        'cursor-pointer bg-transparent p-0 underline underline-offset-2',
-        'disabled:cursor-not-allowed disabled:no-underline disabled:opacity-45',
-        KELAS_WARNA[warna],
-        className ?? '',
-      ].join(' ')}
-    />
-  );
-}
 
 function CipStatus({ pengguna }: { pengguna: RingkasanPengguna }) {
   if (pengguna.status === 'menunggu_aktivasi') return <Cip ragam="ingat">Menunggu aktivasi</Cip>;

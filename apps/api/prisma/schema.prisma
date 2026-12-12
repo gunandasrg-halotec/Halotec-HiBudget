@@ -348,9 +348,44 @@ model AnggaranTahunan {
   updatedBy      String?               @map("updated_by") @db.Uuid
 
   tahun TahunAnggaran @relation(fields: [fiscalYearId], references: [id])
+  capex BarisCapex[]
 
   @@unique([fiscalYearId, version])
   @@map("annual_budget")
+}
+
+/// ENT-10 — item aset CAPEX, ditambah di HiBudget; tanpa penyusutan (K-10, FR-09).
+model ItemCapex {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code          String   @unique
+  name          String
+  assetCategory String   @map("asset_category")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy     String?  @map("created_by") @db.Uuid
+  updatedBy     String?  @map("updated_by") @db.Uuid
+
+  baris BarisCapex[]
+
+  @@map("capex_item")
+}
+
+/// ENT-16 — anggaran CAPEX per item × bulan dalam dokumen tahunan; memo di luar laba rugi (FR-14b).
+model BarisCapex {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  annualBudgetId String   @map("annual_budget_id") @db.Uuid
+  capexItemId    String   @map("capex_item_id") @db.Uuid
+  month          Int      @db.SmallInt
+  amount         Decimal  @db.Decimal(18, 2)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedBy      String?  @map("updated_by") @db.Uuid
+
+  dokumen AnggaranTahunan @relation(fields: [annualBudgetId], references: [id])
+  item    ItemCapex       @relation(fields: [capexItemId], references: [id])
+
+  @@unique([annualBudgetId, capexItemId, month])
+  @@index([capexItemId])
+  @@map("capex_line")
 }
 
 model KelompokAkun {

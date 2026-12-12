@@ -7,3 +7,4 @@ export * from './akun.js';
 export * from './proyek.js';
 export * from './waktu-kas.js';
 export * from './anggaran-tahunan.js';
+export * from './capex.js';
