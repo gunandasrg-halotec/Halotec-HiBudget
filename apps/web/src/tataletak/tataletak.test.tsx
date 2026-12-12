@@ -32,7 +32,16 @@ async function gambar(pengguna: ProfilSaya) {
   });
   vi.spyOn(api, 'ambilTahunAnggaran').mockResolvedValue({
     aktif: 2027,
-    daftar: [{ id: 't-2027', year: 2027, status: 'penyusunan', openingCash: '0.00', aktif: true }],
+    daftar: [
+      {
+        id: 't-2027',
+        year: 2027,
+        status: 'penyusunan',
+        openingCash: '0.00',
+        aktif: true,
+        versiBerlaku: null,
+      },
+    ],
   });
 
   const klien = new QueryClient({ defaultOptions: { queries: { retry: false } } });

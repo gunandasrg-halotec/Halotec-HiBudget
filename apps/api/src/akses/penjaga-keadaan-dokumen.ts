@@ -46,6 +46,21 @@ export const PENCARI_KEADAAN: Record<JenisDokumen, PencariKeadaan> = {
     });
     return baris ? { keadaan: baris.status, sebutan: `Tahun anggaran ${baris.year}` } : null;
   },
+  // US-19: dokumen anggaran tahunan disebut lewat tahunnya; yang diperiksa versi yang
+  // sedang dipakai (berlaku bila ada, selain itu versi terbaru).
+  anggaran_tahunan: async (prisma, pengenal) => {
+    const tahun = Number.parseInt(pengenal, 10);
+    if (!Number.isInteger(tahun)) return null;
+    const semua = await prisma.anggaranTahunan.findMany({
+      where: { tahun: { year: tahun } },
+      orderBy: { version: 'desc' },
+      select: { version: true, status: true },
+    });
+    const dok = semua.find((d) => d.status === 'berlaku') ?? semua[0];
+    return dok
+      ? { keadaan: dok.status, sebutan: `Anggaran Tahunan ${tahun} versi ${dok.version}` }
+      : null;
+  },
 };
 
 @Injectable()

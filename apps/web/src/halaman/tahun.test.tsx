@@ -23,8 +23,22 @@ function profil(sisa: Partial<ProfilSaya>): ProfilSaya {
 const DAFTAR: DaftarTahun = {
   aktif: 2027,
   daftar: [
-    { id: 't-27', year: 2027, status: 'penyusunan', openingCash: '1500000.00', aktif: true },
-    { id: 't-26', year: 2026, status: 'berlaku', openingCash: '0.00', aktif: false },
+    {
+      id: 't-27',
+      year: 2027,
+      status: 'penyusunan',
+      openingCash: '1500000.00',
+      aktif: true,
+      versiBerlaku: null,
+    },
+    {
+      id: 't-26',
+      year: 2026,
+      status: 'berlaku',
+      openingCash: '0.00',
+      aktif: false,
+      versiBerlaku: 1,
+    },
   ],
 };
 

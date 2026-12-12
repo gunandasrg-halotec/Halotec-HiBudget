@@ -11,6 +11,7 @@ import { tahunAktif, type StatusTahunAnggaran } from '@hibudget/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { galat } from '../galat.js';
+import { buatDokumenAwal } from '../anggaran-tahunan/anggaran-tahunan.service.js';
 
 export interface Aktor {
   id: string;
@@ -23,6 +24,8 @@ export interface RingkasanTahun {
   status: StatusTahunAnggaran;
   openingCash: string;
   aktif: boolean;
+  /** Versi dokumen anggaran tahunan yang berlaku (BR-01), bila ada. */
+  versiBerlaku: number | null;
 }
 
 export interface DaftarTahun {
@@ -38,7 +41,12 @@ export class TahunAnggaranService {
   ) {}
 
   async daftar(): Promise<DaftarTahun> {
-    const baris = await this.prisma.tahunAnggaran.findMany({ orderBy: { year: 'desc' } });
+    const baris = await this.prisma.tahunAnggaran.findMany({
+      orderBy: { year: 'desc' },
+      include: {
+        anggaran: { where: { status: { in: ['berlaku', 'ditutup'] } }, select: { version: true } },
+      },
+    });
     const aktif = tahunAktif(baris.map((b) => ({ year: b.year, status: b.status })));
     return {
       aktif,
@@ -48,6 +56,7 @@ export class TahunAnggaranService {
         status: b.status,
         openingCash: b.openingCash.toFixed(2),
         aktif: b.year === aktif,
+        versiBerlaku: b.anggaran[0]?.version ?? null,
       })),
     };
   }
@@ -64,6 +73,8 @@ export class TahunAnggaranService {
             updatedBy: aktor.id,
           },
         });
+        // US-19: setiap tahun anggaran lahir bersama dokumen anggaran tahunan versi 1 (draf).
+        await buatDokumenAwal(trx, t.id, aktor.id);
         await this.audit.catat(
           {
             actorUserId: aktor.id,

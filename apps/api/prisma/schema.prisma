@@ -196,6 +196,7 @@ model TahunAnggaran {
   piutangAwal   PiutangTerbuka[]
   proyek        ProyekTahun[]
   aturanTagih   AturanTagih[]
+  anggaran      AnggaranTahunan[]
 
   @@map("fiscal_year")
 }
@@ -313,6 +314,43 @@ model AturanTagih {
 
   @@unique([fiscalYearId, category])
   @@map("revenue_collection_rule")
+}
+
+/// FR-14j, K-24 — status dokumen anggaran tahunan.
+enum StatusAnggaranTahunan {
+  draf
+  diajukan
+  berlaku
+  ditutup
+
+  @@map("status_anggaran_tahunan")
+}
+
+/// ENT-14 — dokumen anggaran tahunan (FR-11, FR-14j, BR-01). Tahap persetujuan diturunkan
+/// dari kolom `approved_gaf_*`/`approved_dir_*`, bukan disimpan sebagai status tersendiri.
+model AnggaranTahunan {
+  id             String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  fiscalYearId   String                @map("fiscal_year_id") @db.Uuid
+  version        Int
+  status         StatusAnggaranTahunan @default(draf)
+  submittedAt    DateTime?             @map("submitted_at") @db.Timestamptz(3)
+  submittedBy    String?               @map("submitted_by") @db.Uuid
+  approvedGafAt  DateTime?             @map("approved_gaf_at") @db.Timestamptz(3)
+  approvedGafBy  String?               @map("approved_gaf_by") @db.Uuid
+  approvedDirAt  DateTime?             @map("approved_dir_at") @db.Timestamptz(3)
+  approvedDirBy  String?               @map("approved_dir_by") @db.Uuid
+  closedAt       DateTime?             @map("closed_at") @db.Timestamptz(3)
+  closedBy       String?               @map("closed_by") @db.Uuid
+  reopenedReason String?               @map("reopened_reason")
+  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy      String?               @map("created_by") @db.Uuid
+  updatedBy      String?               @map("updated_by") @db.Uuid
+
+  tahun TahunAnggaran @relation(fields: [fiscalYearId], references: [id])
+
+  @@unique([fiscalYearId, version])
+  @@map("annual_budget")
 }
 
 model KelompokAkun {
