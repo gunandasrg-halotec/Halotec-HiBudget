@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { AksesModule } from './akses/akses.module.js';
 import { AuditModule } from './audit/audit.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { KesehatanModule } from './kesehatan/kesehatan.module.js';
@@ -17,6 +18,7 @@ import { UndanganModule } from './undangan/undangan.module.js';
     PrismaModule,
     AuditModule,
     AuthModule,
+    AksesModule,
     NotifikasiModule,
     UndanganModule,
     PenggunaModule,
