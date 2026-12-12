@@ -112,6 +112,32 @@ export class UndanganService {
     };
   }
 
+  /**
+   * US-08 — permintaan setel ulang kata sandi dari layar masuk.
+   *
+   * Jawabannya selalu sama, baik surelnya terdaftar maupun tidak, agar tidak
+   * membocorkan siapa yang punya akun. Permintaan untuk surel asing tetap dicatat
+   * di log audit supaya terlihat bila ada yang mencoba-coba.
+   */
+  async mintaSetelUlang(email: string, ip: string | null): Promise<void> {
+    const pengguna = await this.prisma.pengguna.findUnique({ where: { email } });
+
+    if (!pengguna || pengguna.status === 'nonaktif') {
+      await this.audit.catat({
+        action: 'setel-ulang.ditolak',
+        entity: 'user',
+        entityId: pengguna?.id ?? null,
+        summary: pengguna
+          ? `Permintaan setel ulang untuk akun nonaktif ${email} diabaikan.`
+          : `Permintaan setel ulang untuk surel tak dikenal ${email} diabaikan.`,
+        ip,
+      });
+      return;
+    }
+
+    await this.kirim(pengguna.id, 'setel_ulang', null);
+  }
+
   /** Memeriksa tautan sebelum layar aktivasi digambar. */
   async periksa(token: string): Promise<KeadaanUndangan> {
     const undangan = await this.prisma.undangan.findUnique({

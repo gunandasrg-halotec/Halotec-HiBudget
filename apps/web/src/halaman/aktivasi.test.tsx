@@ -128,3 +128,31 @@ describe('HalamanAktivasi', () => {
     expect(await screen.findByRole('note')).toHaveTextContent('sudah pernah dipakai');
   });
 });
+
+describe('Setel ulang kata sandi (US-08)', () => {
+  it('memakai titik akhir setel ulang dan mengingatkan sesi berakhir', async () => {
+    vi.spyOn(api, 'periksaUndangan').mockResolvedValue({
+      sah: true,
+      nama: 'Staff Finance Medan',
+      email: 'staff.mdn@halotec.co.id',
+      tujuan: 'setel_ulang',
+    });
+    const setelUlang = vi
+      .spyOn(api, 'setelUlangKataSandi')
+      .mockResolvedValue({ aktif: true, email: 'staff.mdn@halotec.co.id' });
+    const aktifkan = vi.spyOn(api, 'aktifkanAkun');
+
+    gambar();
+    expect(
+      await screen.findByText(/sesi Anda yang sedang berjalan akan berakhir/),
+    ).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText('Kata sandi baru'), 'KataSandiSaya2026');
+    await userEvent.type(screen.getByLabelText('Ulangi kata sandi'), 'KataSandiSaya2026');
+    await userEvent.click(screen.getByRole('button', { name: 'Simpan dan aktifkan' }));
+
+    expect(setelUlang).toHaveBeenCalledWith(TOKEN, 'KataSandiSaya2026');
+    expect(aktifkan).not.toHaveBeenCalled();
+    expect(await screen.findByText(/Kata sandi lama tidak berlaku lagi/)).toBeInTheDocument();
+  });
+});

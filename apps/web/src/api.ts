@@ -112,3 +112,22 @@ export function kirimUndangan(
 ): Promise<{ kedaluwarsa: string; tautan?: string }> {
   return panggil(`/users/${penggunaId}/invite`, { method: 'POST' });
 }
+
+/** US-08 — meminta tautan setel ulang; jawabannya selalu sama. */
+export function lupaKataSandi(email: string): Promise<{ pesan: string }> {
+  return panggil<{ pesan: string }>('/auth/forgot-password', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  });
+}
+
+/** US-08 — menetapkan kata sandi baru lewat tautan setel ulang. */
+export function setelUlangKataSandi(
+  token: string,
+  kataSandi: string,
+): Promise<{ aktif: true; email: string }> {
+  return panggil<{ aktif: true; email: string }>('/auth/reset-password', {
+    method: 'POST',
+    body: JSON.stringify({ token, kataSandi }),
+  });
+}

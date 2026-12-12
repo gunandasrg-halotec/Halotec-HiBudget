@@ -4,12 +4,23 @@
  * `POST users/:id/invite` hanya untuk Admin (dan Super User). Dua titik akhir
  * lainnya publik karena dipakai orang yang belum punya kata sandi.
  */
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { UndanganService, type KeadaanUndangan } from './undangan.service.js';
-import { DtoAktivasi } from './dto.js';
+import { DtoAktivasi, DtoLupa } from './dto.js';
 import { PenggunaSaatIni, Publik } from '../auth/publik.decorator.js';
 import { Peran, PenjagaPeran } from '../auth/penjaga-peran.js';
 import type { MuatanAkses } from '../auth/auth.service.js';
+import type { PermintaanBersesi } from '../auth/penjaga-sesi.js';
 
 @Controller()
 export class UndanganController {
@@ -38,6 +49,28 @@ export class UndanganController {
   @Publik()
   @Post('auth/activate')
   async aktifkan(@Body() badan: DtoAktivasi) {
+    const hasil = await this.undangan.aktifkan(badan.token, badan.kataSandi);
+    return { aktif: true, email: hasil.email };
+  }
+
+  /**
+   * API-04a `POST /auth/forgot-password` (US-08) — meminta tautan setel ulang.
+   * Jawabannya selalu sama agar tidak membocorkan surel mana yang terdaftar.
+   */
+  @Publik()
+  @HttpCode(200)
+  @Post('auth/forgot-password')
+  async lupa(@Body() badan: DtoLupa, @Req() permintaan: PermintaanBersesi) {
+    await this.undangan.mintaSetelUlang(badan.email, permintaan.ip ?? null);
+    return {
+      pesan: 'Bila surel itu terdaftar, tautan setel ulang sudah dikirim ke kotak masuknya.',
+    };
+  }
+
+  /** API-04a `POST /auth/reset-password` (US-08) — menetapkan kata sandi baru lewat tautan. */
+  @Publik()
+  @Post('auth/reset-password')
+  async setelUlang(@Body() badan: DtoAktivasi) {
     const hasil = await this.undangan.aktifkan(badan.token, badan.kataSandi);
     return { aktif: true, email: hasil.email };
   }
