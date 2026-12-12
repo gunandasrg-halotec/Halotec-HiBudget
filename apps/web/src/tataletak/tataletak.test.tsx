@@ -109,9 +109,11 @@ describe('TataLetak', () => {
 
   it('berpindah layar saat menu diklik', async () => {
     await gambar(profil({ peran: ['dir'], super: true }));
-    await userEvent.click(screen.getByRole('link', { name: 'Log Audit' }));
-    expect(screen.getByRole('heading', { name: 'Log Audit' })).toBeInTheDocument();
-    expect(screen.getByText(/US-12/)).toBeInTheDocument();
+    // Layar yang belum dibangun menyebut cerita pembangunnya; Log Audit sendiri
+    // sudah jadi sejak US-12 dan diuji di `halaman/audit.test.tsx`.
+    await userEvent.click(screen.getByRole('link', { name: 'Tahun Anggaran' }));
+    expect(screen.getByRole('heading', { name: 'Tahun Anggaran' })).toBeInTheDocument();
+    expect(screen.getByText(/US-13/)).toBeInTheDocument();
   });
 
   it('mengalihkan jalur yang tidak boleh dilihat ke menu pertama pengguna', async () => {

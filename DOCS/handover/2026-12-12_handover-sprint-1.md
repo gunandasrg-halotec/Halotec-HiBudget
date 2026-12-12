@@ -15,10 +15,10 @@ cerita sebelumnya, belum ada yang digabung ke `main`):
 | PR | Cerita | Cabang | CI |
 | :-- | :-- | :-- | :-- |
 | [#1](https://github.com/gunandasrg-halotec/Halotec-HiBudget/pull/1) | US-01 kerangka monorepo | `feat/US-01-kerangka-monorepo` | hijau |
-| [#2](https://github.com/gunandasrg-halotec/Halotec-HiBudget/pull/2) | US-02 skema identitas awal | `feat/US-02-skema-identitas` | hijau |
-| [#3](https://github.com/gunandasrg-halotec/Halotec-HiBudget/pull/3) | US-03 CI dan citra Docker | `feat/US-03-ci-dan-docker` | hijau |
-| [#4](https://github.com/gunandasrg-halotec/Halotec-HiBudget/pull/4) | US-68 data uji dari ekspor Jurnal | `feat/US-68-data-jurnal` | hijau |
-| [#5](https://github.com/gunandasrg-halotec/Halotec-HiBudget/pull/5) | US-04 pustaka komponen | `feat/US-04-pustaka-komponen` | hijau |
+| [#2](https://github.com/gunandasrg-halotec/Halotec-HiBudget/pull/2) | US-02 skema identitas awal | `feat/US-02-postgres-prisma` | hijau |
+| [#3](https://github.com/gunandasrg-halotec/Halotec-HiBudget/pull/3) | US-03 CI dan citra Docker | `feat/US-03-ci-github-actions` | hijau |
+| [#4](https://github.com/gunandasrg-halotec/Halotec-HiBudget/pull/4) | US-68 data uji dari ekspor Jurnal | `feat/US-68-data-uji-jurnal` | hijau |
+| [#5](https://github.com/gunandasrg-halotec/Halotec-HiBudget/pull/5) | US-04 pustaka komponen | `feat/US-04-token-komponen` | hijau |
 | [#6](https://github.com/gunandasrg-halotec/Halotec-HiBudget/pull/6) | US-05 kerangka tata letak | `feat/US-05-kerangka-tata-letak` | hijau |
 | [#7](https://github.com/gunandasrg-halotec/Halotec-HiBudget/pull/7) | US-06 masuk dengan akun lokal | `feat/US-06-masuk-lokal` | hijau |
 | [#8](https://github.com/gunandasrg-halotec/Halotec-HiBudget/pull/8) | US-07 undangan dan aktivasi | `feat/US-07-undangan-aktivasi` | hijau |
