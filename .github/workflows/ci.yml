@@ -1,0 +1,83 @@
+# CI HiBudget — PR gagal bila salah satu langkah gagal (backlog US-03).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TZ: Asia/Jakarta
+
+jobs:
+  pemeriksaan:
+    name: Lint, tipe, dan uji
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Pasang dependensi
+        run: pnpm install --frozen-lockfile
+
+      # Dibangun lebih dulu: api dan web memakai hasil build packages/shared.
+      - name: Bangun seluruh paket
+        run: pnpm build
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Periksa format
+        run: pnpm format:check
+
+      - name: Periksa tipe
+        run: pnpm typecheck
+
+      - name: Uji satuan
+        run: pnpm test
+
+      - name: Uji API (Testcontainers)
+        run: pnpm --filter @hibudget/api test:e2e
+
+  citra:
+    name: Bangun citra Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: pemeriksaan
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Citra API
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/docker/api.Dockerfile
+          push: false
+          tags: hibudget-api:ci
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,scope=api,mode=max
+
+      - name: Citra web
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/docker/web.Dockerfile
+          push: false
+          tags: hibudget-web:ci
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,scope=web,mode=max

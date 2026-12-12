@@ -1,0 +1,16 @@
+# Caddy menyajikan berkas statis web dan meneruskan /api ke wadah API (SRS-O01).
+# TLS otomatis diaktifkan saat alamat domain internal diisi pada penerapan.
+
+:80 {
+	encode gzip
+
+	handle /api/* {
+		reverse_proxy {$API_UPSTREAM:api:3000}
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}
