@@ -366,3 +366,87 @@ export function ubahKategoriProyek(
     body: JSON.stringify({ year, category }),
   });
 }
+
+// ───────────────────────────────────────────────────────────────────────────────
+// US-18 — aturan waktu kas (API-09, API-10, FR-17a, FR-18).
+// ───────────────────────────────────────────────────────────────────────────────
+
+export type WaktuKas =
+  | 'ini_w1'
+  | 'ini_w2'
+  | 'ini_w3'
+  | 'ini_w4'
+  | 'ini_rata'
+  | 'nxt_w1'
+  | 'nxt_w2'
+  | 'nxt_w3'
+  | 'nxt_w4'
+  | 'nxt_rata'
+  | 'nonkas';
+
+export interface AkunRingkas {
+  id: string;
+  code: string;
+  name: string;
+}
+
+export interface RingkasanAturan {
+  id: string;
+  label: string;
+  timing: WaktuKas;
+  isCapex: boolean;
+  sort: number;
+  akun: AkunRingkas[];
+}
+
+export interface DaftarAturan {
+  aturan: RingkasanAturan[];
+  belumTercakup: AkunRingkas[];
+  ganda: (AkunRingkas & { aturan: string[] })[];
+}
+
+export interface AturanTagihTahun {
+  tahun: number | null;
+  aturan: { category: KategoriPendapatan; timing: WaktuKas }[];
+}
+
+export function ambilAturanKas(): Promise<DaftarAturan> {
+  return panggil<DaftarAturan>('/cash-rules');
+}
+
+export function tambahAturanKas(badan: {
+  label: string;
+  timing: WaktuKas;
+  accountIds: string[];
+}): Promise<RingkasanAturan> {
+  return panggil<RingkasanAturan>('/cash-rules', { method: 'POST', body: JSON.stringify(badan) });
+}
+
+export function ubahAturanKas(
+  id: string,
+  badan: { label?: string; timing?: WaktuKas; accountIds?: string[] },
+): Promise<RingkasanAturan> {
+  return panggil<RingkasanAturan>(`/cash-rules/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(badan),
+  });
+}
+
+export function hapusAturanKas(id: string): Promise<{ akunTerdampak: number }> {
+  return panggil<{ akunTerdampak: number }>(`/cash-rules/${id}`, { method: 'DELETE' });
+}
+
+export function ambilAturanTagih(): Promise<AturanTagihTahun> {
+  return panggil<AturanTagihTahun>('/revenue-collection-rules');
+}
+
+export function ubahAturanTagih(
+  year: number,
+  category: KategoriPendapatan,
+  timing: WaktuKas,
+): Promise<AturanTagihTahun> {
+  return panggil<AturanTagihTahun>('/revenue-collection-rules', {
+    method: 'PATCH',
+    body: JSON.stringify({ year, category, timing }),
+  });
+}

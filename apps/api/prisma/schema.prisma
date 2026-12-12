@@ -195,6 +195,7 @@ model TahunAnggaran {
   realisasiAkun RealisasiAkunBulan[]
   piutangAwal   PiutangTerbuka[]
   proyek        ProyekTahun[]
+  aturanTagih   AturanTagih[]
 
   @@map("fiscal_year")
 }
@@ -250,6 +251,70 @@ model ProyekTahun {
   @@map("project_year")
 }
 
+/// RUL-04 — waktu bayar/tagih, mengikuti `RULE_OPT` pada mockup v1.0.
+enum WaktuKas {
+  ini_w1
+  ini_w2
+  ini_w3
+  ini_w4
+  ini_rata
+  nxt_w1
+  nxt_w2
+  nxt_w3
+  nxt_w4
+  nxt_rata
+  nonkas
+
+  @@map("waktu_kas")
+}
+
+/// ENT-11 — aturan waktu kas (FR-17, FR-17a, K-13, K-25).
+model AturanKas {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  label     String
+  timing    WaktuKas
+  isCapex   Boolean  @default(false) @map("is_capex")
+  sort      Int
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy String?  @map("created_by") @db.Uuid
+  updatedBy String?  @map("updated_by") @db.Uuid
+
+  akun AturanKasAkun[]
+
+  @@map("cash_rule")
+}
+
+/// ENT-12 — akun yang dicakup satu aturan. Satu akun idealnya satu aturan; pelanggaran
+/// diperingatkan, tidak dilarang (FR-17a).
+model AturanKasAkun {
+  cashRuleId String @map("cash_rule_id") @db.Uuid
+  accountId  String @map("account_id") @db.Uuid
+
+  aturan AturanKas @relation(fields: [cashRuleId], references: [id], onDelete: Cascade)
+  akun   Akun      @relation(fields: [accountId], references: [id])
+
+  @@id([cashRuleId, accountId])
+  @@index([accountId])
+  @@map("cash_rule_account")
+}
+
+/// ENT-13 — aturan penagihan pendapatan per tahun anggaran × kategori (FR-18).
+model AturanTagih {
+  id           String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  fiscalYearId String             @map("fiscal_year_id") @db.Uuid
+  category     KategoriPendapatan
+  timing       WaktuKas
+  updatedAt    DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedBy    String?            @map("updated_by") @db.Uuid
+
+  tahun TahunAnggaran @relation(fields: [fiscalYearId], references: [id])
+
+  @@unique([fiscalYearId, category])
+  @@map("revenue_collection_rule")
+}
+
 model KelompokAkun {
   id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   code         String   @unique
@@ -285,6 +350,7 @@ model Akun {
   realisasi RealisasiAkunBulan[]
   saldoBank RealisasiSaldoBank[]
   proyek    Proyek[]
+  aturanKas AturanKasAkun[]
 
   @@index([groupCode])
   @@index([type])
