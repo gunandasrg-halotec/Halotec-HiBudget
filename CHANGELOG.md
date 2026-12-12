@@ -5,6 +5,20 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-07 — Undangan dan aktivasi akun
+
+- `POST /users/:id/invite` (Admin dan Super User) mengirim tautan aktivasi; `GET /auth/invitation/:token`
+  memeriksa tautan; `POST /auth/activate` menetapkan kata sandi.
+- Tautan diacak 32 byte, berlaku 72 jam, sekali pakai, dan hanya hash SHA-256-nya yang disimpan.
+  Undangan baru membatalkan undangan lama yang masih hidup (SRS-S09).
+- Kata sandi hanya ditetapkan pemiliknya sendiri; Admin tidak pernah mengetahuinya (FR-44d, K-37).
+- Aktivasi mengaktifkan akun, menghapus hitungan gagal, dan mencabut seluruh sesi lama.
+- Antarmuka `SaluranNotifikasi` (FR-28) dengan implementasi log; pengiriman surel sesungguhnya US-61.
+- Penjaga peran sederhana `@Peran()` yang meloloskan Super User (K-31); penegakan penuh US-10.
+- Web: layar aktivasi pada `#/aktivasi?token=…`, dengan ulangi kata sandi dan pesan untuk tautan
+  kedaluwarsa, sudah dipakai, atau dibatalkan.
+- Migrasi `US-07_undangan_sekali_pakai`: kolom `purpose` dan `revoked_at` pada `user_invitation`.
+
 ### US-06 — Masuk dengan akun lokal
 
 - API-01 `POST /auth/login`, API-02 `POST /auth/refresh` dan `/auth/logout`, API-03 `GET /me`.
