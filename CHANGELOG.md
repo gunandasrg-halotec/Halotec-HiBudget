@@ -5,6 +5,20 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-11 — Super User (Direktur)
+
+- Urutan persetujuan ditulis sebagai kebijakan bersama (`persetujuan.ts`): tahap anggaran
+  tahunan berjenjang (GAF Manajer → Direktur, K-04) dan anggaran kas paralel (K-12).
+- **Direktur tidak dapat memutuskan tahap `menunggu_gaf`** walau seluruh tindakan lain
+  terbuka baginya (SRS-S08, K-31). Pada anggaran kas ia mengisi kursi Direktur saja; kursi
+  yang sudah terisi tidak dapat diisi dua kali, sehingga satu orang tidak menempati dua kursi.
+- `peranAktor()` memilih peran pelaku secara pasti untuk `audit_log`, dengan peran Super User
+  selalu menang — penanda peran yang diminta SRS-S08. Sebelumnya peran pelaku diambil dari
+  urutan abjad daftar peran dengan cadangan `'admin'`, sehingga Direktur yang juga Admin
+  tercatat sebagai Admin, dan pengguna tanpa peran tercatat sebagai Admin pula.
+- Seluruh menu terbuka bagi Direktur sejak US-05, dan pemeriksaan peran dilewatinya sejak
+  US-10; keduanya tetap diuji di sini.
+
 ### US-10 — Penegakan peran × cakupan di API
 
 - Matriks hak akses SRS §6.2 dipindahkan ke `@hibudget/shared` sebagai daftar **kemampuan**
