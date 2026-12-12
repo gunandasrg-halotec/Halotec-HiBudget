@@ -32,6 +32,10 @@ jobs:
       - name: Pasang dependensi
         run: pnpm install --frozen-lockfile
 
+      # Dibangun lebih dulu: api dan web memakai hasil build packages/shared.
+      - name: Bangun seluruh paket
+        run: pnpm build
+
       - name: Lint
         run: pnpm lint
 
@@ -46,9 +50,6 @@ jobs:
 
       - name: Uji API (Testcontainers)
         run: pnpm --filter @hibudget/api test:e2e
-
-      - name: Bangun seluruh paket
-        run: pnpm build
 
   citra:
     name: Bangun citra Docker
