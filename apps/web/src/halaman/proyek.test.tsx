@@ -131,12 +131,12 @@ describe('layar Proyek & Kategori', () => {
     const ringkas = await screen.findByRole('table', { name: 'Ringkasan per kategori' });
     const leads = within(ringkas).getByText('Leads').closest('tr')!;
     expect(within(leads).getByText('1 proyek')).toBeInTheDocument();
-    expect(within(leads).getAllByText('400.000.000')).toHaveLength(2);
-    expect(within(leads).getByText('800.000.000')).toBeInTheDocument();
+    expect(within(leads).getAllByText('400,0')).toHaveLength(2);
+    expect(within(leads).getByText('800,0')).toBeInTheDocument();
     const total = within(ringkas)
       .getByText(/TOTAL ANGGARAN PENDAPATAN/)
       .closest('tr')!;
-    expect(within(total).getByText('1.800.000.000')).toBeInTheDocument();
+    expect(within(total).getByText('1.800,0')).toBeInTheDocument();
   });
 
   it('AMF mengisi nilai anggaran proyek per bulan (US-16)', async () => {
@@ -146,10 +146,10 @@ describe('layar Proyek & Kategori', () => {
     const dialog = screen.getByRole('dialog');
     const jan = within(dialog).getByLabelText('Januari');
     await userEvent.clear(jan);
-    await userEvent.type(jan, '50.000.000');
+    await userEvent.type(jan, '50');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Simpan' }));
     const harap = Array.from({ length: 12 }, (_, i) =>
-      i === 0 ? '50000000' : i === 6 ? '400000000' : '0',
+      i === 0 ? '50000000.00' : i === 6 ? '400000000.00' : '0.00',
     );
     expect(isi).toHaveBeenCalledWith('pr-1', 2027, harap);
   });
@@ -163,7 +163,7 @@ describe('layar Proyek & Kategori', () => {
     await userEvent.clear(feb);
     await userEvent.type(feb, 'abc');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Simpan' }));
-    expect(within(dialog).getByText(/Isi nilai Rupiah yang sah/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Isi nilai \(Rp juta\) yang sah/)).toBeInTheDocument();
     expect(isi).not.toHaveBeenCalled();
   });
 });

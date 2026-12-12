@@ -115,7 +115,7 @@ export function HalamanAnggaranTahunan() {
     <IsiHalaman>
       <KepalaLayar
         judul={`Anggaran Tahunan ${year ?? ''}`}
-        keterangan="Basis akrual. Struktur mengikuti laporan laba rugi (IS Rp) ditambah CAPEX."
+        keterangan="Basis akrual. Struktur mengikuti laporan laba rugi (IS Rp) ditambah CAPEX. Angka dalam jutaan Rupiah."
         kode={['FR-06…FR-14', 'FR-14a', 'BR-01', 'BR-02', 'BR-03', 'K-06', 'K-09', 'K-10']}
       />
       {error ? <Catatan ragam="bahaya">{pesanGalat(error)}</Catatan> : null}

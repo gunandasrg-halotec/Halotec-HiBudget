@@ -65,3 +65,41 @@ export const BULAN_PENDEK = [
   'Nov',
   'Des',
 ] as const;
+
+/**
+ * SRS-U07 — tampilan layar dalam juta rupiah satu desimal (mockup v1.0), contoh
+ * `"416666667.00"` → `"416,7"`. Penyimpanan tetap rupiah penuh dua desimal.
+ */
+export function formatJutaRp(rupiah: string | number): string {
+  return formatAngka(Number(rupiah) / 1_000_000, 1);
+}
+
+/** Nilai rupiah sebagai isian juta tanpa pemisah ribuan, contoh `"416666667.00"` → `"416,67"`. */
+export function isianJuta(rupiah: string | number): string {
+  return (Number(rupiah) / 1_000_000).toLocaleString(LOKAL, {
+    useGrouping: false,
+    maximumFractionDigits: 2,
+  });
+}
+
+/**
+ * Membaca isian juta rupiah ("416,7", "416.7", "1.100,5", "-2") menjadi string desimal
+ * rupiah penuh dua desimal untuk API ("416700000.00"). Aritmetika memakai BigInt agar
+ * tidak ada pembulatan `number` (SRS-A06). Mengembalikan `null` bila bukan angka.
+ */
+export function rupiahDariJuta(teks: string): string | null {
+  let s = teks.trim().replace(/\s/g, '');
+  if (s === '') return '0.00';
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  else if ((s.match(/\./g) ?? []).length > 1) s = s.replace(/\./g, '');
+  const m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(s);
+  if (!m) return null;
+  const [, tanda, bulat, pecahan = ''] = m;
+  // Satuan 1e-8 juta = 1 sen rupiah.
+  const delapan = (pecahan + '000000000').slice(0, 9);
+  let sen = BigInt(bulat!) * BigInt(100_000_000) + BigInt(delapan.slice(0, 8));
+  if (Number(delapan[8]) >= 5) sen += BigInt(1);
+  const teksSen = sen.toString().padStart(3, '0');
+  const hasil = `${teksSen.slice(0, -2)}.${teksSen.slice(-2)}`;
+  return tanda && sen !== BigInt(0) ? `-${hasil}` : hasil;
+}

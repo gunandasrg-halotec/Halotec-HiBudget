@@ -64,7 +64,7 @@ describe('Layar Item Aset CAPEX', () => {
     expect(screen.getByText('Maret')).toBeInTheDocument();
     expect(screen.getByText('Juni')).toBeInTheDocument();
     const total = screen.getByText('Total CAPEX').closest('tr')!;
-    expect(within(total).getByText('Rp 600.000.000')).toBeInTheDocument();
+    expect(within(total).getByText('600,0')).toBeInTheDocument();
     // AMA hanya melihat.
     expect(screen.queryByRole('button', { name: '+ Tambah item aset' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Hapus A-1' })).not.toBeInTheDocument();
@@ -82,14 +82,14 @@ describe('Layar Item Aset CAPEX', () => {
       'Peralatan teknis',
     );
     await userEvent.selectOptions(within(dialog).getByLabelText('Bulan perolehan'), 'April');
-    await userEvent.type(within(dialog).getByLabelText('Nilai perolehan (Rp)'), '75.000.000');
+    await userEvent.type(within(dialog).getByLabelText('Nilai perolehan (Rp juta)'), '75');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Simpan' }));
     expect(tambah).toHaveBeenCalledWith({
       year: 2027,
       name: 'Genset kantor',
       category: 'Peralatan teknis',
       month: 4,
-      amount: '75000000',
+      amount: '75000000.00',
     });
     expect(await screen.findByText('Item aset ditambahkan')).toBeInTheDocument();
   });
@@ -121,7 +121,7 @@ describe('Layar Item Aset CAPEX', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Hapus A-2' }));
     const konfirmasi = screen.getByRole('dialog');
-    expect(within(konfirmasi).getByText('Rp 450.000.000')).toBeInTheDocument();
+    expect(within(konfirmasi).getByText('Rp 450,0 juta')).toBeInTheDocument();
     await userEvent.click(within(konfirmasi).getByRole('button', { name: 'Hapus' }));
     expect(hapus).toHaveBeenCalledWith('c-2', 2027);
   });

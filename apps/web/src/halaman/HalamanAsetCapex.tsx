@@ -12,7 +12,8 @@ import {
   BULAN_PANJANG,
   KATEGORI_ASET,
   bolehKemampuan,
-  formatRupiah,
+  formatJutaRp,
+  rupiahDariJuta,
   type KodePeran,
 } from '@hibudget/shared';
 import {
@@ -37,7 +38,6 @@ import {
 } from '../komponen';
 import { usePenggunaMasuk } from '../tataletak/sesi';
 import { IsiHalaman, KepalaLayar } from './KepalaLayar';
-import { bacaRupiah } from './HalamanTahunAnggaran';
 
 function pesanGalat(e: unknown): string {
   return e instanceof GalatApi ? e.message : 'Permintaan gagal. Coba lagi.';
@@ -84,7 +84,7 @@ export function HalamanAsetCapex() {
         name: i.name,
         category: i.category,
         month: i.month,
-        amount: bacaRupiah(i.nilai) ?? '',
+        amount: rupiahDariJuta(i.nilai) ?? '',
       });
     },
     onSuccess: (a, i) => {
@@ -115,7 +115,7 @@ export function HalamanAsetCapex() {
       return;
     }
     if (isian.jenis === 'tambah') {
-      const nilai = bacaRupiah(isian.nilai);
+      const nilai = rupiahDariJuta(isian.nilai);
       if (nilai === null || nilai.startsWith('-') || Number(nilai) === 0) {
         setGalatIsian('Isi nilai perolehan lebih dari nol');
         return;
@@ -168,7 +168,7 @@ export function HalamanAsetCapex() {
               <th>Item aset</th>
               <th>Kategori aset</th>
               <th>Bulan perolehan</th>
-              <th className="text-right">Anggaran {tahun ?? ''} (Rp)</th>
+              <th className="text-right">Anggaran (Rp juta)</th>
               {bolehUbah ? <th>Tindakan</th> : null}
             </tr>
           </thead>
@@ -184,7 +184,7 @@ export function HalamanAsetCapex() {
                   <td>{a.name}</td>
                   <td>{a.category}</td>
                   <td>{bulanPerolehan(a.bulan)}</td>
-                  <td className="text-right">{formatRupiah(Number(a.total))}</td>
+                  <td className="text-right">{formatJutaRp(a.total)}</td>
                   {bolehUbah ? (
                     <td className="whitespace-nowrap">
                       <TombolTautan
@@ -216,7 +216,7 @@ export function HalamanAsetCapex() {
             )}
             <tr className="font-bold">
               <td colSpan={4}>Total CAPEX</td>
-              <td className="text-right">{formatRupiah(Number(data?.total ?? 0))}</td>
+              <td className="text-right">{formatJutaRp(data?.total ?? 0)}</td>
               {bolehUbah ? <td /> : null}
             </tr>
           </tbody>
@@ -292,12 +292,12 @@ export function HalamanAsetCapex() {
                     </Pilihan>
                   )}
                 </Bidang>
-                <Bidang label="Nilai perolehan (Rp)">
+                <Bidang label="Nilai perolehan (Rp juta)">
                   {(prop) => (
                     <Isian
                       {...prop}
                       inputMode="decimal"
-                      placeholder="mis. 150.000.000"
+                      placeholder="mis. 150"
                       value={isian.nilai}
                       onChange={(e) => {
                         const nilai = e.currentTarget.value;
@@ -332,7 +332,7 @@ export function HalamanAsetCapex() {
         {akanDihapus ? (
           <p>
             Hapus <b>{akanDihapus.code}</b> {akanDihapus.name}? Anggarannya sebesar{' '}
-            <b>{formatRupiah(Number(akanDihapus.total))}</b> pada {tahun} ikut terhapus.
+            <b>Rp {formatJutaRp(akanDihapus.total)} juta</b> pada {tahun} ikut terhapus.
           </p>
         ) : null}
       </Modal>

@@ -5,6 +5,13 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### Perbandingan visual Sprint 2
+
+- Angka anggaran ditampilkan dan diisi dalam **juta rupiah satu desimal** (SRS-U07) pada tab
+  Pendapatan, Proyek & Kategori, dan Item Aset CAPEX; disimpan tetap rupiah penuh.
+- Cip kode acuan dan susunan kartu Aturan Waktu Kas disamakan dengan mockup
+  (`DOCS/issues/2026-12-13_perbandingan-visual-mockup-sprint-2.md`).
+
 ### US-16 — Perpindahan kategori memindahkan nilai anggaran proyek
 
 - Migrasi `us_16_anggaran_proyek`: ENT-09 `project_budget_line` (proyek × tahun × bulan).
