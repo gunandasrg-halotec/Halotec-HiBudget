@@ -1,0 +1,64 @@
+# CURRENT — Versi Dokumen yang Berlaku
+
+Daftar ini adalah acuan tunggal versi dokumen Aplikasi HiBudget. Berkas yang tidak tercantum di
+sini tidak berlaku untuk implementasi.
+
+| Dokumen | Berkas berlaku | Versi | Status | Tanggal |
+| :--- | :--- | :--- | :--- | :--- |
+| PRD | `product/PRD_HiBudget_v1.0.md` | 1.0 | BERLAKU — dasar implementasi | 2026-12-12 |
+| Mockup | `design/mockup/index.html` (satu berkas HTML) | 1.0 | BERLAKU — acuan utama (K-01); selaras PRD v1.0 dan SRS v1.0 | 2026-12-12 |
+| SRS | `specs/SRS_HiBudget_v1.0.md` | 1.0 | BERLAKU — dasar implementasi | 2026-12-12 |
+| Backlog & Sprint | `planning/Backlog_dan_Sprint_HiBudget_v1.0.md` | 1.0 | BERLAKU — rencana pelaksanaan Claude Code | 2026-12-12 |
+| Dataset | lihat `data/README.md` | — | — | — |
+
+## Keputusan yang berlaku
+
+| Berkas | Isi |
+| :--- | :--- |
+| `decisions/Catatan_Keputusan_Arah_Produk_HiBudget.md` | K-01: mockup acuan utama, pembagian sesi arsitek vs Claude Code. K-02: versi dokumen hanya naik atas instruksi pemilik produk. K-03: data lintas aplikasi hanya lewat API/MCP tool domain. K-04: persetujuan tahunan berjenjang, kas paralel. K-05: kas diturunkan dari anggaran tahunan + manual. K-06: basis akrual, struktur `IS (Rp)` + CAPEX. K-07: realisasi dari Mekari Jurnal, pendapatan dua basis (invoice & kas), tiga kategori pendapatan. K-08: tujuh peran pengguna (asisten manajer lintas unit). K-09: anggaran pendapatan per kategori × akun; master proyek tetap ada untuk memetakan proyek ke kategori. K-10: CAPEX per item aset, tanpa penyusutan. K-11: anggaran kas dipecah mingguan. K-12: kas disetujui bila kedua penyetuju menyetujui. K-13: aturan waktu kas dipelihara Asisten Manajer Finance. K-14: tidak ada input realisasi di HiBudget. K-15: Staff Finance hanya akun/lokasi miliknya. K-16: proyek di Jurnal = produk, dikelompokkan sebagai kategori produk. K-17: dasbor memisahkan HPP dan Beban Operasional. K-18: anggaran kas tahunan sebagai tab pada Anggaran Tahunan; penerimaan kas dari dua sumber (invoice tahun lalu dan tahun berjalan); kas mingguan diturunkan darinya. K-19: penagihan invoice tahun berjalan per invoice; BPJS dan PPh 21 hanya pada akun gaji. K-20: anggaran kas mingguan dinamis setelah disetujui, terkunci saat ditutup, dibuka kembali hanya oleh Direktur. K-21: perubahan setelah disetujui tanpa persetujuan ulang, penutupan cukup oleh salah satu penyetuju, penyunting tetap Asisten Manajer Finance. K-22: peran Manajer Keuangan diganti nama menjadi GAF Manajer. K-23: ambang serapan <70% merah, 70–90% kuning, >90% hijau, peringatan <50%, tanpa blokir pagu. K-24: status anggaran tahunan sama dengan anggaran kas. K-25: aturan waktu kas dapat ditambah, diubah, dan dihapus. K-27: impor CSV buku besar sebagai jalur cadangan saat MCP tidak tersedia (ditunda ke R2). K-32: notifikasi lewat surel dulu, WhatsApp kemudian. K-33: istilah Contracted Work/Committed Work/Leads disetujui. K-34: mata uang tunggal Rupiah. K-35: pendapatan dibedakan dari omzet. K-36: PRD disetujui Direktur sebagai pemilik produk. K-37: autentikasi akun lokal, tanpa SSO pada v1.0. K-31: Direktur berperan Super User. K-30: setiap pengguna wajib bercakupan Semua unit/Kantor Medan/Kantor Jakarta. K-29: anggaran tanpa dimensi tag, pusat biaya melekat pada akun COA. K-28: tumpukan teknologi — PostgreSQL ditetapkan pemilik produk; NestJS + Prisma + React/Vite + pg-boss dipilih arsitek, ditetapkan di SRS v1.0. K-26: kategori pendapatan menjadi empat dengan tambahan Leads (tanpa probabilitas); nilai anggaran ikut berpindah saat kategori proyek diubah. |
+
+## Riwayat
+
+| Tanggal | Perubahan |
+| :--- | :--- |
+| 2026-12-12 | Struktur folder dan aturan dokumen dibuat (meniru Barumun-RKAP). |
+| 2026-12-12 | PRD v0.1 DRAFT ditambahkan. |
+| 2026-12-12 | PRD v0.1 DRAFT direvisi (rev. 2) menyerap jawaban pemilik produk; K-04–K-08 ditambahkan; sumber data didaftar di `data/README.md`. |
+| 2026-12-12 | PRD v0.1 DRAFT rev. 3; K-09–K-11 ditambahkan. |
+| 2026-12-12 | PRD v0.1 DRAFT rev. 4; K-09/K-10 direvisi; K-12–K-14 ditambahkan. |
+| 2026-12-12 | PRD v0.1 DRAFT rev. 5; K-15, K-16 ditambahkan. |
+| 2026-12-12 | Mockup v0.1 DRAFT (`design/mockup/index.html`) ditambahkan. |
+| 2026-12-12 | PRD v0.1 DRAFT rev. 6 diselaraskan dengan mockup (Dasbor, peta layar); K-17 ditambahkan. |
+| 2026-12-12 | PRD v0.1 DRAFT rev. 6: ditambah FR-57 (filter periode dasbor); mockup Dasbor diberi filter periode. |
+| 2026-12-12 | Anggaran Tahunan: tab Laba Rugi dijadikan tab pertama dengan format laporan laba rugi, ditambah mode presentasi (FR-14a–FR-14c). |
+| 2026-12-12 | Anggaran Kas Tahunan ditambahkan (tab Kas Tahunan); PRD FR-14d–FR-14h, BR-18–BR-20, Q-21, Q-22; K-18. |
+| 2026-12-12 | Penagihan invoice tahun berjalan dirinci per invoice; baris BPJS dan PPh 21 dihapus dari anggaran kas (K-19). Q-21 dan Q-22 ditutup. |
+| 2026-12-12 | Tampilan seluruh tabel diseragamkan mengikuti pola Barumun-RKAP: kepala tabel warna merek, garis kolom tegas, baris selang-seling, dan sorot baris saat ditunjuk. |
+| 2026-12-12 | Mockup: tombol tambah baris akun (dari COA Jurnal) pada tab anggaran, tambah rencana invoice dan baris pajak pada Kas Tahunan; PRD FR-06a. |
+| 2026-12-12 | Review layar Anggaran Tahunan selesai; PRD rev. 6 ditambah FR-14i dan urutan FR-14a–FR-14i dirapikan. |
+| 2026-12-12 | Anggaran Kas Mingguan: status Ditutup dan Buka kembali ditambahkan; realisasi hanya untuk dokumen disetujui atau ditutup (FR-23a–FR-23c, K-20). |
+| 2026-12-12 | Asumsi siklus anggaran kas ditutup lewat K-21; penanda [Asumsi] pada FR-22, FR-23a, dan FR-23c dihapus. |
+| 2026-12-12 | Peran Manajer Keuangan diganti nama menjadi GAF Manajer di PRD, keputusan, dan mockup; Q-18 ditutup (K-22). |
+| 2026-12-12 | Ambang serapan ditetapkan (K-23) dan siklus anggaran tahunan disamakan dengan anggaran kas (K-24); Q-06 dan Q-07 ditutup. |
+| 2026-12-12 | Aturan Waktu Kas: item aturan dapat ditambah dan dihapus; akun yang belum tercakup ditandai (FR-17a, K-25). |
+| 2026-12-12 | Mode presentasi ditambahkan pada layar Anggaran vs Realisasi. |
+| 2026-12-12 | Posisi tombol tindakan halaman diseragamkan di kanan atas kepala halaman, mengikuti layar Anggaran vs Realisasi. |
+| 2026-12-12 | Laporan Kas Mingguan dirinci per baris (proyeksi, realisasi, selisih per minggu) dan diberi mode presentasi (FR-56). |
+| 2026-12-12 | Mode presentasi Laporan Kas Mingguan dirapikan (pemindah bulan dalam satu baris alat) dan total bulan baris saldo diperbaiki. |
+| 2026-12-12 | Kategori pendapatan Leads ditambahkan; perpindahan kategori proyek memindahkan nilai anggarannya (FR-04, FR-04a, K-26). |
+| 2026-12-12 | Kolom probabilitas dihapus dari halaman Proyek & Kategori; probabilitas tidak dicatat di v0.1 (K-26). |
+| 2026-12-12 | Sinkronisasi Jurnal: jalur cadangan impor CSV buku besar (FR-36a, FR-36b, K-27). |
+| 2026-12-12 | Panduan ekspor Mekari Jurnal untuk impor offline ditambahkan di `data/Panduan_Ekspor_Jurnal.md`. |
+| 2026-12-12 | **PRD dinaikkan ke v1.0 (BERLAKU)** atas instruksi pemilik produk; v0.1 dipindahkan ke `archive/product/`. Sinkronisasi luring (FR-36a, FR-36b) dan impor/ekspor Excel (FR-13) ditandai [R2] dan ditunda. |
+| 2026-12-12 | **SRS v1.0 diterbitkan** (`specs/SRS_HiBudget_v1.0.md`): arsitektur, tumpukan teknologi, ENT-01–ENT-33, RUL-01–RUL-26, API-01–API-36, hak akses, integrasi MCP, rencana implementasi T1–T9. K-28 ditambahkan. |
+| 2026-12-12 | Q-02 ditutup (K-29): anggaran tanpa dimensi tag; kolom lokasi/pusat biaya ditampilkan pada Daftar Akun; PRD v1.0 rev. 1 dan SRS v1.0 rev. 1. |
+| 2026-12-12 | Halaman Pengguna & Peran berfungsi (tambah, ubah peran dan cakupan, nonaktifkan); cakupan wajib per pengguna (K-30); Direktur sebagai Super User (K-31). PRD v1.0 rev. 2, SRS v1.0 rev. 2. |
+| 2026-12-12 | Alur undangan dan aktivasi pengguna ditambahkan (FR-44d, SRS-S09, API-04a); PRD v1.0 rev. 3, SRS v1.0 rev. 3. |
+| 2026-12-12 | Penyelarasan akhir: label mockup menunjuk PRD/SRS v1.0; panduan ekspor didaftarkan di `data/README.md`; ketertelusuran SRS dilengkapi. |
+| 2026-12-12 | Q-08, Q-14, dan Q-19 ditutup (K-32, K-33, K-34); PRD v1.0 rev. 4, SRS v1.0 rev. 4. |
+| 2026-12-12 | Q-20 ditutup (K-35): realisasi kas dipecah menjadi pembayaran invoice tahun lalu dan tahun ini di Dasbor dan layar Pendapatan; PRD v1.0 rev. 5, SRS v1.0 rev. 5. |
+| 2026-12-12 | Q-01 dan Q-09 ditutup (K-36, K-37). Seluruh pertanyaan terbuka PRD selesai; PRD v1.0 rev. 6, SRS v1.0 rev. 6. |
+| 2026-12-12 | Mockup dinaikkan ke **v1.0** atas instruksi pemilik produk (K-02); rujukan di PRD dan SRS disesuaikan. |
+| 2026-12-12 | Product backlog dan rencana sprint diterbitkan: 11 epik, US-01–US-67, 9 sprint (S1–S8 = R1, S9 = R2). |
+| 2026-12-12 | Berkas ekspor nyata dari Mekari Jurnal diterima dan disimpan di `data/` (buku besar Jan–Nov 2026, neraca, umur piutang, umur hutang, daftar akun); hasil pemeriksaan kolom dicatat di `data/Panduan_Ekspor_Jurnal.md`. |
+| 2026-12-12 | Dokumen disesuaikan dengan temuan berkas ekspor nyata: PRD v1.0 rev. 8, SRS v1.0 rev. 8, backlog rev. 1 (US-68 ditambahkan). |

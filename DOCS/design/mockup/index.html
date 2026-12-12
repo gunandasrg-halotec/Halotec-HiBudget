@@ -1,0 +1,1076 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HiBudget — Mockup v0.1 (DRAFT)</title>
+<!--
+  HiBudget — Mockup normatif v1.0 (BERLAKU, acuan utama K-01) · tema visual: palet logo PT Halotec Indonesia (merah #D52B39, abu-abu arang #3a3b40, putih) · acuan PRD_HiBudget_v1.0.md dan SRS_HiBudget_v1.0.md.
+  Berkas HTML mandiri, tanpa dependensi luar. Semua angka adalah DATA ILUSTRASI.
+  Panel "Demo" di atas bukan bagian aplikasi: dipakai untuk berganti peran, skenario data, dan status MCP Jurnal.
+  Setiap layar menampilkan kode FR-/BR- yang diacunya.
+-->
+<style>
+:root{
+  --bg:#eef2f8; --card:#fff; --ink:#0b1b2e; --muted:#5b6b80; --line:#d5dde9; --line2:#e6ecf4;
+  --brand:#0b5fff; --brand2:#e3edff; --brand3:#06172b; --navy:#0b2545; --cyan:#00c2e0;
+  --ok:#0f9d6b; --okbg:#ddf5ec; --warn:#b86e00; --warnbg:#fff0d4; --bad:#d92d45; --badbg:#fde4e8;
+  --info:#0b5fff; --infobg:#e3edff; --grey:#e9eef5;
+  --co:#7c5cff; --kt:#00a6c7; --cm:#ff9f1c; --ld:#8aa0b8;
+  --r:10px; --sh:0 1px 2px rgba(7,23,43,.06),0 6px 18px rgba(7,23,43,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+.num,td.n,th.n{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+#demo{background:#050f1d;color:#b6c6da;padding:6px 14px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:12px}
+#demo b{color:#fff;letter-spacing:.04em;text-transform:uppercase;font-size:11px}
+#demo label{display:flex;gap:6px;align-items:center}
+#demo select{background:#14263d;color:#fff;border:1px solid #2b4466;border-radius:6px;padding:3px 6px}
+#demo .sp{flex:1}
+#shell{display:grid;grid-template-columns:244px 1fr;min-height:calc(100vh - 34px)}
+#side{background:linear-gradient(180deg,#06172b 0%,#0a2447 100%);color:#b9cbe0;padding:14px 10px;position:sticky;top:0;align-self:start;height:calc(100vh - 34px);overflow:auto}
+.logo{display:flex;align-items:center;gap:9px;padding:4px 8px 14px;color:#fff;font-weight:700;font-size:18px;letter-spacing:-.01em}
+.logo i{width:28px;height:28px;border-radius:8px;background:#fff;color:var(--brand);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:15px}
+.nav-g{margin:14px 8px 4px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#5f7fa6}
+.nav a{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:8px;color:#d6e3f2;text-decoration:none;cursor:pointer}
+.nav a:hover{background:rgba(255,255,255,.08)}
+.nav a.on{background:rgba(0,194,224,.14);color:#fff;font-weight:600;box-shadow:inset 3px 0 0 var(--cyan)}
+.badge{background:#ffb44d;color:#3b2500;border-radius:999px;font-size:11px;font-weight:700;padding:1px 7px}
+#main{min-width:0}
+#top{display:flex;align-items:center;gap:14px;padding:10px 24px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+#top .crumb{color:var(--muted)}
+#top .sp{flex:1}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;background:var(--grey);color:#3a4a60;white-space:nowrap}
+.chip.ok{background:var(--okbg);color:var(--ok)} .chip.warn{background:var(--warnbg);color:var(--warn)}
+.chip.bad{background:var(--badbg);color:var(--bad)} .chip.info{background:var(--infobg);color:var(--info)}
+.chip.brand{background:var(--brand2);color:var(--brand)}
+.who{display:flex;align-items:center;gap:8px}
+.av{width:30px;height:30px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:700;font-size:12px}
+#page{padding:22px 24px 60px;max-width:1500px}
+.ph{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
+.ph h1{margin:0 0 4px;font-size:22px;letter-spacing:-.01em}
+.ph .sub{color:var(--muted);max-width:760px}
+.refs{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+.refs span{font:600 11px ui-monospace,Menlo,monospace;background:#fff;border:1px solid var(--line);color:#4a5b72;border-radius:5px;padding:1px 6px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 13px;cursor:pointer;font-weight:600;color:#1c2c42}
+.btn:hover{background:#eef3f9}
+.btn.p{background:var(--brand);border-color:var(--brand);color:#fff} .btn.p:hover{background:var(--brand3)}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.bad{background:#fff;border-color:#e7b1ad;color:var(--bad)}
+.btn.sm{padding:3px 9px;font-size:12px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);margin-bottom:16px}
+.card>h3,.card .ch{margin:0;padding:12px 16px;font-size:14px;border-bottom:1px solid var(--line2);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.card .cb{padding:14px 16px}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))} .g3{grid-template-columns:repeat(3,minmax(0,1fr))} .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g21{grid-template-columns:2fr 1fr}
+@media(max-width:1100px){.g4{grid-template-columns:repeat(2,1fr)}.g3,.g2,.g21{grid-template-columns:1fr}}
+.kpi{padding:14px 16px}.kpi .l{color:var(--muted);font-size:12px}.kpi .v{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:2px 0}.kpi .d{font-size:12px;color:var(--muted)}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:14px;flex-wrap:wrap}
+.tabs a{padding:8px 14px;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;font-weight:600}
+.tabs a.on{color:var(--brand);border-color:var(--brand)}
+.tw{overflow:auto;max-height:68vh;border:1px solid var(--line);border-radius:var(--r);background:#fff}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+th,td{padding:6px 9px;border-bottom:1px solid var(--line2);vertical-align:middle;background:#fff}
+thead th{position:sticky;top:0;background:#eef3f9;z-index:2;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#4a5b72;text-align:left;border-bottom:1px solid var(--line)}
+thead th.n{text-align:right}
+.st2.l0{left:0}
+.st1{position:sticky;left:0;z-index:1;min-width:84px}.st2{position:sticky;left:84px;z-index:1;min-width:250px;border-right:1px solid var(--line)}
+thead .st1,thead .st2{z-index:3}
+tr.grp td{background:#e8f0fa;font-weight:700} tr.grp td.st1,tr.grp td.st2{background:#e8f0fa}
+tr.sec td{background:var(--navy);color:#e8f4ff;font-weight:700;letter-spacing:.02em} tr.sec td.st1,tr.sec td.st2{background:var(--navy)}
+tr.tot td{background:#f1f5fb;font-weight:700} tr.tot td.st1,tr.tot td.st2{background:#f1f5fb}
+tr.hi td{background:#fff8e8} tr.hi td.st1,tr.hi td.st2{background:#fff8e8}
+tr.lock td{color:#8a9490}
+td.cell input{width:78px;text-align:right;border:1px solid transparent;background:#f3f7fd;border-radius:5px;padding:3px 5px;font-variant-numeric:tabular-nums}
+td.cell input:hover{border-color:var(--line)} td.cell input:focus{outline:2px solid var(--brand);background:#fff}
+td.cell input[disabled]{background:transparent;color:#59635f}
+.mono{font:12px ui-monospace,Menlo,monospace;color:#5b6c82}
+.note{background:var(--infobg);border:1px solid #c9d8f5;color:#173a85;border-radius:8px;padding:9px 12px;margin-bottom:14px;font-size:13px}
+.note.warn{background:var(--warnbg);border-color:#f0d3a0;color:#7a4203}.note.bad{background:var(--badbg);border-color:#efc1bd;color:#8a1c15}.note.ok{background:var(--okbg);border-color:#bfe3cd;color:#115a35}
+.bar{height:8px;border-radius:5px;background:#e2e9f2;overflow:hidden;min-width:70px}.bar i{display:block;height:100%;background:var(--brand)}.bar i.w{background:#e09a1f}.bar i.b{background:var(--bad)}
+.src{font-size:11px;font-weight:700;border-radius:4px;padding:1px 6px;white-space:nowrap}
+.src.a{background:var(--brand2);color:var(--brand)}.src.j{background:var(--infobg);color:var(--info)}.src.m{background:var(--warnbg);color:var(--warn)}.src.x{background:var(--grey);color:#5b6c82}
+.fl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.fl select,.fl input,.f select,.f input,.f textarea{border:1px solid var(--line);border-radius:7px;padding:6px 9px;background:#fff}
+.f{display:grid;gap:10px}.f label{display:grid;gap:4px;font-weight:600;font-size:12px;color:#4a5753}
+.tl{list-style:none;margin:0;padding:0}.tl li{position:relative;padding:0 0 14px 24px}.tl li:before{content:"";position:absolute;left:5px;top:5px;width:11px;height:11px;border-radius:50%;background:#c3cedd}
+.tl li:after{content:"";position:absolute;left:10px;top:18px;bottom:-2px;width:1px;background:var(--line)}.tl li:last-child:after{display:none}
+.tl li.done:before{background:var(--ok)}.tl li.cur:before{background:#e09a1f;box-shadow:0 0 0 4px #ffe8bd}.tl li.rej:before{background:var(--bad)}
+.tl small{display:block;color:var(--muted)}
+.empty{padding:34px;text-align:center;color:var(--muted)}
+#toast{position:fixed;right:18px;bottom:18px;display:grid;gap:8px;z-index:50}
+#toast div{background:#1f2a27;color:#fff;padding:10px 14px;border-radius:9px;box-shadow:var(--sh);max-width:380px}
+#modal{position:fixed;inset:0;background:rgba(15,25,22,.45);display:none;place-items:center;z-index:40}
+#modal.on{display:grid}#modal .box{background:#fff;border-radius:12px;width:min(520px,94vw);max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+#modal h3{margin:0;padding:14px 18px;border-bottom:1px solid var(--line2)}#modal .mb{padding:16px 18px}#modal .mf{padding:12px 18px;border-top:1px solid var(--line2);display:flex;justify-content:flex-end;gap:8px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:6px}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.sticky-note{font-size:12px;color:var(--muted)}
+
+/* Tema HALOTEC: palet dari logo PT Halotec Indonesia — merah #D52B39, abu-abu arang, putih */
+:root{
+  --bg:#f4f4f5; --card:#fff; --ink:#26272b; --muted:#6b6e76; --line:#dcdde1; --line2:#ececef;
+  --brand:#D52B39; --brand2:#fbe9eb; --brand3:#a81f2b; --navy:#3a3b40; --cyan:#D52B39;
+  --ok:#1a7f4b; --okbg:#e2f3e9; --warn:#a85a05; --warnbg:#fdf0dc; --bad:#a3141f; --badbg:#fbe1e3;
+  --info:#2d4a78; --infobg:#e8edf5; --grey:#eeeef0;
+  --co:#4b4f58; --kt:#D52B39; --cm:#e8a020; --ld:#8795a8;
+  --sh:0 1px 2px rgba(30,30,34,.06),0 4px 14px rgba(30,30,34,.05);
+}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#demo{background:#2b2c30;color:#c9cad0}#demo b{color:#fff}#demo select{background:#3f4046;border-color:#5a5b62;color:#fff}
+#side{background:#fff;color:#4a4b52;border-right:1px solid var(--line)}
+.logo{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:6px 10px 14px;color:var(--ink)}
+.logo img{width:104px;height:auto;display:block}.logo .app{font-weight:700;font-size:17px;letter-spacing:-.01em;color:#3a3b40}.logo .app b{color:var(--brand);font-weight:700}
+.nav-g{color:#9a9ba3}
+.nav a{color:#44454c}.nav a:hover{background:#f4f4f5}
+.nav a.on{background:var(--brand2);color:var(--brand3);font-weight:600;box-shadow:inset 3px 0 0 var(--brand)}
+.badge{background:var(--brand);color:#fff}
+#top{border-bottom:3px solid var(--brand);box-shadow:none}
+#page{background-image:none}
+thead th{background:#f1f1f3;color:#55565d}
+tr.grp td,tr.grp td.st1,tr.grp td.st2{background:#f1f1f3}
+tr.sec td,tr.sec td.st1,tr.sec td.st2{background:#3a3b40;color:#fff}
+tr.tot td,tr.tot td.st1,tr.tot td.st2{background:#f7f7f8}
+td.cell input{background:#f6f6f7}
+.btn.p{background:var(--brand);border-color:var(--brand);box-shadow:none}.btn.p:hover{background:var(--brand3)}
+.btn.bad{border-color:#e3a5aa;color:var(--bad)}
+.tabs a.on{color:var(--brand);border-color:var(--brand)}
+.chip.brand{background:var(--brand2);color:var(--brand3)}
+.refs span{background:#fafafb;border-color:#dcdde1;color:#55565d}
+.note{border-left:3px solid var(--info)}
+.kpi.card:before,.kpi.card:after{display:none}
+.kpi.card{border-top:3px solid var(--brand)}
+.av{background:#3a3b40}
+.bar i{background:#3a3b40}
+.tl li.cur:before{background:#e09a1f}
+.src.a{background:var(--brand2);color:var(--brand3)}
+a{color:var(--brand3)}
+.kpi .v.neg{color:var(--bad)}
+.kpi .l b{color:var(--ink)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}.seg a{padding:6px 12px;cursor:pointer;font-weight:600;color:var(--muted);border-right:1px solid var(--line);font-size:13px}.seg a:last-child{border-right:0}.seg a.on{background:var(--brand);color:#fff}
+.fsmode{position:fixed;inset:0;background:var(--card);z-index:400;display:flex;flex-direction:column;padding:12px 18px 14px;overflow:hidden}
+.fsmode .fsbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.fsmode .fsbar .tabs{margin-bottom:0;border-bottom:0}
+.fsmode .fl{display:none}
+.fsmode .note{margin-bottom:10px}
+.fsmode .tw{flex:1;max-height:none;overflow:auto;margin:0}
+.fsmode table{font-size:14px}
+.fsmode td,.fsmode th{padding:9px 12px}
+.fsmode>.sticky-note{margin-top:8px}
+/* Gaya tabel seragam untuk SEMUA tabel (pola Barumun-RKAP): kepala tabel warna merek, garis kolom tegas, baris selang-seling */
+th,td{padding:7px 10px}
+table th{background:var(--brand);color:#fff;font-weight:800;border-bottom:1px solid #a4212c;border-right:1px solid rgba(255,255,255,.32)}
+thead .st1,thead .st2{background:var(--brand);border-right:1px solid rgba(255,255,255,.32)}
+table td{border-right:1px solid #d7d8dd;border-bottom:1px solid #e4e5e9}
+table th:last-child,table td:last-child{border-right:0}
+tbody tr:not(.grp):not(.tot):not(.sec):not(.hi) td{background:#fff}
+tbody tr.zb:not(.grp):not(.tot):not(.sec):not(.hi) td{background:#f4f4f6}
+tbody tr:not(.grp):not(.tot):not(.sec):not(.hi):hover td{background:#fdecee}
+tr.sec td{border-right-color:rgba(255,255,255,.22);border-bottom-color:#2c2d31}
+tr.grp td,tr.tot td{border-right-color:#cfd0d5}
+td.cell input{background:#fff;border:1px solid #dcdde1;border-radius:6px}
+td.cell input[disabled]{background:transparent;border-color:transparent}
+.tw{border-color:#cfd0d5}
+.chip.x{background:#3a3b40;color:#fff}
+.bar i.g{background:var(--ok)}
+/* Posisi tombol halaman diseragamkan: selalu di kanan atas kepala halaman, Mode presentasi paling kiri dari kelompok tombol */
+.ph{flex-wrap:nowrap}
+.ph>div:first-child{min-width:0}
+.acts{margin-left:auto;justify-content:flex-end;flex:0 0 auto}
+@media (max-width:1100px){.ph{flex-wrap:wrap}.acts{margin-left:0;justify-content:flex-start}}
+.fsmode .tabs a{padding:6px 8px;font-size:13px}
+.fsmode .fsbar{flex-wrap:nowrap;overflow:hidden}
+.fsmode .fsbar>b{white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="demo"></div>
+<div id="shell">
+  <aside id="side"></aside>
+  <section id="main">
+    <div id="top"></div>
+    <div id="page"></div>
+  </section>
+</div>
+<div id="toast"></div>
+<div id="modal"><div class="box"></div></div>
+<script>
+/* Logo PT Halotec Indonesia (diambil dari berkas Budget Kas) */
+const LOGO='data:image/jpeg;base64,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';
+/* ===== Data & helpers ===== */
+const MONTHS=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+const MFULL=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const WK=['Minggu 1 (1–7)','Minggu 2 (8–14)','Minggu 3 (15–21)','Minggu 4 (22–akhir)'];
+const WKS=['Mg 1','Mg 2','Mg 3','Mg 4'];
+const ROLES={dir:'Direktur',mk:'GAF Manajer',amf:'Asisten Manajer Finance',ama:'Asisten Manajer Accounting',smdn:'Staff Finance Medan',sjkt:'Staff Finance Jakarta',adm:'Admin'};
+const PEOPLE={dir:'Direktur (contoh)',mk:'GAF Manajer (contoh)',amf:'Asisten Manajer Finance (contoh)',ama:'Asisten Manajer Accounting (contoh)',smdn:'Staff Finance Medan (contoh)',sjkt:'Staff Finance Jakarta (contoh)',adm:'Admin (contoh)'};
+const KAT={co:'Carry Over',kt:'Berkontrak (Contracted Work)',cm:'Committed Work',ld:'Leads'};
+const KATS=['co','kt','cm','ld'];
+const KATC={co:'var(--co)',kt:'var(--kt)',cm:'var(--cm)',ld:'var(--ld)'};
+const flat=Array(12).fill(1/12);
+const W={co:flat,kt:[.05,.06,.07,.08,.09,.09,.09,.1,.1,.1,.09,.08],cm:[0,0,0,0,.05,.1,.15,.15,.15,.15,.15,.1],ld:[0,0,0,0,0,0,.1,.12,.16,.2,.22,.2],flat:flat};
+// Struktur mengacu tab IS (Rp) — nilai tahunan dalam Rp juta (ILUSTRASI). loc: MDN Medan, JKT Jakarta, ALL lintas lokasi/unit
+const REV=[
+ {c:'4-10000',n:'Autogate System Sales',v:{co:5000,kt:11000,cm:4000,ld:2000}},
+ {c:'4-20000',n:'BPA Sales',v:{co:150,kt:500,cm:200,ld:100}},
+ {c:'4-30000',n:'Maintenance Sales',v:{co:1700,kt:2900,cm:1400,ld:300}},
+ {c:'4-40000',n:'Others Sales',v:{co:0,kt:150,cm:200,ld:100}}];
+const G={
+hpp:[
+ {c:'5-10000',n:'Purchasing',l:[['5-11000','Software',40,'ALL','kt'],['5-12000','Hardware',8200,'ALL','kt'],['5-13000','Sertification & Calibration',60,'ALL','flat'],['5-14000','Supporting Materials',550,'ALL','kt']]},
+ {c:'5-20000',n:'Freight In',l:[['5-21000','Cargo & Customs Clearance',230,'ALL','kt']]},
+ {c:'5-30000',n:'Wages and Salaries',l:[['5-31100','BPA Medan Salaries',560,'MDN','flat'],['5-31200','BPA Jakarta Salaries',120,'JKT','flat'],['5-32300','PRD Jakarta Salaries',770,'JKT','flat'],['5-33100','M2MPD Medan Salaries',300,'MDN','flat'],['5-33200','M2MPD Jakarta Salaries',1050,'JKT','flat'],['5-34100','BPSD Salaries',1030,'ALL','flat'],['5-35100','M2MSD Jakarta Salaries',850,'JKT','flat'],['5-36100','SM Jakarta Salaries',8000,'JKT','flat'],['5-36200','SM Pontianak Salaries',410,'ALL','flat'],['5-36300','SM Lampung Salaries',315,'ALL','flat'],['5-36400','SM Palembang Salaries',420,'ALL','flat'],['5-36500','SM Jambi Salaries',340,'ALL','flat'],['5-36600','SM Teluk Bayur Salaries',255,'ALL','flat']]},
+ {c:'5-40000',n:'Income Tax (PPh 22/23)',l:[['5-40000','Income Tax (PPh 22/23)',560,'ALL','kt']]},
+ {c:'5-50000',n:'Project Expenses',l:[['5-51000','Fee & Commission',90,'ALL','kt'],['5-52000','Project Business Trip',40,'ALL','flat'],['5-53000','Project Operating Expense',100,'ALL','flat'],['5-54000','Project Miscellaneous Expense',10,'ALL','flat']]},
+ {c:'5-70000',n:'Maintenance Expenses',l:[['5-71000','Maintenance Equipment Exp',20,'ALL','flat'],['5-73000','Maintenance Operating Exp',150,'ALL','flat'],['5-74000','Maintenance Miscellaneous Exp',1,'ALL','flat']]}],
+opex:[
+ {c:'6-10000',n:'Marketing Expenses',l:[['6-13000','Entertainment Expense',50,'ALL','flat'],['6-14000','Tactical Expense',60,'ALL','flat']]},
+ {c:'6-20000',n:'Traveling Expenses',l:[['6-21000','Business Trip Expense',10,'ALL','flat'],['6-22000','Medan Transportation Expense',1,'MDN','flat'],['6-23000','Jakarta Transportation Expense',105,'JKT','flat']]},
+ {c:'6-30000',n:'Employment Expenses',l:[['6-32000','Medical Expense',115,'ALL','flat'],['6-33000','HRD Expense',210,'ALL','flat']]},
+ {c:'6-40000',n:'GAF Expenses',l:[['6-41000','BOD Salaries',745,'ALL','flat'],['6-42000','GAF Medan Salaries',1260,'MDN','flat'],['6-43000','GAF Jakarta Salaries',350,'JKT','flat'],['6-45000','Bank Expense',5,'ALL','flat'],['6-46000','Computer & LAN Maintenance',3,'ALL','flat'],['6-47000','Legal & Consultant Expense',100,'ALL','flat'],['6-48000','Depreciation Expense',78,'ALL','flat']]},
+ {c:'6-50000',n:'Medan Office Expenses',l:[['6-51000','Stationary & Printing Expense',1,'MDN','flat'],['6-53000','Pantry Expense',8,'MDN','flat'],['6-54000','TALI Expense',8,'MDN','flat'],['6-55000','Office Maintenance Expense',10,'MDN','flat'],['6-56000','Office Rent Expense',195,'MDN','flat']]},
+ {c:'6-60000',n:'Jakarta Office Expenses',l:[['6-61000','Stationary & Printing Expense',4,'JKT','flat'],['6-62000','Cargo & Postage Expense',1,'JKT','flat'],['6-63000','Pantry Expense',8,'JKT','flat'],['6-64000','TALI Expense',13,'JKT','flat'],['6-65000','Office Maintenance Expense',17,'JKT','flat'],['6-66000','Office Rent Expense',133,'JKT','flat'],['6-67000','Office Vehicle Leasing Expense',340,'JKT','flat']]}],
+lain:[
+ {c:'8-00000',n:'Other Income',l:[['8-10000','Interest Income',11,'ALL','flat']]},
+ {c:'9-00000',n:'Other Expenses',l:[['9-10000','Penalty & Interest Expense',22,'ALL','flat'],['9-20000','Donation',5,'ALL','flat']]}]};
+/* Akun yang tersedia di COA Jurnal tetapi belum dianggarkan — dapat ditambahkan sebagai baris (FR-06a) */
+const COA_EXTRA=[['5-15000','Subcontractor Expense','hpp','5-10000'],['5-55000','Project Mobilization Expense','hpp','5-50000'],['5-72000','Maintenance Spare Part Expense','hpp','5-70000'],
+ ['6-24000','Accommodation Expense','opex','6-20000'],['6-34000','Training & Certification Expense','opex','6-30000'],['6-57000','Medan Office Insurance Expense','opex','6-50000'],['6-68000','Jakarta Vehicle Insurance Expense','opex','6-60000'],
+ ['8-20000','Gain on Sale of Fixed Asset','lain','8-00000'],['9-30000','Tax Penalty Expense','lain','9-00000']];
+const REV_EXTRA=[['4-50000','Project Management Fee Sales'],['4-60000','Training & Certification Sales']];
+const SEC={hpp:'Harga Pokok Penjualan (5-00000)',opex:'Beban Operasional (6-00000)',lain:'Pendapatan & Beban Lain (8/9-00000)'};
+const LEAVES=[]; Object.keys(G).forEach(s=>G[s].forEach(g=>g.l.forEach(x=>LEAVES.push({c:x[0],n:x[1],ann:x[2],loc:x[3],w:x[4],sec:s,g:g.c}))));
+const CAPEX0=[
+ ['Server & storage pusat data','Hardware',{2:150}],['Laptop karyawan (10 unit)','Peralatan kantor',{1:150}],
+ ['Kendaraan operasional','Kendaraan',{5:450}],['Peralatan uji & kalibrasi','Peralatan teknis',{3:200}],['Renovasi kantor Jakarta','Bangunan & sarana',{8:300}]];
+const PROJ0=[
+ ['P-24-01','Autogate Terminal A (kontrak multi-tahun)','Autogate Terminal A','Autogate','co','2024'],
+ ['P-24-02','Sistem BPA Gudang B','BPA Gudang B','BPA','co','2024'],
+ ['P-25-01','Maintenance Tahunan Pelanggan C','Maintenance C','Maintenance','co','2025'],
+ ['P-25-04','Autogate Pelabuhan D (tahap 2)','Autogate Pelabuhan D','Autogate','co','2025'],
+ ['P-27-01','Autogate Terminal E','Autogate Terminal E','Autogate','kt','2027'],
+ ['P-27-02','Autogate Pelabuhan F','Autogate Pelabuhan F','Autogate','kt','2027'],
+ ['P-27-03','Peremajaan Hardware Pelanggan G','Hardware G','Autogate','kt','2027'],
+ ['P-27-04','Maintenance Kontrak Baru H','Maintenance H','Maintenance','kt','2027'],
+ ['P-27-05','Maintenance Semester 2 Pelanggan I','—','Maintenance','cm','2027'],
+ ['P-27-06','Perluasan Autogate Terminal J','—','Autogate','cm','2027'],
+ ['P-27-07','Autogate Terminal K (tender)','—','Autogate','ld','2027'],
+ ['P-27-08','BPA Pelabuhan L (penawaran)','—','BPA','ld','2027'],
+ ['P-27-09','Maintenance Pelanggan M (prospek)','—','Maintenance','ld','2027']];
+const sum=a=>a.reduce((x,y)=>x+y,0), zero=()=>Array(12).fill(0);
+const addA=(a,b)=>a.map((x,i)=>x+(b[i]||0)), r1=x=>Math.round(x*10)/10;
+const hash=(s)=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return((h>>>0)%1000)/1000};
+const fj=n=>(n||0).toLocaleString('id-ID',{minimumFractionDigits:1,maximumFractionDigits:1});
+const f0=n=>Math.round(n||0).toLocaleString('id-ID');
+const fRp=j=>Math.abs(j)>=1000?(j/1000).toLocaleString('id-ID',{maximumFractionDigits:2})+' M':f0(j)+' jt';
+const fp=x=>(x*100).toLocaleString('id-ID',{maximumFractionDigits:1})+'%';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=(s,r=document)=>r.querySelector(s);
+
+/* ===== State ===== */
+const S={role:'amf',page:'dasbor',tab:{},sc:'A',mcp:true,month:0,sel:null,
+  bud:{},rev:{},capex:[],proj:[],kas:{},kasEdit:{},kasManual:{},rules:{},log:[],annual:{status:'draf',mk:false,dir:false,note:''},real:false,syncAt:'—',today:'12 Des 2026'};
+function initData(){
+  S.bud={};LEAVES.forEach(l=>S.bud[l.c]=W[l.w].map(w=>r1(l.ann*w)));
+  S.rev={};REV.forEach(a=>{S.rev[a.c]={};KATS.forEach(k=>S.rev[a.c][k]=W[k].map(w=>r1((a.v[k]||0)*w)))});
+  S.capex=CAPEX0.map((c,i)=>({id:'A-'+(i+1),n:c[0],k:c[1],m:Array.from({length:12},(_,j)=>c[2][j]||0)}));
+  S.proj=PROJ0.map(p=>({c:p[0],n:p[1],jr:p[2],jk:p[3],kat:p[4],y:p[5]}));
+  /* Alokasi nilai anggaran pendapatan ke tiap proyek (K-26): dipakai saat proyek berpindah kategori */
+  const AK={Autogate:'4-10000',BPA:'4-20000',Maintenance:'4-30000'};
+  S.proj.forEach(p=>{p.akun=AK[p.jk]||'4-40000';p.w=.5+hash(p.c)});
+  REV.forEach(a=>KATS.forEach(k=>{const ps=S.proj.filter(p=>p.akun===a.c&&p.kat===k);const tw=ps.reduce((s,p)=>s+p.w,0)||1;
+    ps.forEach(p=>p.m=S.rev[a.c][k].map(v=>r1(v*p.w/tw)))}));
+  S.proj.forEach(p=>{if(!p.m)p.m=zero()});
+  S.kas={};for(let i=0;i<12;i++)S.kas[i]={status:'draf',mk:false,dir:false,note:''};
+  S.kasEdit={};S.kasManual={};S.log=[];
+  S.ruleItems=KAS_RULES.map(r=>({id:r.id,label:r.label,pre:r.pre.slice(),fixed:r.id==='capex'}));
+  S.users=[['Gunanda Siregar','gunanda@halotec.co.id','dir','ALL'],['Rina Pakpahan','rina@halotec.co.id','mk','ALL'],['Dewi Anggraini','dewi@halotec.co.id','amf','ALL'],['Fajar Nugroho','fajar@halotec.co.id','ama','ALL'],['Siti Marlina','siti@halotec.co.id','smdn','MDN'],['Bayu Pratama','bayu@halotec.co.id','sjkt','JKT'],['Admin HiBudget','admin@halotec.co.id','adm','ALL']].map((u,i)=>({id:'U'+(101+i),n:u[0],e:u[1],r:u[2],cak:u[3],aktif:true}));
+  S.csv=null; /* impor buku besar CSV sebagai cadangan saat MCP tidak tersedia (K-27) */
+  S.rules={};KAS_RULES.forEach(r=>S.rules[r.id]=r.rule);
+  Object.keys(RCOLL).forEach(k=>S.rules['rev_'+k]=RCOLL[k]);
+  const mz=(mi,v)=>{const a=zero();a[mi]=v;return a};
+  S.cy={open:850,
+   ar:[['ar1','HI.221/GA/INV/XI/2026 — Pelanggan A · Autogate System',0,2400],
+       ['ar2','HI.228/GA/INV/XI/2026 — Pelanggan B · Autogate System',1,1700],
+       ['ar3','HI.236/GA/INV/XII/2026 — Pelanggan C · Maintenance',2,1200],
+       ['ar4','HI.240/GA/INV/XII/2026 — Pelanggan D · BPA',3,600],
+       ['ar5','HI.241/GA/INV/XII/2026 — Pelanggan E · Maintenance',3,400]].map(x=>({id:x[0],label:x[1],m:mz(x[2],x[3])})),
+   ap:[['ap1','Tagihan supplier hardware & material (invoice 2026)',0,900],
+       ['ap2','BPJS & PPh 21 Desember 2026',0,115],
+       ['ap3','Setoran PPN masa Desember 2026',0,285],
+       ['ap4','Vendor instalasi — termin II proyek carry over 2026',1,500]].map(x=>({id:x[0],label:x[1],m:mz(x[2],x[3])})),
+   inv:[],other:zero(),
+   tax:[{id:'tx1',label:'Setoran PPN masa (neto)',m:[0,0,210,0,0,230,0,0,250,0,0,260]}]};
+  S.tab.open=Object.assign({cy_ar:1,cy_coll:1,cy_k_co:1,cy_k_kt:1,cy_k_cm:1,cy_ap:1,cy_tax:1},S.tab.open||{});
+  const RM=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];let nInv=100;
+  KATS.forEach(k=>{const ps=S.proj.filter(p=>p.kat===k);
+    for(let m=0;m<12;m++){const v=revKat(k,m);if(v<=0)continue;
+      const pr=ps[Math.floor(hash(k+m)*ps.length)%Math.max(1,ps.length)]||{c:'—',n:'Proyek baru'};
+      const a=zero();a[m]=r1(v*.55);if(m+1<12)a[m+1]=r1(v*.35);if(m+2<12)a[m+2]=r1(v*.10);
+      S.cy.inv.push({id:'ci'+(nInv),k,issue:m,amt:r1(v),proj:pr.c,
+        label:`HI.${nInv++}/GA/INV/${RM[m]}/2027 — ${pr.n}`,m:a})}});
+}
+function setScenario(sc){
+  S.sc=sc;initData();
+  if(sc==='A'){S.real=false;S.syncAt='—';S.today='12 Des 2026';S.month=0;S.annual={status:'draf',mk:false,dir:false,note:''};
+    addLog('Asisten Manajer Finance','Membuat draf Anggaran Tahunan 2027 v1','2026-12-08 10:12');}
+  else{S.real=true;S.syncAt='5 Apr 2027 06:00';S.today='5 Apr 2027';S.month=3;S.annual={status:'berlaku',mk:true,dir:true,note:''};
+    for(let i=0;i<2;i++)S.kas[i]={status:'ditutup',mk:true,dir:true,note:''};S.kas[2]={status:'disetujui',mk:true,dir:true,note:''};S.kas[3]={status:'diajukan',mk:true,dir:false,note:''};
+    addLog('Direktur','Menyetujui Anggaran Tahunan 2027 v1 → Berlaku','2026-12-21 15:40');
+    addLog('GAF Manajer','Menyetujui Anggaran Tahunan 2027 v1 (tahap 1)','2026-12-18 09:05');
+    addLog('Asisten Manajer Finance','Mengajukan Anggaran Tahunan 2027 v1','2026-12-15 16:30');
+    addLog('GAF Manajer','Menyetujui Anggaran Kas April 2027 v1','2027-03-31 14:20');
+    addLog('Asisten Manajer Finance','Mengajukan Anggaran Kas April 2027 v1','2027-03-30 11:02');}
+}
+function addLog(who,what,when){S.log.unshift({who,what,when:when||S.today})}
+
+/* ===== Aturan waktu kas & perhitungan ===== */
+const RULE_OPT={ini_w1:'Bulan berjalan · minggu 1',ini_w2:'Bulan berjalan · minggu 2',ini_w3:'Bulan berjalan · minggu 3',ini_w4:'Bulan berjalan · minggu 4',ini_rata:'Bulan berjalan · tersebar rata',
+ nxt_w1:'Bulan berikut · minggu 1',nxt_w2:'Bulan berikut · minggu 2',nxt_w3:'Bulan berikut · minggu 3',nxt_w4:'Bulan berikut · minggu 4',nxt_rata:'Bulan berikut · tersebar rata',nonkas:'Non-kas (tidak masuk anggaran kas)'};
+const KAS_RULES=[
+ {id:'gaji',label:'Gaji karyawan (5-3xxxx, 6-41/42/43)',pre:['5-3','6-41','6-42','6-43'],rule:'ini_w4'},
+ {id:'hw',label:'Pembelian software & hardware (5-11, 5-12)',pre:['5-11','5-12'],rule:'ini_w2'},
+ {id:'mat',label:'Sertifikasi & material pendukung (5-13, 5-14)',pre:['5-13','5-14'],rule:'ini_w2'},
+ {id:'cargo',label:'Cargo & bea masuk (5-21)',pre:['5-21'],rule:'ini_w1'},
+ {id:'pph',label:'PPh 22/23 (5-40)',pre:['5-40'],rule:'nxt_w2'},
+ {id:'proyek',label:'Biaya proyek (5-5xxxx)',pre:['5-5'],rule:'ini_rata'},
+ {id:'maint',label:'Biaya maintenance (5-7xxxx)',pre:['5-7'],rule:'ini_rata'},
+ {id:'mkt',label:'Marketing & perjalanan (6-13, 6-14, 6-2)',pre:['6-13','6-14','6-2'],rule:'ini_rata'},
+ {id:'kary',label:'Biaya karyawan (6-3xxxx)',pre:['6-3'],rule:'ini_w2'},
+ {id:'sewa',label:'Sewa kantor Medan & Jakarta (6-56, 6-66)',pre:['6-56','6-66'],rule:'ini_w1'},
+ {id:'leasing',label:'Leasing kendaraan (6-67)',pre:['6-67'],rule:'ini_w2'},
+ {id:'opk',label:'Operasional kantor (6-51…6-55, 6-61…6-65)',pre:['6-51','6-53','6-54','6-55','6-61','6-62','6-63','6-64','6-65'],rule:'ini_rata'},
+ {id:'gaf',label:'Bank, LAN, hukum & konsultan (6-45…6-47)',pre:['6-45','6-46','6-47'],rule:'ini_w3'},
+ {id:'susut',label:'Penyusutan (6-48) — dihitung di Jurnal',pre:['6-48'],rule:'nonkas'},
+ {id:'lain',label:'Beban lain (9-xxxxx)',pre:['9-'],rule:'ini_w3'},
+ {id:'capex',label:'Pembelian aset / CAPEX',pre:[],rule:'ini_w2'}];
+const RCOLL={co:'nxt_w2',kt:'nxt_w3',cm:'nxt_w3',ld:'nxt_w4'};
+const sumPre=(pre,m)=>sum(LEAVES.filter(l=>pre.some(p=>l.c.startsWith(p))).map(l=>S.bud[l.c][m]));
+function distribute(amount,rule){
+  if(rule==='nonkas')return[0,0,0,0];
+  const t=rule.split('_')[1];
+  if(t==='rata')return Array(4).fill(r1(amount/4));
+  const w=[0,0,0,0];w[+t[1]-1]=r1(amount);return w}
+function ruleAmount(base,rule,mi){ // base(m) -> nilai bulan m
+  const m=rule.startsWith('nxt')?Math.max(0,mi-1):mi;return base(m)}
+const revKat=(k,m)=>sum(REV.map(a=>(S.rev[a.c][k]||zero())[m]));
+const revTot=m=>KATS.reduce((s,k)=>s+revKat(k,m),0);
+const capexM=m=>sum(S.capex.map(c=>c.m[m]));
+const INV_NAMES=['Pelanggan A','Pelanggan B','Pelanggan C','Pelanggan D','Pelanggan E'];
+function invoices(mi){return INV_NAMES.map((n,i)=>({id:'inv'+i,label:`Invoice HI.${String(10+i+mi*7).padStart(3,'0')}/GA/INV/${['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'][mi]}/2027 — ${n}`,
+  v:r1((140+hash('inv'+mi+i)*520)),wk:[1,2,2,3,3][i]}))}
+function buildKas(mi){
+  const ed=S.kasEdit[mi]||{},rec=[],exp=[];
+  const ov=(r)=>{if(ed[r.id]){r.weeks=ed[r.id].slice();r.edited=true}return r};
+  invoices(mi).forEach(i=>{const w=[0,0,0,0];w[i.wk]=0;w[i.wk-1]=i.v;rec.push(ov({id:i.id,label:i.label,src:'j',srcTxt:'Invoice terbuka (Jurnal)',weeks:w,derived:null}))});
+  const invSum=sum(invoices(mi).map(i=>i.v));
+  let tcol=0;KATS.forEach(k=>{tcol+=ruleAmount(m=>revKat(k,m),S.rules['rev_'+k],mi)});
+  const share=tcol>0?Math.min(.4,invSum/tcol):0;
+  KATS.forEach(k=>{const rule=S.rules['rev_'+k];const amt=ruleAmount(m=>revKat(k,m),rule,mi)*(1-share);
+    rec.push(ov({id:'rev_'+k,label:'Rencana penagihan — '+KAT[k],src:'a',srcTxt:'Anggaran tahunan · '+RULE_OPT[rule],weeks:distribute(amt,rule),derived:r1(amt)}))});
+  const bunga=sumPre(['8-1'],mi);rec.push(ov({id:'bunga',label:'Bunga bank (8-10000)',src:'a',srcTxt:'Anggaran tahunan · minggu 4',weeks:distribute(bunga,'ini_w4'),derived:r1(bunga)}));
+  S.ruleItems.forEach(r=>{const rule=S.rules[r.id];if(rule==='nonkas')return;
+    const base=r.id==='capex'?(m=>capexM(m)):(m=>sumPre(r.pre,m));const amt=ruleAmount(base,rule,mi);
+    if(amt<=0&&!ed[r.id])return;
+    exp.push(ov({id:r.id,label:r.label.replace(/ \(.*\)$/,''),acc:(r.label.match(/\((.*)\)$/)||[])[1]||'CAPEX',src:'a',srcTxt:'Anggaran tahunan · '+RULE_OPT[rule],weeks:distribute(amt,rule),derived:r1(amt)}))});
+  (S.kasManual[mi]||defManual(mi)).forEach(x=>{(x.t==='r'?rec:exp).push({id:x.id,label:x.label,src:'m',srcTxt:'Manual — '+x.note,weeks:x.weeks.slice(),derived:null,manual:true,acc:'di luar anggaran tahunan'})});
+  return{rec,exp}}
+function defManual(mi){
+  const f=.9+hash('m'+mi)*.2;
+  S.kasManual[mi]=[
+   {id:'mn4',t:'e',label:'Setoran PPN masa lalu — kurang bayar',note:'estimasi',weeks:[0,0,r1(210*f),0]},
+   {id:'mn5',t:'e',label:'Kas cadangan',note:'rutin',weeks:[12.5,12.5,12.5,12.5]}];
+  return S.kasManual[mi]}
+const wsum=r=>sum(r.weeks);
+function kasTotals(mi,k){ // k: bangun ulang agar saldo berantai
+  const {rec,exp}=buildKas(mi);const sa=kasSaldoAwal(mi);
+  const tr=[0,1,2,3].map(w=>sum(rec.map(r=>r.weeks[w]))),te=[0,1,2,3].map(w=>sum(exp.map(r=>r.weeks[w])));
+  const aw=[],ak=[];let s=sa;for(let w=0;w<4;w++){aw.push(s);s=s+tr[w]-te[w];ak.push(s)}
+  return{rec,exp,tr,te,aw,ak,sa,se:s}}
+const _sa={};function kasSaldoAwal(mi){return mi===0?850:kasTotals(mi-1).se}
+/* ===== Realisasi (dari Jurnal, ILUSTRASI) ===== */
+const dataOn=()=>S.mcp||!!S.csv;              /* ada sumber realisasi: MCP atau impor CSV (K-27) */
+const srcLabel=()=>S.mcp?'MCP Jurnal':(S.csv?'Impor CSV buku besar':'—');
+const REALM=()=>S.real?(S.mcp?3:(S.csv?S.csv.months:0)):0; // Jan–Mar 2027
+const rf=(c,m)=>.82+hash(c+'r'+m)*.3;
+/* Omzet = kas diterima: pelunasan invoice tahun lalu + pelunasan invoice tahun berjalan (K-35) */
+const kasPrevPlan=m=>sum(S.cy.ar.map(x=>x.m[m]||0));
+const kasPrev=m=>S.real&&m<REALM()&&annualRealOn()?r1(kasPrevPlan(m)*(.88+hash('kp'+m)*.2)):null;
+const arAwal=()=>sum(S.cy.ar.map(x=>sum(x.m)));
+const realLeaf=(c,m)=>m<REALM()&&annualRealOn()?r1(S.bud[c][m]*rf(c,m)):null;
+const realRev=(a,k,m)=>m<REALM()&&annualRealOn()?r1(S.rev[a][k][m]*(k==='cm'||k==='ld'?0:rf(a+k,m))):null;
+function kasReal(mi){ if(mi>=REALM()||!kasRealOn(mi))return null; const t=kasTotals(mi);
+  const rr=r=>{const w=r.weeks.map((v,wi)=>{if(!v)return 0;const h=hash('kr'+mi+r.id+wi);return h<.12?0:r1(v*(.86+h*.28))});
+    return{id:r.id,label:r.label,src:r.src,srcTxt:r.srcTxt,manual:r.manual,acc:r.acc,p:r.weeks.slice(),r:w}};
+  const rec=t.rec.map(rr),exp=t.exp.map(rr);
+  const tr=[0,1,2,3].map(w=>r1(sum(rec.map(x=>x.r[w])))),te=[0,1,2,3].map(w=>r1(sum(exp.map(x=>x.r[w]))));
+  const aw=[],ak=[];let s=t.sa;for(let w=0;w<4;w++){aw.push(r1(s));s=r1(s+tr[w]-te[w]);ak.push(s)}
+  return{rec,exp,tr,te,aw,ak,sa:t.sa}}
+/* ===== Peran & hak ===== */
+const R=()=>S.role;
+const isStaff=()=>R()==='smdn'||R()==='sjkt';
+/* Direktur berperan Super User: seluruh menu dan seluruh tindakan (K-31) */
+const isSuper=()=>R()==='dir';
+/* Cakupan melekat pada pengguna, bukan pada peran (K-30) */
+const CAKUP={ALL:'Semua unit',MDN:'Kantor Medan',JKT:'Kantor Jakarta'};
+const curUser=()=>S.users.find(u=>u.r===R()&&u.aktif)||{cak:'ALL',n:ROLES[R()]};
+const curScope=()=>curUser().cak||'ALL';
+const inScope=l=>{const c=curScope();return c==='ALL'||l.loc==='ALL'||l.loc===c};
+const annualLocked=()=>!(S.annual.status==='draf'||S.annual.status==='berlaku');
+/* Siklus anggaran tahunan disamakan dengan anggaran kas (K-24) */
+const annualRealOn=()=>S.annual.status==='berlaku'||S.annual.status==='ditutup';
+const canCloseAnnual=()=>S.annual.status==='berlaku'&&(R()==='mk'||R()==='dir');
+const canReopenAnnual=()=>S.annual.status==='ditutup'&&R()==='dir';
+/* Ambang serapan (K-23): <70% merah · 70–90% kuning · >90% hijau · peringatan bila <50% */
+const srpBand=p=>p==null?'':p<.7?'b':p<=.9?'w':'g';
+const srpLow=p=>p!=null&&p<.5;
+function canEditLeaf(l){if(annualLocked())return false;
+  const c=curScope();
+  if(R()==='amf'||isSuper())return c==='ALL'?true:l.loc===c;        /* AMF bercakupan kantor hanya akun kantornya */
+  if(isStaff())return c==='ALL'?l.loc!=='ALL':l.loc===c;  /* Staff: akun kantornya; akun bersama milik AMF */
+  return false}
+const canEditRev=()=>!annualLocked()&&(R()==='amf'||isSuper());
+const canEditKas=mi=>S.kas[mi].status==='draf'&&(R()==='amf'||isStaff()||isSuper());
+/* Siklus anggaran kas mingguan (K-20): draf → diajukan → disetujui (dinamis, realisasi ditarik) → ditutup (terkunci); dibuka kembali hanya oleh Direktur */
+const kasRealOn=mi=>S.kas[mi].status==='disetujui'||S.kas[mi].status==='ditutup';
+const canCloseKas=mi=>S.kas[mi].status==='disetujui'&&(R()==='mk'||R()==='dir');
+const canReopenKas=mi=>S.kas[mi].status==='ditutup'&&R()==='dir';
+/* Akun biaya yang belum tercakup aturan waktu kas (FR-17a) */
+const uncovered=()=>LEAVES.filter(l=>l.sec!=='lain'||l.c[0]==='9').filter(l=>!S.ruleItems.some(r=>r.pre.some(x=>l.c.startsWith(x))));
+function canEditKasRow(r){ return R()==='amf'||isSuper()}
+const NAV=[
+ ['g','Beranda'],['dasbor','Dasbor','dir mk amf ama smdn sjkt adm'],
+ ['g','Penganggaran'],['tahunan','Anggaran Tahunan','dir mk amf ama smdn sjkt'],['kas','Anggaran Kas Mingguan','dir mk amf ama smdn sjkt'],['aturan','Aturan Waktu Kas','dir mk amf ama'],
+ ['g','Persetujuan'],['setuju','Kotak Persetujuan','dir mk amf ama'],
+ ['g','Realisasi (dari Jurnal)'],['avr','Anggaran vs Realisasi','dir mk amf ama'],['pend','Pendapatan: Invoice vs Kas','dir mk amf ama'],['lapkas','Laporan Kas Mingguan','dir mk amf ama'],
+ ['g','Master Data'],['proyek','Proyek & Kategori','dir mk amf ama'],['aset','Item Aset CAPEX','dir mk amf ama'],['akun','Daftar Akun (COA)','dir mk amf ama adm'],['tahun','Tahun Anggaran','dir mk adm'],
+ ['g','Sistem'],['sync','Sinkronisasi Jurnal','dir mk amf adm'],['user','Pengguna & Peran','dir adm'],['audit','Log Audit','dir mk adm']];
+const allowed=p=>{const n=NAV.find(x=>x[0]===p);return n&&n[2].split(' ').includes(R())};
+const pendingCount=()=>{let n=0;const r=R();
+  if(r==='mk'){if(S.annual.status==='menunggu_mk')n++;for(let i=0;i<12;i++)if(S.kas[i].status==='diajukan'&&!S.kas[i].mk)n++}
+  if(r==='dir'){if(S.annual.status==='menunggu_dir')n++;for(let i=0;i<12;i++)if(S.kas[i].status==='diajukan'&&!S.kas[i].dir)n++}return n};
+/* ===== Chart helpers (SVG) ===== */
+function svgBars(labels,series,{h=220,fmt=fRp}={}){
+  const w=640,pl=44,pb=22,pt=10,max=Math.max(1,...series.flatMap(s=>s.d))*1.1,bw=(w-pl)/labels.length,k=series.length,gw=bw*.7/k;
+  let o=`<svg viewBox="0 0 ${w} ${h}" width="100%" role="img">`;
+  for(let i=0;i<=4;i++){const y=pt+(h-pt-pb)*(1-i/4);o+=`<line x1="${pl}" x2="${w}" y1="${y}" y2="${y}" stroke="#e5e9e7"/><text x="${pl-6}" y="${y+4}" font-size="10" fill="#7a8581" text-anchor="end">${fmt(max*i/4/1.1*1.1).replace(' jt','').replace(' M','M')}</text>`}
+  series.forEach((s,j)=>s.d.forEach((v,i)=>{const bh=(h-pt-pb)*v/max,x=pl+i*bw+bw*.15+j*gw;o+=`<rect x="${x}" y="${h-pb-bh}" width="${gw-2}" height="${Math.max(0,bh)}" rx="2" fill="${s.c}"/>`}));
+  labels.forEach((l,i)=>o+=`<text x="${pl+i*bw+bw/2}" y="${h-6}" font-size="10" fill="#7a8581" text-anchor="middle">${l}</text>`);
+  return o+'</svg>'}
+function svgLine(labels,series,{h=200}={}){
+  const w=640,pl=50,pb=22,pt=10,all=series.flatMap(s=>s.d.filter(v=>v!=null)),mn=Math.min(0,...all),mx=Math.max(1,...all)*1.1,sx=i=>pl+(w-pl-10)*i/(labels.length-1||1),sy=v=>pt+(h-pt-pb)*(1-(v-mn)/(mx-mn));
+  let o=`<svg viewBox="0 0 ${w} ${h}" width="100%">`;
+  for(let i=0;i<=4;i++){const v=mn+(mx-mn)*i/4;o+=`<line x1="${pl}" x2="${w}" y1="${sy(v)}" y2="${sy(v)}" stroke="#e5e9e7"/><text x="${pl-6}" y="${sy(v)+4}" font-size="10" fill="#7a8581" text-anchor="end">${fRp(v).replace(' jt','').replace(' M','M')}</text>`}
+  series.forEach(s=>{const pts=s.d.map((v,i)=>v==null?null:[sx(i),sy(v)]).filter(Boolean);o+=`<polyline fill="none" stroke="${s.c}" stroke-width="2.2" ${s.dash?'stroke-dasharray="5 4"':''} points="${pts.map(p=>p.join(',')).join(' ')}"/>`;pts.forEach(p=>o+=`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="${s.c}"/>`)});
+  labels.forEach((l,i)=>o+=`<text x="${sx(i)}" y="${h-6}" font-size="10" fill="#7a8581" text-anchor="middle">${l}</text>`);
+  return o+'</svg>'}
+const legend=s=>`<div class="legend">${s.map(x=>`<span><i style="background:${x.c}"></i>${x.n}</span>`).join('')}</div>`;
+
+/* ===== Total laba rugi ===== */
+const revAkun=a=>KATS.reduce((s,k)=>addA(s,S.rev[a.c][k]),zero());
+const revAll=()=>REV.reduce((s,a)=>addA(s,revAkun(a)),zero());
+const grpArr=g=>g.l.reduce((s,l)=>addA(s,S.bud[l[0]]),zero());
+const secArr=(sec,f)=>G[sec].filter(g=>!f||f(g)).reduce((s,g)=>addA(s,grpArr(g)),zero());
+function PL(){const rev=revAll(),hpp=secArr('hpp'),opex=secArr('opex'),oi=secArr('lain',g=>g.c==='8-00000'),oe=secArr('lain',g=>g.c==='9-00000');
+  const lk=rev.map((v,i)=>v-hpp[i]),lo=lk.map((v,i)=>v-opex[i]),lbt=lo.map((v,i)=>v+oi[i]-oe[i]);return{rev,hpp,opex,oi,oe,lk,lo,lbt}}
+const statusChip=s=>({draf:['Draf',''],menunggu_mk:['Menunggu GAF Manajer','warn'],menunggu_dir:['Menunggu Direktur','warn'],berlaku:['Berlaku','ok'],diajukan:['Diajukan','warn'],disetujui:['Disetujui','ok'],ditutup:['Ditutup','x']}[s]||[s,'']);
+const chip=(s)=>{const[t,c]=statusChip(s);return`<span class="chip ${c}">${t}</span>`};
+const refs=a=>`<div class="refs">${a.map(x=>`<span>${x}</span>`).join('')}</div>`;
+function head(t,sub,rf,acts=''){return`<div class="ph"><div><h1>${t}</h1><div class="sub">${sub}</div>${refs(rf)}</div><div class="acts">${acts}</div></div>`}
+const mcpDown=()=>S.mcp?'':(S.csv
+  ?`<div class="note"><b>MCP Jurnal tidak tersedia — data realisasi berasal dari impor CSV buku besar.</b> Periode ${MFULL[0]}–${MFULL[S.csv.months-1]} 2027, berkas <span class="mono">${esc(S.csv.file)}</span>, diimpor ${S.csv.at} oleh ${esc(S.csv.by)}. <a href="#" data-act="go" data-p="sync">Kelola impor →</a></div>`
+  :`<div class="note bad"><b>MCP Jurnal tidak tersedia.</b> Modul realisasi dinonaktifkan; penyusunan dan persetujuan anggaran tetap berjalan (FR-37). Sebagai cadangan, realisasi dapat diisi lewat <a href="#" data-act="go" data-p="sync">impor CSV buku besar</a> dari Jurnal (K-27).</div>`);
+const noReal=()=>!S.real?`<div class="note warn">Belum ada realisasi untuk tahun anggaran ini: anggaran masih berstatus penyusunan. Pilih skenario <b>“Dengan realisasi”</b> pada panel demo untuk melihat tampilan dengan realisasi Jan–Mar 2027.</div>`:'';
+const P={};
+/* ===== Dasbor ===== */
+const DPER=[['y','1 Tahun',0,11,'Tahun 2027 (Jan–Des)'],['q1','Kwartal 1',0,2,'Kwartal 1 2027 (Jan–Mar)'],['q2','Kwartal 2',3,5,'Kwartal 2 2027 (Apr–Jun)'],['q3','Kwartal 3',6,8,'Kwartal 3 2027 (Jul–Sep)'],['q4','Kwartal 4',9,11,'Kwartal 4 2027 (Okt–Des)'],['s1','Semester 1',0,5,'Semester 1 2027 (Jan–Jun)'],['s2','Semester 2',6,11,'Semester 2 2027 (Jul–Des)']];
+P.dasbor=()=>{
+  const pl=PL(),aw=S.annual,np=pendingCount(),rl=R(),M=REALM(),hasR=S.real&&M>0&&dataOn();
+  const dp=DPER.find(x=>x[0]===(S.tab.dp||'y'))||DPER[0],pf=dp[2],pt=dp[3],perL=dp[4];
+  const idxB=[];for(let m=pf;m<=pt;m++)idxB.push(m);
+  const idxR=hasR?idxB.filter(m=>m<M):[],nR=idxR.length,hasP=nR>0,lastR=hasP?idxR[nR-1]:-1;
+  const labs=idxB.map(m=>MONTHS[m]),isR=m=>hasP&&idxR.includes(m);
+  let alert='';
+  if((rl==='mk'||rl==='dir')&&np)alert=`<div class="note warn"><b>${np} dokumen menunggu persetujuan Anda.</b> <a href="#" data-act="go" data-p="setuju">Buka Kotak Persetujuan →</a></div>`;
+  if(rl==='amf'){const dr=[aw.status==='draf'?'Anggaran Tahunan 2027':null,...Object.keys(S.kas).filter(i=>S.kas[i].status==='draf'&&i<=S.month+1).map(i=>'Anggaran Kas '+MFULL[i])].filter(Boolean);
+    alert=`<div class="note"><b>Tugas Anda:</b> ${dr.length?dr.join(' · ')+' masih berstatus draf.':'tidak ada dokumen draf.'} <a href="#" data-act="go" data-p="${aw.status==='draf'?'tahunan':'kas'}">Buka →</a></div>`}
+  if(curScope()!=='ALL')alert=`<div class="note">Cakupan Anda <b>${CAKUP[curScope()]}</b>: pengisian anggaran terbatas pada akun berlokasi sama (K-30). Realisasi tidak diinput di HiBudget; seluruhnya datang dari Jurnal (BR-14).</div>`;
+  const KS=KATS;
+  const bar=(p,cls)=>`<div class="bar" style="margin-top:6px"><i class="${cls||''}" style="width:${Math.min(100,(p||0)*100)}%"></i></div>`;
+  const kpi=(l,v,d,extra='',cls='')=>`<div class="kpi card"><div class="l">${l}</div><div class="v ${cls}">${v}</div><div class="d">${d}</div>${extra}</div>`;
+  const dash='—',sr_=(r,b)=>b?r/b:0,cl=p=>srpBand(p);
+  const sec=t=>`<div style="display:flex;align-items:center;gap:10px;margin:18px 0 10px"><b style="font-size:15px">${t}</b><span style="flex:1;height:1px;background:var(--line)"></span></div>`;
+  /* filter periode */
+  const fbar=`<div class="fl"><span><b>Periode</b></span><div class="seg">${DPER.map(x=>`<a class="${x[0]===dp[0]?'on':''}" data-act="dp" data-v="${x[0]}">${x[1]}</a>`).join('')}</div><span class="chip info">${perL}</span></div>`;
+  let pinfo='';
+  if(hasR&&!hasP)pinfo=`<div class="note">Periode ini belum memiliki realisasi (realisasi dari Jurnal tersedia s.d. ${MFULL[M-1]} 2027). Hanya anggaran yang ditampilkan.</div>`;
+  else if(hasP&&nR<idxB.length)pinfo=`<div class="note">Periode berjalan: realisasi baru tersedia ${nR>1?MONTHS[idxR[0]]+'–'+MONTHS[lastR]:MONTHS[lastR]} 2027 (dari ${labs.length} bulan). Serapan dan persentase dihitung terhadap <b>anggaran periode penuh</b>.</div>`;
+  /* data bulanan dalam periode */
+  const budM=idxB.map(m=>pl.rev[m]),invM=idxB.map(m=>isR(m)?KS.reduce((s,k)=>s+(invK(k,m)||0),0):0),kasCurM=idxB.map(m=>isR(m)?KS.reduce((s,k)=>s+(kasK(k,m)||0),0):0);
+  const kasPrevM=idxB.map(m=>isR(m)?(kasPrev(m)||0):0),kasM=kasCurM.map((v,i)=>r1(v+kasPrevM[i]));   /* omzet = dua komponen (K-35) */
+  const bY=sum(budM),iY=sum(invM),kY=sum(kasM),kCur=sum(kasCurM),kPrev=sum(kasPrevM);
+  /* piutang: saldo awal tahun + invoice tahun berjalan − seluruh penerimaan, sampai akhir periode */
+  let preInv=0,preKas=0;for(let m=0;m<pf&&m<M&&hasR;m++){preInv+=KS.reduce((s,k)=>s+(invK(k,m)||0),0);preKas+=KS.reduce((s,k)=>s+(kasK(k,m)||0),0)+(kasPrev(m)||0)}
+  const piu=r1(arAwal()+preInv-preKas+iY-kY);
+  const realSec=(sc,m)=>sum(LEAVES.filter(l=>l.sec===sc).map(l=>realLeaf(l.c,m)||0));
+  const hB=idxB.map(m=>pl.hpp[m]),oB=idxB.map(m=>pl.opex[m]),hR=idxB.map(m=>isR(m)?realSec('hpp',m):0),oR=idxB.map(m=>isR(m)?realSec('opex',m):0);
+  const hBY=sum(hB),oBY=sum(oB),hRY=sum(hR),oRY=sum(oR);
+  const capB=sum(idxB.map(m=>capexM(m))),capR=r1(sum(idxR.map(m=>capexM(m)*(.9+hash('cx'+m)*.15))));
+  const row1=`<div class="grid g4">
+    ${kpi('Anggaran pendapatan',fRp(bY),`${perL.split(' (')[0]} · ${chip(aw.status)}`)}
+    ${kpi('<b>Pendapatan</b> — akrual tahun berjalan',hasP?fRp(iY):dash,hasP?`${fp(iY/bY)} dari anggaran periode · invoice yang terbit pada periode ini`:'Belum ada realisasi',hasP?bar(iY/bY,cl(iY/bY)):'')}
+    ${kpi('<b>Kas diterima (omzet)</b>',hasP?fRp(kY):dash,hasP?`Pembayaran invoice <b>tahun lalu</b> ${fRp(kPrev)} · invoice <b>tahun ini</b> ${fRp(kCur)}`:'Belum ada realisasi',hasP?`<div class="bar" style="margin-top:6px;display:flex;overflow:hidden"><i style="width:${kY?kPrev/kY*100:0}%;background:#8795a8"></i><i style="width:${kY?kCur/kY*100:0}%;background:var(--brand)"></i></div><div class="sticky-note" style="margin-top:4px"><i style="display:inline-block;width:8px;height:8px;background:#8795a8;border-radius:2px"></i> tahun lalu &nbsp; <i style="display:inline-block;width:8px;height:8px;background:var(--brand);border-radius:2px"></i> tahun ini</div>`:'')}
+    ${kpi('Piutang terbuka akhir periode',hasP?fRp(piu):dash,hasP?`Piutang awal tahun ${fRp(arAwal())} + invoice − kas diterima · ${iY?fp(kCur/iY):'—'} dari invoice periode ini sudah tertagih`:'—')}</div>`;
+  const row2=`<div class="grid g4">
+    ${kpi('HPP — biaya proyek',hasP?fRp(hRY):fRp(hBY),hasP?`Anggaran ${fRp(hBY)} · serapan ${fp(sr_(hRY,hBY))}`:'Anggaran periode',hasP?bar(sr_(hRY,hBY),cl(sr_(hRY,hBY))):'')}
+    ${kpi('Beban operasional',hasP?fRp(oRY):fRp(oBY),hasP?`Anggaran ${fRp(oBY)} · serapan ${fp(sr_(oRY,oBY))}`:'Anggaran periode',hasP?bar(sr_(oRY,oBY),cl(sr_(oRY,oBY))):'')}
+    ${kpi('Laba kotor (invoice − HPP)',hasP?fRp(iY-hRY):fRp(bY-hBY),hasP?`Anggaran ${fRp(bY-hBY)} · HPP = ${fp(sr_(hRY,iY))} dari pendapatan`:'Anggaran periode','',hasP&&iY-hRY<0?'neg':(!hasP&&bY-hBY<0?'neg':''))}
+    ${kpi('Laba operasional (laba kotor − operasional)',hasP?fRp(iY-hRY-oRY):fRp(bY-hBY-oBY),hasP?`Anggaran ${fRp(bY-hBY-oBY)} · beban operasional = ${fp(sr_(oRY,iY))} dari pendapatan`:'Anggaran periode','',(hasP?iY-hRY-oRY:bY-hBY-oBY)<0?'neg':'')}</div>`;
+  const kat=KS.map(k=>{const b=sum(idxB.map(m=>revKat(k,m))),i=sum(idxR.map(m=>invK(k,m)||0)),c=sum(idxR.map(m=>kasK(k,m)||0));
+    return`<div style="padding:9px 0;border-bottom:1px solid var(--line2)"><div style="display:flex;flex-direction:column;gap:2px"><span><i style="display:inline-block;width:10px;height:10px;background:${KATC[k]};border-radius:2px;margin-right:7px"></i><b>${KAT[k].split(' (')[0]}</b></span><span class="sticky-note">Anggaran ${fRp(b)}</span></div>
+    ${hasP&&b>0?`<div style="display:grid;grid-template-columns:62px 1fr 92px;gap:8px;align-items:center;margin-top:6px;font-size:12px"><span>Invoice</span><div class="bar"><i style="width:${Math.min(100,i/b*100)}%;background:#2f3238"></i></div><span class="num">${fRp(i)} · ${fp(i/b)}</span><span>Kas</span><div class="bar"><i style="width:${Math.min(100,c/b*100)}%;background:var(--brand)"></i></div><span class="num">${fRp(c)} · ${fp(c/b)}</span></div>`:`<div class="sticky-note" style="margin-top:4px">${b<=0?'Tidak ada anggaran pada periode ini.':'Belum ada realisasi pada periode ini.'}</div>`}</div>`}).join('');
+  const sal=idxB.map(m=>kasTotals(m).se),salR=idxB.map(m=>isR(m)&&kasRealOn(m)?kasReal(m).ak[3]:null);
+  const gline=g=>{const b=sum(idxB.map(m=>grpArr(g)[m])),r=hasP?sum(idxR.map(m=>sum(g.l.map(l=>realLeaf(l[0],m)||0)))):null,p=r==null||!b?null:r/b;
+    return`<tr><td>${g.n}</td><td class="n">${fj(b)}</td><td class="n">${r==null?'—':fj(r)}</td><td style="min-width:130px">${p==null?'—':pctBar(p,false)}</td></tr>`};
+  const costCard=(sc,title,sub,B,Rr,col)=>`<div class="card"><h3>${title} <span class="chip">Rp juta</span></h3><div class="cb"><div class="sticky-note" style="margin:-4px 0 6px">${sub}</div>${svgBars(labs,[{n:'Anggaran',c:'#b9bec7',d:B},{n:'Realisasi',c:col,d:Rr}],{h:190})}${legend([{n:'Anggaran',c:'#b9bec7'},{n:'Realisasi (Jurnal)',c:col}])}
+    <div style="margin-top:10px;font-weight:700;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em">Per kelompok akun · ${perL.split(' (')[0]}</div>
+    <table style="margin-top:4px"><thead><tr><th>Kelompok</th><th class="n">Anggaran</th><th class="n">Realisasi</th><th>Serapan</th></tr></thead><tbody>${G[sc].map(gline).join('')}</tbody></table></div></div>`;
+  const sp=hasP?kasTotals(lastR).se:null,kOn=hasP&&kasRealOn(lastR),sr=kOn?kasReal(lastR).ak[3]:null;
+  const rowK=`<div class="grid g21"><div class="card"><h3>Saldo kas akhir bulan: proyeksi vs realisasi <span class="chip">Rp juta</span></h3><div class="cb">${svgLine(labs,[{n:'Proyeksi',c:'#9aa0aa',d:sal,dash:true},{n:'Realisasi',c:'#D52B39',d:salR}],{h:190})}${legend([{n:'Proyeksi (anggaran kas)',c:'#9aa0aa'},{n:'Realisasi (saldo bank di Jurnal)',c:'#D52B39'}])}</div></div>
+   <div style="display:grid;gap:14px;align-content:start">${kOn?kpi('Saldo kas akhir '+MONTHS[lastR],fRp(sr),`Proyeksi ${fRp(sp)} · selisih ${fRp(sr-sp)}`):kpi('Saldo kas akhir '+MONTHS[pt]+' (proyeksi)',fRp(kasTotals(pt).se),'Realisasi dari saldo bank di Jurnal belum tersedia')}${kpi('CAPEX (perolehan aset)',hasP?fRp(capR):fRp(capB),hasP?`Anggaran ${fRp(capB)} · ${capB?fp(capR/capB):'—'}`:'Anggaran periode',hasP&&capB?bar(capR/capB):'')}</div></div>`;
+  const docs=`<div class="card"><h3>Status dokumen <span class="sticky-note" style="font-weight:400">(tidak terpengaruh filter periode)</span></h3><div class="cb" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span><b>Anggaran Tahunan 2027</b> ${chip(aw.status)}</span><span style="width:1px;height:22px;background:var(--line)"></span>${MONTHS.map((m,i)=>`<span title="Anggaran Kas ${MFULL[i]}"><span class="sticky-note">${m}</span> ${chip(S.kas[i].status)}</span>`).join('')}</div></div>`;
+  return head('Dasbor',`Anggaran tahunan 2027 dan realisasi dari Jurnal. Periode: <b>${perL}</b>. Tanggal sistem: ${S.today}. Rupiah — data ilustrasi.`,['FR-38','FR-39','FR-40','FR-46…FR-53','FR-57','BR-05','BR-14','BR-15','BR-16','K-17'])+alert+mcpDown()+(S.real?'':noReal())+fbar+pinfo+
+  sec('Pendapatan — anggaran vs realisasi <span class="chip info">Sumber: Jurnal</span>')+row1+
+  `<div class="grid g21" style="margin-top:14px"><div class="card"><h3>Pendapatan per bulan: anggaran, invoice, kas <span class="chip">Rp juta</span></h3><div class="cb">${svgBars(labs,[{n:'Anggaran',c:'#b9bec7',d:budM},{n:'Pendapatan (invoice)',c:'#2f3238',d:invM},{n:'Kas — invoice tahun ini',c:'#D52B39',d:kasCurM},{n:'Kas — invoice tahun lalu',c:'#8795a8',d:kasPrevM}])}${legend([{n:'Anggaran pendapatan',c:'#b9bec7'},{n:'Pendapatan: invoice terbit (akrual)',c:'#2f3238'},{n:'Kas: pembayaran invoice tahun ini',c:'#D52B39'},{n:'Kas: pembayaran invoice tahun lalu (omzet, di luar pendapatan tahun ini)',c:'#8795a8'}])}</div></div>
+   <div class="card"><h3>Per kategori</h3><div class="cb" style="padding-top:4px">${kat}<div style="padding:9px 0;border-top:1px solid var(--line)"><div style="display:flex;justify-content:space-between"><span><i style="display:inline-block;width:10px;height:10px;background:#8795a8;border-radius:2px;margin-right:7px"></i><b>Pembayaran invoice tahun lalu</b></span><span class="num">${hasP?fRp(kPrev):dash}</span></div><div class="sticky-note" style="margin-top:3px">Pendapatannya sudah diakui tahun lalu, jadi tidak masuk anggaran pendapatan tahun ini — tetapi termasuk omzet (K-35).</div></div>
+  <div class="sticky-note" style="margin-top:8px">Kategori mengikuti pemetaan master proyek (K-09). <a href="#" data-act="go" data-p="pend">Rincian →</a></div></div></div></div>`+
+  sec('Biaya dan laba — HPP (project) terpisah dari operasional')+row2+
+  `<div class="grid g2" style="margin-top:14px">${costCard('hpp','HPP — biaya proyek: anggaran vs realisasi','Pembelian, freight, gaji unit usaha, biaya proyek, dan maintenance (akun 5-xxxxx)',hB,hR,'#2f3238')}${costCard('opex','Beban operasional: anggaran vs realisasi','Marketing, perjalanan, karyawan, GAF, dan kantor Medan/Jakarta (akun 6-xxxxx)',oB,oR,'#D52B39')}</div>`+
+  sec('Kas dan CAPEX')+rowK+`<div style="margin-top:14px"></div>`+docs};
+
+/* ===== Anggaran Tahunan ===== */
+function monthCells(arr,tot=true){return arr.map(v=>`<td class="n">${fj(v)}</td>`).join('')+(tot?`<td class="n"><b>${fj(sum(arr))}</b></td>`:'')}
+const thM=`<th class="st1">Kode</th><th class="st2">Akun</th>${MONTHS.map(m=>`<th class="n">${m}</th>`).join('')}<th class="n">Total 2027</th>`;
+function inputCells(arr,key,sub,ok){return arr.map((v,i)=>`<td class="cell"><input type="number" step="0.1" value="${v}" data-chg="${key}" data-c="${sub[0]}" data-k="${sub[1]||''}" data-m="${i}" ${ok?'':'disabled'}></td>`).join('')+`<td class="n"><b>${fj(sum(arr))}</b></td>`}
+P.tahunan=()=>{
+  const a=S.annual,tab=S.tab.tahunan||'lr',tabs=[['lr','Laba Rugi'],['kasy','Kas Tahunan'],['pend','Pendapatan'],['hpp','HPP'],['opex','Beban Operasional'],['lain','Lain-lain'],['capex','CAPEX']];
+  const tabsHtml=`<div class="tabs">${tabs.map(t=>`<a class="${t[0]===tab?'on':''}" data-act="tab" data-k="tahunan" data-v="${t[0]}">${t[1]}</a>`).join('')}</div>`;
+  const acts=`<button class="btn" data-act="fs">⛶ Mode presentasi</button><button class="btn" data-act="toast" data-m="Disalin dari realisasi 2026 (dari Jurnal) — contoh">Salin dari realisasi tahun lalu</button><button class="btn" data-act="toast" data-m="Impor Excel (contoh)">Impor Excel</button><button class="btn" data-act="toast" data-m="Ekspor Excel/PDF (contoh)">Ekspor</button>`+
+   ((R()==='amf'||isSuper())&&a.status==='draf'?`<button class="btn p" data-act="submitAnnual">Ajukan untuk persetujuan</button>`:'')+
+   (canCloseAnnual()?`<button class="btn p" data-act="closeAnnual">Tutup anggaran tahunan</button>`:'')+
+   (canReopenAnnual()?`<button class="btn" data-act="reopenAnnual">Buka kembali</button>`:'');
+  let note='';
+  const tabLink=(v,l)=>`<a href="#" data-act="tab" data-k="tahunan" data-v="${v}">${l}</a>`;
+  if(a.status==='ditutup')note=`<div class="note warn"><b>Ditutup dan terkunci.</b> Anggaran tahunan 2027 dan perbandingan realisasinya final. Hanya <b>Direktur</b> yang dapat membuka kembali bila diperlukan (K-24).</div>`;
+  else if(annualLocked())note=`<div class="note warn"><b>Tabel terkunci — menunggu keputusan.</b> Dokumen berstatus <b>${statusChip(a.status)[0]}</b>; selama diajukan, nilai anggaran tidak dapat disunting (BR-02). Pengisian terbuka kembali bila dokumen disetujui atau dikembalikan ke penyusun.<div class="sticky-note" style="margin-top:6px">Catatan demo: untuk mencoba pengisian, pilih skenario <b>“Tanpa realisasi — awal penyusunan 2027”</b> pada panel demo di atas dan peran <b>Asisten Manajer Finance</b> atau <b>Staff Finance</b>.</div></div>`;
+  else if(a.status==='berlaku')note=`<div class="note ok"><b>Berlaku — anggaran tahunan tetap dapat diubah.</b> Sama seperti anggaran kas (K-24): Asisten Manajer Finance masih dapat menyesuaikan nilai, dan setiap perubahan tercatat di Log Audit. Realisasi dari Jurnal sudah ditarik. Dokumen terkunci setelah <b>Ditutup</b> oleh GAF Manajer atau Direktur.</div>`;
+  else if(tab!=='lr'&&tab!=='kasy')note=`<div class="note ok"><b>Pengisian anggaran.</b> Ketik nilai langsung pada sel bulan Januari–Desember; subtotal, total tahun, dan tab ${tabLink('lr','Laba Rugi')} dihitung otomatis. Nilai awal juga dapat diambil lewat <b>Salin dari realisasi tahun lalu</b> atau <b>Impor Excel</b>, lalu disesuaikan per sel. Setelah lengkap, tekan <b>Ajukan untuk persetujuan</b>.</div>`;
+  else if(a.note)note=`<div class="note bad"><b>Dikembalikan dengan catatan:</b> ${esc(a.note)}</div>`;
+  if(isStaff()&&!annualLocked())note+=`<div class="note">Anda hanya dapat mengisi akun <b>${R()==='smdn'?'Medan':'Jakarta'}</b> (K-15). Baris lain terkunci.</div>`;
+  const body=tab==='pend'?revTab():tab==='capex'?capexTab():tab==='lr'?lrTab():tab==='kasy'?kasTahunanTab():costTab(tab);
+  if(S.fs)return`<div class="fsmode"><div class="fsbar"><b>Anggaran Tahunan 2027 — ${tabs.find(t=>t[0]===tab)[1]}</b><span class="chip brand">Versi 1</span>${chip(a.status)}<span class="sticky-note">Rupiah juta — data ilustrasi</span><span style="flex:1"></span>${tabsHtml}<button class="btn" data-act="fsx">✕ Keluar (Esc)</button></div>${body}</div>`;
+  return head('Anggaran Tahunan 2027','Basis akrual. Struktur mengikuti laporan laba rugi (IS Rp) ditambah CAPEX. Angka dalam jutaan Rupiah — data ilustrasi.',['FR-06…FR-14','FR-14a','BR-01','BR-02','BR-03','K-06','K-09','K-10'],acts)+
+  `<div class="fl"><span class="chip brand">Versi 1</span>${chip(a.status)}<span class="sticky-note">Alur: Asisten Manajer Finance → GAF Manajer → Direktur (berurutan)</span></div>`+note+
+  tabsHtml+body};
+function revTab(){const ok=canEditRev();let rows='',tk={};KATS.forEach(k=>tk[k]=zero());
+  REV.forEach(a=>{rows+=`<tr class="grp"><td class="st1 mono">${a.c}</td><td class="st2">${a.n}</td>${monthCells(revAkun(a))}</tr>`;
+    KATS.forEach(k=>{tk[k]=addA(tk[k],S.rev[a.c][k]);rows+=`<tr${ok?'':' class="lock"'}><td class="st1"></td><td class="st2" style="padding-left:24px"><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${KATC[k]};margin-right:6px"></i>${KAT[k]}</td>${inputCells(S.rev[a.c][k],'rev',[a.c,k],ok)}</tr>`})});
+  rows+=`<tr class="sec"><td class="st1" colspan="2">Total per kategori</td><td colspan="13"></td></tr>`+KATS.map(k=>`<tr class="tot"><td class="st1"></td><td class="st2">${KAT[k]}</td>${monthCells(tk[k])}</tr>`).join('')+`<tr class="tot"><td class="st1"></td><td class="st2">TOTAL PENDAPATAN</td>${monthCells(revAll())}</tr>`;
+  return(ok?`<div class="fl"><button class="btn p sm" data-act="addRev">+ Tambah akun pendapatan</button><span class="sticky-note">Baris = akun pendapatan dari COA Jurnal. Akun baru dibuat di Jurnal, lalu ditarik ke sini (BR-04).</span></div>`:'')+
+  `<div class="note">Anggaran pendapatan diisi per <b>kategori × akun</b>, tanpa rincian per proyek (K-09). Kategori setiap proyek ditetapkan di <a href="#" data-act="go" data-p="proyek">Proyek & Kategori</a>. ${canEditRev()?'':'Hanya Asisten Manajer Finance yang dapat mengisi pendapatan.'}</div><div class="tw"><table><thead><tr>${thM}</tr></thead><tbody>${rows}</tbody></table></div>`}
+function costTab(sec){let rows=`<tr class="sec"><td class="st1" colspan="2">${SEC[sec]}</td><td colspan="13"></td></tr>`;
+  G[sec].forEach(g=>{rows+=`<tr class="grp"><td class="st1 mono">${g.c}</td><td class="st2">${g.n}</td>${monthCells(grpArr(g))}</tr>`;
+    g.l.forEach(l=>{const L=LEAVES.find(x=>x.c===l[0]),ok=canEditLeaf(L),mine=ok||R()==='amf'||isSuper();
+      rows+=`<tr class="${ok?'':'lock'}"><td class="st1 mono">${l[0]}</td><td class="st2" style="padding-left:20px">${l[1]} ${L.loc!=='ALL'?`<span class="chip" style="font-size:10px">${L.loc==='MDN'?'Medan':'Jakarta'}</span>`:''}${l[0]==='6-48000'?' <span class="chip info" style="font-size:10px">input dari jadwal penyusutan Jurnal</span>':''}</td>${inputCells(S.bud[l[0]],'bud',[l[0]],ok)}</tr>`})});
+  rows+=`<tr class="tot"><td class="st1"></td><td class="st2">TOTAL ${SEC[sec].split(' (')[0].toUpperCase()}</td>${monthCells(secArr(sec))}</tr>`;
+  const okAdd=!annualLocked()&&(R()==='amf'||isSuper()),avail=COA_EXTRA.filter(x=>x[2]===sec&&!LEAVES.some(l=>l.c===x[0])).length;
+  return(okAdd?`<div class="fl"><button class="btn p sm" data-act="addRow" data-sec="${sec}">+ Tambah baris akun</button><span class="sticky-note">${avail} akun di COA Jurnal belum dianggarkan. HiBudget tidak membuat akun baru: buat di Jurnal lalu sinkron (BR-04).</span></div>`:'')+
+  `<div class="tw"><table><thead><tr>${thM}</tr></thead><tbody>${rows}</tbody></table></div>`}
+function capexTab(){const ok=!annualLocked()&&(R()==='amf'||isSuper());
+  const rows=S.capex.map(c=>`<tr><td class="st1 mono">${c.id}</td><td class="st2">${esc(c.n)} <span class="chip" style="font-size:10px">${esc(c.k)}</span></td>${inputCells(c.m,'capex',[c.id],ok)}</tr>`).join('');
+  return`<div class="note">CAPEX dianggarkan <b>per item aset</b> dan bulan perolehan. Hanya nilai pembelian/perolehan; <b>penyusutan tidak dihitung di HiBudget</b> (K-10).</div>
+  <div class="fl">${ok?`<button class="btn p sm" data-act="addAset">+ Tambah item aset</button>`:''}</div>
+  <div class="tw"><table><thead><tr><th class="st1">ID</th><th class="st2">Item aset</th>${MONTHS.map(m=>`<th class="n">${m}</th>`).join('')}<th class="n">Total</th></tr></thead><tbody>${rows}<tr class="tot"><td class="st1"></td><td class="st2">TOTAL CAPEX</td>${monthCells(S.capex.reduce((s,c)=>addA(s,c.m),zero()))}</tr></tbody></table></div>`}
+function lrTab(){const p=PL(),op=S.tab.open||{},cap=S.capex.reduce((s,c)=>addA(s,c.m),zero());
+  const nc=arr=>arr.map(v=>`<td class="n"${v<0?' style="color:var(--bad)"':''}>${fj(v)}</td>`).join('')+`<td class="n"${sum(arr)<0?' style="color:var(--bad)"':''}><b>${fj(sum(arr))}</b></td>`;
+  const lrow=(code,name,arr,cls,indent)=>`<tr class="${cls||''}"><td class="st1 mono">${code||''}</td><td class="st2" style="padding-left:${indent||8}px">${name}</td>${(cls||'').includes('hi')?nc(arr):monthCells(arr)}</tr>`;
+  const srow=t=>`<tr class="sec"><td class="st1" colspan="2">${t}</td><td colspan="13"></td></tr>`;
+  const tgl=g=>`<a href="#" data-act="tgl" data-v="${g.c}" style="color:inherit">${op[g.c]?'▾':'▸'} ${g.n}</a>`;
+  const grp=sec=>G[sec].map(g=>lrow(g.c,tgl(g),grpArr(g),'grp')+(op[g.c]?g.l.map(l=>lrow(l[0],l[1],S.bud[l[0]],'',26)).join(''):'')).join('');
+  const one=c=>G.lain.find(g=>g.c===c);
+  let rows=srow('PENDAPATAN (4-00000)')+REV.map(a=>lrow(a.c,a.n,revAkun(a))).join('')+lrow('','TOTAL PENDAPATAN',p.rev,'tot')
+   +srow('HARGA POKOK PENJUALAN (5-00000)')+grp('hpp')+lrow('','TOTAL HARGA POKOK PENJUALAN',p.hpp,'tot')
+   +lrow('','LABA (RUGI) KOTOR',p.lk,'tot hi')
+   +srow('BEBAN OPERASIONAL (6-00000)')+grp('opex')+lrow('','TOTAL BEBAN OPERASIONAL',p.opex,'tot')
+   +lrow('','LABA (RUGI) OPERASIONAL',p.lo,'tot hi')
+   +srow('PENDAPATAN & BEBAN LAIN (8/9-00000)')
+   +[one('8-00000'),one('9-00000')].map(g=>lrow(g.c,tgl(g),grpArr(g),'grp')+(op[g.c]?g.l.map(l=>lrow(l[0],l[1],S.bud[l[0]],'',26)).join(''):'')).join('')
+   +lrow('','LABA (RUGI) SEBELUM PAJAK',p.lbt,'tot hi')
+   +srow('MEMO — DI LUAR LABA RUGI')+lrow('','CAPEX (perolehan aset)',cap);
+  const tl=(v,l)=>`<a href="#" data-act="tab" data-k="tahunan" data-v="${v}">${l}</a>`;
+  return`<div class="note"><b>Tab ini hanya menampilkan hasil (tidak diisi).</b> Nilai anggaran diisi pada tab ${tl('pend','Pendapatan')}, ${tl('hpp','HPP')}, ${tl('opex','Beban Operasional')}, ${tl('lain','Lain-lain')}, dan ${tl('capex','CAPEX')}; subtotal dan laba di sini dihitung otomatis.</div>
+  <div class="fl"><span class="sticky-note">Susunan dan subtotal mengikuti laporan laba rugi <b>IS (Rp)</b> di Mekari Jurnal (FR-07). Klik nama kelompok untuk membuka akun; sama seperti halaman <a href="#" data-act="go" data-p="avr">Anggaran vs Realisasi</a>.</span></div>
+  <div class="tw"><table><thead><tr>${thM}</tr></thead><tbody>${rows}</tbody></table></div>
+  <div class="sticky-note" style="margin-top:8px">Rupiah juta — data ilustrasi. Nilai diisi pada tab Pendapatan, HPP, Beban Operasional, Lain-lain, dan CAPEX; tab ini hanya menampilkan hasilnya. Pajak penghasilan badan tidak dianggarkan pada v0.1.</div>`}
+/* ===== Anggaran Kas Tahunan ===== */
+const cyRules=()=>S.ruleItems.filter(r=>S.rules[r.id]!=='nonkas'&&r.id!=='capex');
+const cyRuleArr=r=>MONTHS.map((_,mi)=>r1(ruleAmount(m=>sumPre(r.pre,m),S.rules[r.id],mi)));
+const cyCapex=()=>MONTHS.map((_,mi)=>r1(ruleAmount(m=>capexM(m),S.rules.capex,mi)));
+const cyAdd=list=>list.reduce((s,x)=>addA(s,x.m),zero());
+function cyTotals(){
+  const ar=cyAdd(S.cy.ar),ap=cyAdd(S.cy.ap),tax=cyAdd(S.cy.tax);
+  const coll=S.cy.inv.reduce((s,x)=>addA(s,x.m),zero());
+  const other=addA(S.bud['8-10000'],S.cy.other);
+  const cost=cyRules().reduce((s,r)=>addA(s,cyRuleArr(r)),zero()),cap=cyCapex();
+  const rec=addA(addA(ar,coll),other),exp=addA(addA(addA(ap,cost),cap),tax);
+  const aw=[],ak=[];let b=S.cy.open;
+  MONTHS.forEach((_,m)=>{aw.push(r1(b));b=b+rec[m]-exp[m];ak.push(r1(b))});
+  const piu=[];let p=sum(ar);MONTHS.forEach((_,m)=>{p=p+revTot(m)-ar[m]-coll[m];piu.push(r1(p))});
+  return{ar,ap,tax,coll,other,cost,cap,rec,exp,aw,ak,piu,ar0:sum(ar)}}
+function kasTahunanTab(){
+  const ed=!annualLocked()&&(R()==='amf'||isSuper()),op=S.tab.open||{},T=cyTotals();
+  const cells=(arr,tot=true)=>arr.map(v=>`<td class="n">${fj(v)}</td>`).join('')+(tot?`<td class="n"><b>${fj(sum(arr))}</b></td>`:'');
+  const inp=(g,id,arr)=>arr.map((v,i)=>`<td class="cell"><input type="number" step="0.1" value="${v}" data-chg="cy" data-g="${g}" data-id="${id}" data-m="${i}" ${ed?'':'disabled'}></td>`).join('')+`<td class="n"><b>${fj(sum(arr))}</b></td>`;
+  const src=(s,t)=>`<span class="src ${s}">${s==='a'?'ANGGARAN':s==='j'?'JURNAL':'MANUAL'}</span> <span class="sticky-note">${t}</span>`;
+  const R1=(lbl,s,arr,cls,ind)=>`<tr class="${cls||''}"><td class="st2 l0" style="padding-left:${ind||10}px">${lbl}</td><td>${s||''}</td>${cells(arr)}</tr>`;
+  const RE=(lbl,s,g,id,arr,ind)=>`<tr class="${ed?'':'lock'}"><td class="st2 l0" style="padding-left:${ind||26}px">${lbl}</td><td>${s}</td>${inp(g,id,arr)}</tr>`;
+  const SEC_=(t)=>`<tr class="sec"><td class="st2 l0" colspan="2">${t}</td><td colspan="13"></td></tr>`;
+  const tgl=(k,lbl)=>`<a href="#" data-act="tgl" data-v="${k}" style="color:inherit">${op[k]?'▾':'▸'} ${lbl}</a>`;
+  let r='';
+  r+=`<tr class="grp"><td class="st2 l0">A. SALDO AWAL KAS</td><td>${src('j','Saldo bank akhir Des 2026')}</td>${cells(T.aw,false)}<td class="n">—</td></tr>`;
+  r+=SEC_('B. PENERIMAAN KAS');
+  r+=R1(tgl('cy_ar','B1. Penagihan piutang awal tahun — invoice terbit sebelum 2027'),src('j','Piutang terbuka 31 Des 2026 · jadwal tagih disunting'),T.ar,'grp');
+  if(op.cy_ar)r+=S.cy.ar.map(x=>RE(esc(x.label),src('j','Invoice 2026'),'ar',x.id,x.m)).join('');
+  r+=R1(tgl('cy_coll','B2. Penagihan invoice tahun berjalan (2027) — per invoice'),src('m','Rencana invoice 2027 · jadwal tertagih diisi Asisten Manajer Finance'),T.coll,'grp');
+  if(op.cy_coll)KATS.forEach(k=>{const iv=S.cy.inv.filter(x=>x.k===k),ka=iv.reduce((s,x)=>addA(s,x.m),zero()),ang=sum(MONTHS.map((_,m)=>revKat(k,m))),dif=r1(sum(iv.map(x=>x.amt))-ang);
+    r+=R1(`<i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${KATC[k]};margin-right:6px"></i>${tgl('cy_k_'+k,KAT[k].split(' (')[0])}`,src('a',`Anggaran pendapatan ${fj(ang)} · nilai invoice direncanakan ${fj(sum(iv.map(x=>x.amt)))}${dif?' · selisih '+fj(dif):' ✓'}`+(ed?` <a href="#" data-act="addInv" data-k="${k}">+ rencana invoice</a>`:'')),ka,'grp',26);
+    if(op['cy_k_'+k])r+=iv.map(x=>RE(esc(x.label),src('m','Rencana invoice · nilai '+fj(x.amt)+' · terbit '+MONTHS[x.issue]+' 2027'),'inv',x.id,x.m,42)).join('')});
+  r+=R1(tgl('cy_oth','B3. Penerimaan lain'),src('a','Bunga bank + baris manual'),T.other,'grp');
+  if(op.cy_oth)r+=R1('Bunga bank (8-10000)',src('a','Anggaran tahunan'),S.bud['8-10000'],'',26)+RE('Penerimaan lain (penjualan aset, pinjaman, setoran modal)',src('m','Manual'),'other','other',S.cy.other);
+  r+=R1('TOTAL PENERIMAAN','',T.rec,'tot');
+  r+=`<tr class="grp"><td class="st2 l0">C. TOTAL KAS TERSEDIA (A + B)</td><td></td>${cells(T.aw.map((v,i)=>r1(v+T.rec[i])),false)}<td class="n">—</td></tr>`;
+  r+=SEC_('D. PENGELUARAN KAS');
+  r+=R1(tgl('cy_ap','D1. Pembayaran hutang & kewajiban awal tahun — dari 2026'),src('j','Hutang & kewajiban terbuka 31 Des 2026'),T.ap,'grp');
+  if(op.cy_ap)r+=S.cy.ap.map(x=>RE(esc(x.label),src('j','Kewajiban 2026'),'ap',x.id,x.m)).join('');
+  r+=R1(tgl('cy_cost','D2. Pembayaran biaya tahun berjalan (2027)'),src('a','Anggaran tahunan · Aturan Waktu Kas'),T.cost,'grp');
+  if(op.cy_cost)r+=cyRules().map(x=>R1(esc(x.label),src('a',RULE_OPT[S.rules[x.id]]),cyRuleArr(x),'',26)).join('');
+  r+=R1('D3. CAPEX — perolehan aset',src('a','Tab CAPEX'),T.cap,'grp');
+  r+=R1(tgl('cy_tax','D4. Pajak & setoran lain')+(ed?` <a href="#" data-act="addCyRow">+ baris</a>`:''),src('m','Diisi Asisten Manajer Finance · BPJS & PPh 21 tidak dibuat terpisah (sudah di akun gaji)'),T.tax,'grp');
+  if(op.cy_tax)r+=S.cy.tax.map(x=>RE(esc(x.label),src('m','Manual'),'tax',x.id,x.m)).join('');
+  r+=R1('TOTAL PENGELUARAN','',T.exp,'tot');
+  r+=`<tr class="tot hi"><td class="st2 l0">E. SURPLUS (DEFISIT) KAS</td><td></td>${T.rec.map((v,i)=>{const d=r1(v-T.exp[i]);return`<td class="n"${d<0?' style="color:var(--bad)"':''}>${fj(d)}</td>`}).join('')}<td class="n"><b>${fj(sum(T.rec)-sum(T.exp))}</b></td></tr>`;
+  r+=`<tr class="tot hi"><td class="st2 l0">F. SALDO AKHIR KAS</td><td></td>${T.ak.map(v=>`<td class="n"${v<0?' style="color:var(--bad)"':''}>${fj(v)}</td>`).join('')}<td class="n"><b>${fj(T.ak[11])}</b></td></tr>`;
+  r+=SEC_('MEMO — BAWAAN KE TAHUN BERIKUTNYA');
+  r+=`<tr><td class="st2 l0" style="padding-left:10px">Piutang akhir bulan (invoice terbit, belum tertagih)</td><td>${src('a','Piutang awal '+fj(T.ar0)+' + invoice − penagihan')}</td>${cells(T.piu,false)}<td class="n">—</td></tr>`;
+  r+=`<tr><td class="st2 l0" style="padding-left:10px">Hutang & kewajiban akhir tahun — dibayar 2028</td><td>${src('a','Biaya Des 2027 yang jatuh tempo 2028 (Aturan Waktu Kas)')}</td>${cells(MONTHS.map(()=>0).map((_,m)=>m===11?r1(sumPre(['5-40'],11)):0),false)}<td class="n">—</td></tr>`;
+  const low=T.ak.reduce((a,v,i)=>v<T.ak[a]?i:a,0);
+  return(ed?`<div class="note ok"><b>Pengisian anggaran kas tahunan.</b> Sel putih dapat diketik: jadwal tagih tiap invoice pada <b>B1</b> dan <b>B2</b>, penerimaan lain pada <b>B3</b>, jadwal bayar kewajiban pada <b>D1</b>, serta pajak dan setoran lain pada <b>D4</b>. Klik nama baris untuk membuka atau menutup rinciannya. Baris <b>D2</b> dan <b>D3</b> dihitung otomatis dari anggaran tahunan lewat <a href="#" data-act="go" data-p="aturan">Aturan Waktu Kas</a> dan tab CAPEX; baris A, C, E, dan F adalah hasil hitung.</div>`:'')+
+  `<div class="note"><b>Anggaran kas tahunan berbeda dari anggaran tahunan akrual.</b> Penerimaan kas 2027 datang dari dua sumber: pembayaran invoice yang terbit <b>sebelum 2027</b> (pendapatannya sudah dibukukan 2026) dan pembayaran invoice yang terbit <b>selama 2027</b>. Sebaliknya, invoice 2027 yang belum tertagih menjadi piutang awal anggaran kas 2028 (baris memo). Hal yang sama berlaku pada hutang dan kewajiban akhir 2026 yang dibayar di 2027.</div>
+  <div class="fl"><span class="sticky-note">Klik nama baris untuk membuka rinciannya. Baris <b>ANGGARAN</b> dihitung otomatis dari anggaran tahunan lewat <a href="#" data-act="go" data-p="aturan">Aturan Waktu Kas</a>; baris <b>JURNAL</b> berasal dari daftar piutang/hutang terbuka; baris <b>MANUAL</b> diisi Asisten Manajer Finance.</span></div>
+  <div class="tw"><table><thead><tr><th class="st2 l0">Uraian</th><th style="min-width:186px">Sumber</th>${MONTHS.map(m=>`<th class="n">${m}</th>`).join('')}<th class="n">Total 2027</th></tr></thead><tbody>${r}</tbody></table></div>
+  <div class="sticky-note" style="margin-top:8px">Rupiah juta — data ilustrasi. Saldo kas terendah pada <b>${MFULL[low]} ${fRp(T.ak[low])}</b>; saldo akhir tahun ${fRp(T.ak[11])}. Anggaran Kas Mingguan per bulan diturunkan dari dokumen ini (K-18).</div>`}
+
+/* ===== Anggaran Kas Mingguan ===== */
+const kasEditable=mi=>(S.kas[mi].status==='draf'||S.kas[mi].status==='disetujui')&&(R()==='amf'||isSuper());
+P.kas=()=>{
+  const mi=S.month,k=S.kas[mi],T=kasTotals(mi),ed=kasEditable(mi),mode=S.tab.kasmode||'proy';
+  const mtabs=MONTHS.map((m,i)=>`<a class="${i===mi?'on':''}" data-act="month" data-v="${i}">${m} <span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${{draf:'#b8c1be',diajukan:'#e09a1f',disetujui:'#17794a',ditutup:'#3a3b40'}[S.kas[i].status]}"></span></a>`).join('');
+  const prog=k.status==='diajukan'?`<span class="chip warn">Paralel: GAF Manajer ${k.mk?'✓':'…'} · Direktur ${k.dir?'✓':'…'}</span>`:'';
+  let acts=`<button class="btn" data-act="toast" data-m="Ekspor lembar Budget Kas ke Excel/PDF (contoh)">Ekspor / cetak</button>`;
+  if(ed)acts+=`<button class="btn" data-act="addKasRow">+ Baris manual</button>`;
+  if(ed&&k.status==='draf')acts+=`<button class="btn p" data-act="submitKas">Ajukan untuk persetujuan</button>`;
+  if(canCloseKas(mi))acts+=`<button class="btn p" data-act="closeKas" data-i="${mi}">Tutup anggaran ${MONTHS[mi]}</button>`;
+  if(canReopenKas(mi))acts+=`<button class="btn" data-act="reopenKas" data-i="${mi}">Buka kembali</button>`;
+  if(k.status==='diajukan'&&((R()==='mk'&&!k.mk)||(R()==='dir'&&!k.dir)))acts+=`<button class="btn bad" data-act="rej" data-t="k" data-i="${mi}">Tolak</button><button class="btn ok" data-act="appr" data-t="k" data-i="${mi}">Setujui</button>`;
+  const row=(r,sec)=>{const tot=sum(r.weeks),diff=r.derived!=null?r1(tot-r.derived):0,canE=ed&&!isStaff();
+    return`<tr class="${r.edited||diff?'hi':''}"><td class="st2 l0" style="min-width:300px">${esc(r.label)}${r.acc&&!r.manual?` <span class="mono">${esc(r.acc)}</span>`:''}${r.manual&&canE?` <a href="#" data-act="delKas" data-id="${r.id}" title="Hapus baris">✕</a>`:''}</td>
+     <td><span class="src ${r.src}">${r.src==='a'?'ANGGARAN':r.src==='j'?'JURNAL':'MANUAL'}</span> <span class="sticky-note">${esc(r.srcTxt)}</span></td>
+     ${r.weeks.map((v,w)=>`<td class="cell"><input type="number" step="0.1" value="${v}" data-chg="kas" data-id="${r.id}" data-w="${w}" ${canE?'':'disabled'}></td>`).join('')}
+     <td class="n"><b>${fj(tot)}</b></td><td class="n">${r.derived!=null?fj(r.derived):'—'}</td><td class="n" style="color:${diff?'var(--bad)':'inherit'}">${r.derived!=null?(diff?fj(diff):'0,0'):''}</td></tr>`};
+  const line=(l,arr,cls)=>`<tr class="${cls}"><td class="st2 l0" colspan="2">${l}</td>${arr.map(v=>`<td class="n">${fj(v)}</td>`).join('')}<td class="n"><b>${fj(arr[4]!=null?arr[4]:sum(arr))}</b></td><td colspan="2"></td></tr>`;
+  const kt=T.tr.map((v,w)=>T.aw[w]+v);
+  const nOut=T.exp.filter(r=>r.manual&&r.src==='m').length;
+  return head('Anggaran Kas Mingguan 2027',`Disusun per bulan, dipecah per minggu. Pengeluaran dan penerimaan <b>diturunkan dari Anggaran Kas Tahunan</b> (tab Kas Tahunan pada Anggaran Tahunan) lewat Aturan Waktu Kas, ditambah invoice terbuka dari Jurnal dan baris manual. Rupiah juta — data ilustrasi.`,['FR-15…FR-23c','FR-25','BR-06','BR-13','BR-21…BR-23','K-05','K-11','K-12','K-20','K-21'],acts)+
+  `<div class="tabs">${mtabs}</div><div class="fl"><b style="font-size:16px">${MFULL[mi]} 2027</b>${chip(k.status)}${prog}<span class="chip brand">Versi 1</span>
+   <span class="sticky-note">Persetujuan: GAF Manajer ‖ Direktur (paralel) — Disetujui bila keduanya setuju.</span></div>`+
+  (k.note?`<div class="note bad"><b>Dikembalikan dengan catatan:</b> ${esc(k.note)}</div>`:'')+
+  (k.status==='diajukan'?`<div class="note warn"><b>Menunggu keputusan</b> — dokumen terkunci sementara sampai GAF Manajer dan Direktur memutuskan (BR-02). Realisasi dari Jurnal belum ditarik untuk bulan ini.</div>`:'')+
+  (k.status==='draf'?`<div class="note">Dokumen masih <b>draf</b>: realisasi belum ditarik dari Jurnal. Realisasi baru mengalir setelah dokumen <b>Disetujui</b> (K-20).</div>`:'')+
+  (k.status==='disetujui'?`<div class="note ok"><b>Disetujui — anggaran kas tetap dapat diubah.</b> Anggaran kas mingguan bersifat dinamis: Asisten Manajer Finance masih dapat menyesuaikan nilai dan menambah baris manual, dan setiap perubahan tercatat di Log Audit. Realisasi dari Jurnal sudah ditarik untuk bulan ini. Dokumen terkunci setelah <b>Ditutup</b> oleh GAF Manajer atau Direktur (K-20).</div>`:'')+
+  (k.status==='ditutup'?`<div class="note warn"><b>Ditutup dan terkunci.</b> Angka anggaran maupun realisasi bulan ini final. Hanya <b>Direktur</b> yang dapat membuka kembali bila diperlukan (K-20).</div>`:'')+
+  (isStaff()?`<div class="note">Staff Finance hanya menyusun anggaran tahunan akun/lokasi miliknya; anggaran kas disusun Asisten Manajer Finance.</div>`:'')+
+  `<div class="tw"><table><thead><tr><th class="st2 l0">Uraian</th><th style="min-width:210px">Sumber</th>${WKS.map((w,i)=>`<th class="n" title="${WK[i]}">${WK[i].replace('Minggu ','Mg ')}</th>`).join('')}<th class="n">Total bulan</th><th class="n">Dari kas tahunan</th><th class="n">Selisih</th></tr></thead><tbody>
+   <tr class="grp"><td class="st2 l0" colspan="2">A. SALDO AWAL ${k.status!=='draf'||mi===0?'':'(saldo akhir bulan sebelumnya)'}</td>${T.aw.map(v=>`<td class="n">${fj(v)}</td>`).join('')}<td class="n"><b>${fj(T.sa)}</b></td><td colspan="2"></td></tr>
+   <tr class="sec"><td class="st2 l0" colspan="2">B. PENERIMAAN</td><td colspan="7"></td></tr>${T.rec.map(r=>row(r)).join('')}
+   ${line('TOTAL PENERIMAAN',T.tr,'tot')}${line('C. TOTAL KAS TERSEDIA',kt,'grp')}
+   <tr class="sec"><td class="st2 l0" colspan="2">D. PENGELUARAN</td><td colspan="7"></td></tr>${T.exp.map(r=>row(r)).join('')}
+   ${line('TOTAL PENGELUARAN',T.te,'tot')}
+   <tr class="grp"><td class="st2 l0" colspan="2">E. SALDO AKHIR</td>${T.ak.map(v=>`<td class="n" style="color:${v<0?'var(--bad)':'inherit'}">${fj(v)}</td>`).join('')}<td class="n"><b>${fj(T.se)}</b></td><td colspan="2"></td></tr>
+  </tbody></table></div>
+  <div class="sticky-note" style="margin-top:8px">Baris kuning: total berbeda dari nilai turunan anggaran tahunan (BR-13). Baris MANUAL tidak berasal dari anggaran tahunan dan dilaporkan sebagai “di luar anggaran” (FR-21). Realisasi per minggu tidak diinput di sini; lihat <a href="#" data-act="go" data-p="lapkas">Laporan Kas Mingguan</a>. Penyusutan (6-48000) non-kas dan tidak ikut anggaran kas.</div>`};
+/* ===== Aturan Waktu Kas ===== */
+P.aturan=()=>{const ed=R()==='amf'||isSuper(),sel=(id,v)=>`<select data-chg="rule" data-id="${id}" ${ed?'':'disabled'}>${Object.entries(RULE_OPT).map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('')}</select>`;
+  const m=S.month;
+  const unc=uncovered();
+  return head('Aturan Waktu Kas','Jembatan dari anggaran akrual ke anggaran kas: kapan setiap kelompok akun dibayar atau ditagih. Daftar aturan ditetapkan dan dipelihara Asisten Manajer Finance (K-13, K-25).',['FR-17','FR-17a','FR-18','K-13','K-25'],ed?`<button class="btn p" data-act="addRule">+ Tambah aturan</button>`:'')+
+  (ed?'':`<div class="note">Hanya Asisten Manajer Finance yang dapat menambah, mengubah, atau menghapus aturan.</div>`)+
+  (unc.length?`<div class="note warn"><b>${unc.length} akun biaya belum tercakup aturan.</b> Nilainya tidak akan muncul di anggaran kas: ${unc.slice(0,6).map(l=>`<span class="mono">${l.c}</span> ${esc(l.n)}`).join(' · ')}${unc.length>6?` · dan ${unc.length-6} lainnya`:''}.</div>`:`<div class="note ok">Seluruh akun biaya sudah tercakup aturan waktu kas.</div>`)+
+  `<div class="grid g21"><div><div class="card"><h3>Pengeluaran</h3><div class="tw" style="border:0"><table><thead><tr><th>Kelompok akun</th><th>Aturan waktu bayar</th><th class="n">Nilai ${MONTHS[m]} 2027</th><th></th></tr></thead><tbody>
+  ${S.ruleItems.map(r=>`<tr><td><b>${esc(r.label)}</b><div class="sticky-note">${r.fixed?'Dari tab CAPEX':'Akun: '+r.pre.map(x=>`<span class="mono">${x}</span>`).join(', ')+` · ${LEAVES.filter(l=>r.pre.some(x=>l.c.startsWith(x))).length} akun`}</div></td><td>${sel(r.id,S.rules[r.id])}</td><td class="n">${fj(r.id==='capex'?capexM(m):sumPre(r.pre,m))}</td><td>${ed&&!r.fixed?`<a href="#" data-act="delRule" data-id="${r.id}" style="color:var(--bad)">Hapus</a>`:''}</td></tr>`).join('')}</tbody></table></div></div>
+  <div class="card"><h3>Penerimaan (penagihan pendapatan)</h3><div class="tw" style="border:0"><table><thead><tr><th>Kategori pendapatan</th><th>Aturan waktu tagih</th><th class="n">Nilai ${MONTHS[m]} 2027</th></tr></thead><tbody>
+  ${KATS.map(k=>`<tr><td>${KAT[k]}</td><td>${sel('rev_'+k,S.rules['rev_'+k])}</td><td class="n">${fj(revKat(k,m))}</td></tr>`).join('')}</tbody></table></div></div></div>
+  <div class="card"><h3>Cara kerja</h3><div class="cb"><p style="margin-top:0">Contoh: gaji bulan Januari dibayar <b>minggu 4 Januari</b>; PPh 22/23 bulan Januari dibayar <b>minggu 2 Februari</b>. Kelompok bertanda <i>Non-kas</i> (mis. penyusutan) tidak masuk anggaran kas.</p>
+  <p style="margin-bottom:0">Perubahan aturan langsung mengubah baris turunan pada Anggaran Kas yang masih <b>Draf</b>; dokumen yang sudah diajukan tidak berubah. Pajak, BPJS, dan kas cadangan yang tidak ada di anggaran tahunan dimasukkan sebagai baris manual.</p></div></div></div>`};
+/* ===== Kotak Persetujuan ===== */
+function docs(){const L=[];const a=S.annual;
+  if(a.status!=='draf'||R()==='amf'||R()==='ama')L.push({t:'a',i:0,title:'Anggaran Tahunan 2027 — v1',st:a.status,sub:'Alur berurutan'});
+  for(let i=0;i<12;i++){const k=S.kas[i];if(k.status!=='draf'||(R()==='amf'&&i===S.month))L.push({t:'k',i,title:`Anggaran Kas ${MFULL[i]} 2027 — v1`,st:k.status,sub:'Alur paralel'})}return L}
+P.setuju=()=>{
+  const L=docs();const mine=d=>d.t==='a'?((R()==='mk'&&d.st==='menunggu_mk')||(R()==='dir'&&d.st==='menunggu_dir')):(d.st==='diajukan'&&((R()==='mk'&&!S.kas[d.i].mk)||(R()==='dir'&&!S.kas[d.i].dir)));
+  if(!S.sel||!L.find(d=>d.t===S.sel.t&&d.i===S.sel.i)){const f=L.find(mine)||L[0];S.sel=f?{t:f.t,i:f.i}:null}
+  const list=L.map(d=>{const on=S.sel&&d.t===S.sel.t&&d.i===S.sel.i;
+    return`<tr data-act="sel" data-t="${d.t}" data-i="${d.i}" style="cursor:pointer;${on?'background:var(--brand2)':''}"><td><b>${d.title}</b>${mine(d)?' <span class="badge">menunggu Anda</span>':''}<div class="sticky-note">${d.sub}</div></td><td>${chip(d.st)}</td></tr>`}).join('')||`<tr><td class="empty">Tidak ada dokumen.</td></tr>`;
+  return head('Kotak Persetujuan','Dua alur: anggaran tahunan berjenjang (GAF Manajer → Direktur); anggaran kas paralel (GAF Manajer dan Direktur sekaligus).',['FR-24…FR-29','BR-02','BR-07','K-04','K-12'])+
+  `<div class="grid" style="grid-template-columns:minmax(300px,1fr) 2fr"><div class="card"><h3>Dokumen</h3><table><tbody>${list}</tbody></table></div><div>${S.sel?detail(S.sel):'<div class="card"><div class="empty">Pilih dokumen.</div></div>'}</div></div>`};
+function detail(s){
+  let title,steps,sumH,can=false,st;
+  if(s.t==='a'){const a=S.annual,p=PL();st=a.status;title='Anggaran Tahunan 2027 — v1';
+    steps=[{t:'Diajukan oleh Asisten Manajer Finance',done:st!=='draf'},{t:'Tahap 1 — GAF Manajer',done:a.mk,cur:st==='menunggu_mk'},{t:'Tahap 2 — Direktur (setelah tahap 1)',done:a.dir,cur:st==='menunggu_dir'},{t:'Berlaku',done:st==='berlaku'}];
+    can=(R()==='mk'&&st==='menunggu_mk')||(R()==='dir'&&st==='menunggu_dir');
+    sumH=`<div class="grid g3"><div class="kpi"><div class="l">Pendapatan</div><div class="v" style="font-size:20px">${fRp(sum(p.rev))}</div></div><div class="kpi"><div class="l">HPP + Operasional</div><div class="v" style="font-size:20px">${fRp(sum(p.hpp)+sum(p.opex))}</div></div><div class="kpi"><div class="l">Laba sebelum pajak</div><div class="v" style="font-size:20px">${fRp(sum(p.lbt))}</div></div></div>`;
+    if(R()==='dir'&&st==='menunggu_mk')sumH=`<div class="note">Menunggu tahap 1 (GAF Manajer). Direktur dapat menyetujui setelahnya.</div>`+sumH}
+  else{const k=S.kas[s.i],T=kasTotals(s.i);st=k.status;title=`Anggaran Kas ${MFULL[s.i]} 2027 — v1`;
+    steps=[{t:'Diajukan oleh Asisten Manajer Finance',done:st!=='draf'},{t:'GAF Manajer  (paralel)',done:k.mk,cur:st==='diajukan'&&!k.mk},{t:'Direktur  (paralel)',done:k.dir,cur:st==='diajukan'&&!k.dir},{t:'Disetujui — bila keduanya menyetujui',done:st==='disetujui'}];
+    can=st==='diajukan'&&((R()==='mk'&&!k.mk)||(R()==='dir'&&!k.dir));
+    sumH=`<div class="grid g3"><div class="kpi"><div class="l">Total penerimaan</div><div class="v" style="font-size:20px">${fRp(sum(T.tr))}</div></div><div class="kpi"><div class="l">Total pengeluaran</div><div class="v" style="font-size:20px">${fRp(sum(T.te))}</div></div><div class="kpi"><div class="l">Saldo akhir</div><div class="v" style="font-size:20px">${fRp(T.se)}</div></div></div>`}
+  const note=(s.t==='a'?S.annual.note:S.kas[s.i].note);
+  return`<div class="card"><h3>${title} ${chip(st)}</h3><div class="cb">${sumH}
+   <div style="margin:14px 0 6px;font-weight:700">Riwayat & tahap</div><ul class="tl">${steps.map(x=>`<li class="${x.done?'done':x.cur?'cur':''}"><b>${x.t}</b><small>${x.done?'Selesai':x.cur?'Menunggu keputusan':'Belum'}</small></li>`).join('')}</ul>
+   ${note?`<div class="note bad">Catatan penolakan sebelumnya: ${esc(note)}</div>`:''}
+   <div class="acts"><button class="btn" data-act="go" data-p="${s.t==='a'?'tahunan':'kas'}" ${s.t==='k'?`data-mi="${s.i}"`:''}>Buka dokumen</button>
+   ${can?`<button class="btn bad" data-act="rej" data-t="${s.t}" data-i="${s.i}">Tolak…</button><button class="btn ok" data-act="appr" data-t="${s.t}" data-i="${s.i}">Setujui</button>`:`<span class="sticky-note">${st==='draf'?'Belum diajukan.':can===false&&(R()==='mk'||R()==='dir')?'Tidak ada tindakan yang menunggu Anda.':''}</span>`}</div></div></div>`}
+
+/* ===== Realisasi: Anggaran vs Realisasi ===== */
+function per(a,f,t){let s=0;for(let i=f;i<=t;i++)s+=a[i]||0;return s}
+function realPer(fn,f,t){if(!S.real)return null;let s=0,any=false;for(let i=f;i<=t;i++){const v=fn(i);if(v!=null){s+=v;any=true}}return any?s:null}
+const pctBar=(p,rev)=>{if(p==null)return'—';const c=srpBand(p);return`<div style="display:flex;gap:8px;align-items:center"><div class="bar" style="flex:1"><i class="${c}" style="width:${Math.min(100,p*100)}%"></i></div><span class="num" style="min-width:48px;text-align:right">${fp(p)}</span>${srpLow(p)?'<span class="chip bad" style="font-size:10px">serapan rendah</span>':''}</div>`};
+P.avr=()=>{
+  const f=S.tab.avrF??0,t=S.tab.avrT??2,op=S.tab.open||{},sel=(id,v)=>`<select data-chg="${id}">${MONTHS.map((m,i)=>`<option value="${i}" ${i==v?'selected':''}>${m} 2027</option>`).join('')}</select>`;
+  const line=(code,name,bud,real,isRev,cls,indent)=>{const var_=real==null?null:isRev?real-bud:bud-real,p=real==null||!bud?null:real/bud;
+    return`<tr class="${cls||''}"><td class="st1 mono">${code}</td><td class="st2" style="padding-left:${indent||8}px">${name}</td><td class="n">${fj(bud)}</td><td class="n">${real==null?'—':fj(real)}</td><td class="n" style="color:${var_==null?'inherit':var_<0?'var(--bad)':'var(--ok)'}">${var_==null?'—':fj(var_)}</td><td style="min-width:170px">${pctBar(p,isRev)}</td></tr>`};
+  let rows=`<tr class="sec"><td class="st1" colspan="2">PENDAPATAN (basis akrual / invoice)</td><td colspan="4"></td></tr>`,rb=0,rr=0;
+  REV.forEach(a=>{const bud=per(revAkun(a),f,t),r=realPer(m=>KATS.reduce((s,k)=>s+(realRev(a.c,k,m)||0),0),f,t);rb+=bud;rr+=r||0;rows+=line(a.c,a.n,bud,r,true,'',8)});
+  rows+=line('','TOTAL PENDAPATAN',rb,S.real?rr:null,true,'tot');
+  const tot={};
+  Object.keys(G).forEach(sec=>{rows+=`<tr class="sec"><td class="st1" colspan="2">${SEC[sec].toUpperCase()}</td><td colspan="4"></td></tr>`;let sb=0,sr=0;
+    G[sec].forEach(g=>{let gb=0,gr=0;g.l.forEach(l=>{gb+=per(S.bud[l[0]],f,t);gr+=realPer(m=>realLeaf(l[0],m),f,t)||0});sb+=gb;sr+=gr;
+      rows+=line(g.c,`<a href="#" data-act="tgl" data-v="${g.c}" style="color:inherit">${op[g.c]?'▾':'▸'} ${g.n}</a>`,gb,S.real?gr:null,false,'grp');
+      if(op[g.c])g.l.forEach(l=>rows+=line(l[0],l[1],per(S.bud[l[0]],f,t),realPer(m=>realLeaf(l[0],m),f,t),false,'',26))});
+    tot[sec]=[sb,sr];rows+=line('','TOTAL '+SEC[sec].split(' (')[0].toUpperCase(),sb,S.real?sr:null,false,'tot')});
+  const lb=rb-tot.hpp[0]-tot.opex[0],lr=rr-tot.hpp[1]-tot.opex[1];
+  rows+=line('','LABA (RUGI) OPERASIONAL',lb,S.real?lr:null,true,'tot');
+  const tbl=`<div class="tw"><table><thead><tr><th class="st1">Kode</th><th class="st2">Akun</th><th class="n">Anggaran</th><th class="n">Realisasi</th><th class="n">Varians</th><th>Serapan</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  const note=`<div class="sticky-note" style="margin-top:8px">Rupiah juta — data ilustrasi. Ambang serapan (K-23): di bawah 70% <b>merah</b>, 70–90% <b>kuning</b>, di atas 90% <b>hijau</b>; peringatan muncul bila serapan di bawah 50%. Pembanding mengikuti periode yang dipilih. Tidak ada pemblokiran pagu — HiBudget hanya menandai, karena pengeluaran terjadi di Jurnal.</div>`;
+  if(S.fs)return`<div class="fsmode"><div class="fsbar"><b>Anggaran vs Realisasi 2027</b><span class="chip info">${MONTHS[f]}–${MONTHS[t]} 2027</span><span>Periode</span>${sel('avrF',f)}<span>s.d.</span>${sel('avrT',t)}<span class="sticky-note">Rupiah juta · sumber Jurnal, sinkron ${S.syncAt}</span><span style="flex:1"></span><button class="btn" data-act="fsx">✕ Keluar (Esc)</button></div>${tbl}${note}</div>`;
+  return head('Anggaran vs Realisasi','Realisasi akrual per akun, bersumber dari Mekari Jurnal (hanya-baca). Varians biaya = anggaran − realisasi; varians pendapatan = realisasi − anggaran.',['FR-31','FR-38','FR-54','BR-04','BR-12'],`<button class="btn" data-act="fs">⛶ Mode presentasi</button><button class="btn" data-act="toast" data-m="Ekspor Excel/PDF (contoh)">Ekspor</button>`)+mcpDown()+noReal()+
+  `<div class="fl"><span>Periode</span>${sel('avrF',f)} <span>s.d.</span>${sel('avrT',t)}<span class="chip info">Sumber: Jurnal · sinkron ${S.syncAt}</span><span class="sticky-note">Klik nama kelompok untuk membuka akun.</span></div>`+tbl+note};
+/* ===== Pendapatan: invoice vs kas ===== */
+const invK=(k,m)=>S.real&&m<REALM()?REV.reduce((s,a)=>s+(realRev(a.c,k,m)||0),0):null;
+const kasK=(k,m)=>{const v=invK(k,m);if(v==null)return null;const p=m>0?invK(k,m-1):v*.9;return r1(v*.55+p*.35)};
+P.pend=()=>{const M=[0,1,2],pa0={co:0,kt:0,cm:0,ld:0};
+  const kp=M.map(m=>S.real?(kasPrev(m)||0):null),pa=M.map(m=>S.real?1:0);
+  const blk=k=>{const b=M.map(m=>revKat(k,m)),iv=M.map(m=>invK(k,m)),ks=M.map(m=>kasK(k,m));let pa=pa0[k];const pi=M.map((m,i)=>S.real?(pa+=(iv[i]||0)-(ks[i]||0)):null);
+    const c=a=>a.map(v=>`<td class="n">${v==null?'—':fj(v)}</td>`).join('');
+    return`<tr class="grp"><td colspan="6"><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${KATC[k]};margin-right:7px"></i>${KAT[k]}</td></tr>
+     <tr><td style="padding-left:20px">Anggaran (akrual)</td>${c(b)}<td class="n"><b>${fj(sum(b))}</b></td><td></td></tr>
+     <tr><td style="padding-left:20px">Realisasi berdasarkan <b>invoice</b></td>${c(iv)}<td class="n"><b>${S.real?fj(sum(iv)):'—'}</b></td><td class="n">${S.real&&sum(b)?fp(sum(iv)/sum(b)):'—'}</td></tr>
+     <tr><td style="padding-left:20px">Realisasi berdasarkan <b>penerimaan kas</b></td>${c(ks)}<td class="n"><b>${S.real?fj(sum(ks)):'—'}</b></td><td class="n">${S.real&&sum(b)?fp(sum(ks)/sum(b)):'—'}</td></tr>
+     <tr class="tot"><td style="padding-left:20px">Piutang akhir periode (invoice − kas)</td>${c(pi)}<td class="n">${S.real?fj(pi[2]):'—'}</td><td></td></tr>`};
+  const tb=M.map(m=>revTot(m)),ti=M.map(m=>S.real?KATS.reduce((s,k)=>s+(invK(k,m)||0),0):0),tkc=M.map(m=>S.real?KATS.reduce((s,k)=>s+(kasK(k,m)||0),0):0);
+  const tkp=M.map((m,i)=>S.real?(kp[i]||0):0),tk=tkc.map((v,i)=>r1(v+tkp[i]));
+  const cN=a=>a.map(v=>`<td class="n">${v==null?'—':fj(v)}</td>`).join('');
+  const omzet=`<tr class="sec"><td colspan="6">OMZET — SELURUH KAS DITERIMA (K-35)</td></tr>
+   <tr><td style="padding-left:20px"><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#8795a8;margin-right:7px"></i>Pembayaran invoice <b>tahun lalu</b> <span class="sticky-note">pendapatannya diakui tahun lalu</span></td>${cN(tkp.map((v,i)=>S.real?v:null))}<td class="n"><b>${S.real?fj(sum(tkp)):'—'}</b></td><td class="n">—</td></tr>
+   <tr><td style="padding-left:20px"><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--brand);margin-right:7px"></i>Pembayaran invoice <b>tahun ini</b></td>${cN(tkc.map((v,i)=>S.real?v:null))}<td class="n"><b>${S.real?fj(sum(tkc)):'—'}</b></td><td class="n">${S.real&&sum(ti)?fp(sum(tkc)/sum(ti))+' dari invoice':'—'}</td></tr>
+   <tr class="tot hi"><td style="padding-left:20px">TOTAL OMZET (kas diterima)</td>${cN(tk.map((v,i)=>S.real?v:null))}<td class="n"><b>${S.real?fj(sum(tk)):'—'}</b></td><td class="n">—</td></tr>
+   <tr class="tot"><td style="padding-left:20px">PENDAPATAN DIAKUI (invoice terbit tahun ini)</td>${cN(ti.map((v,i)=>S.real?v:null))}<td class="n"><b>${S.real?fj(sum(ti)):'—'}</b></td><td class="n">${S.real&&sum(tb)?fp(sum(ti)/sum(tb)):'—'}</td></tr>`;
+  const pj=S.proj.filter(p=>p.kat!=='cm'||true).map(p=>{const w=.2+hash(p.c)*.8,tot=sum(M.map(m=>invK(p.kat,m)||0)),n=S.proj.filter(x=>x.kat===p.kat).reduce((s,x)=>s+.2+hash(x.c)*.8,0),iv=tot*w/n;
+    return`<tr><td class="mono">${p.c}</td><td>${esc(p.n)}</td><td><span class="chip" style="background:${KATC[p.kat]}20;color:${KATC[p.kat]}">${KAT[p.kat].split(' (')[0]}</span></td><td class="n">${S.real&&p.kat!=='cm'?fj(iv):'—'}</td><td class="n">${S.real&&p.kat!=='cm'?fj(iv*.8):'—'}</td></tr>`}).join('');
+  return head('Pendapatan: Invoice vs Penerimaan Kas','Realisasi pendapatan ditampilkan dua basis berdampingan: <b>pendapatan</b> (invoice terbit tahun berjalan, akrual) dan <b>omzet</b> (seluruh kas diterima, termasuk pembayaran invoice tahun lalu). Rupiah juta — data ilustrasi.',['FR-32','FR-33','FR-55','BR-05','BR-30','K-07','K-35'])+mcpDown()+noReal()+
+  `<div class="grid g21"><div class="card"><h3>Per kategori — Jan s.d. Mar 2027</h3><div class="tw" style="border:0;max-height:none"><table><thead><tr><th>Uraian</th>${M.map(m=>`<th class="n">${MONTHS[m]}</th>`).join('')}<th class="n">Total</th><th class="n">% thd anggaran</th></tr></thead><tbody>${KATS.map(blk).join('')}${omzet}</tbody></table></div></div>
+  <div class="card"><h3>Total: anggaran, invoice, kas</h3><div class="cb">${svgBars(M.map(m=>MONTHS[m]),[{n:'Anggaran',c:'#b9bec7',d:tb},{n:'Invoice',c:'#2f3238',d:ti},{n:'Kas tahun ini',c:'#D52B39',d:tkc},{n:'Kas tahun lalu',c:'#8795a8',d:tkp}],{h:240})}${legend([{n:'Anggaran',c:'#b9bec7'},{n:'Invoice',c:'#2f3238'},{n:'Penerimaan kas',c:'#D52B39'}])}</div></div></div>
+  <div class="card"><h3>Rincian per proyek (dari produk Jurnal)</h3><div class="tw" style="border:0;max-height:none"><table><thead><tr><th>Kode</th><th>Proyek</th><th>Kategori 2027</th><th class="n">Invoice</th><th class="n">Kas</th></tr></thead><tbody>${pj}</tbody></table></div></div>`};
+/* ===== Laporan Kas Mingguan ===== */
+P.lapkas=()=>{const mi=Math.min(S.tab.lk??0,11),ok=S.real&&mi<REALM()&&kasRealOn(mi),T=kasTotals(mi),R_=kasReal(mi);
+  const mt=MONTHS.map((m,i)=>`<a class="${i===mi?'on':''}" data-act="lk" data-v="${i}">${m} <span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${{draf:'#b8c1be',diajukan:'#e09a1f',disetujui:'#17794a',ditutup:'#3a3b40'}[S.kas[i].status]}"></span></a>`).join('');
+  const dif=(d,isRec)=>d===0?'inherit':(isRec?(d<0?'var(--bad)':'var(--ok)'):(d>0?'var(--bad)':'var(--ok)'));
+  const cells=(pw,rw,isRec,tot)=>{const tp=tot?tot[0]:sum(pw),tr=tot?tot[1]:sum(rw);
+    return[0,1,2,3].map(w=>{const d=ok?r1(rw[w]-pw[w]):null;
+    return`<td class="n">${fj(pw[w])}</td><td class="n">${ok?fj(rw[w]):'—'}</td><td class="n" style="color:${ok?dif(d,isRec):'inherit'}">${ok?fj(d):'—'}</td>`}).join('')
+   +`<td class="n"><b>${fj(tp)}</b></td><td class="n"><b>${ok?fj(tr):'—'}</b></td><td class="n" style="color:${ok?dif(r1(tr-tp),isRec):'inherit'}"><b>${ok?fj(r1(tr-tp)):'—'}</b></td>`};
+  const srcTag=x=>`<span class="src ${x.src}">${x.src==='a'?'ANGGARAN':x.src==='j'?'JURNAL':'MANUAL'}</span> <span class="sticky-note">${esc(x.srcTxt||'')}</span>`;
+  const row=(x,isRec)=>`<tr><td class="st2 l0" style="min-width:300px">${esc(x.label)}${x.acc&&!x.manual?` <span class="mono">${esc(x.acc)}</span>`:''}</td><td style="min-width:200px">${srcTag(x)}</td>${cells(x.p,x.r,isRec)}</tr>`;
+  const plain=(label,pw,rw,cls,isRec)=>`<tr class="${cls||''}"><td class="st2 l0" colspan="2">${label}</td>${cells(pw,rw,isRec)}</tr>`;
+  const sec=t=>`<tr class="sec"><td class="st2 l0" colspan="2">${t}</td><td colspan="15"></td></tr>`;
+  const rec=(R_?R_.rec:T.rec.map(r=>({...r,p:r.weeks,r:[0,0,0,0]}))),exp=(R_?R_.exp:T.exp.map(r=>({...r,p:r.weeks,r:[0,0,0,0]})));
+  const awP=T.aw,awR=R_?R_.aw:[0,0,0,0],akP=T.ak,akR=R_?R_.ak:[0,0,0,0];
+  const ktP=T.aw.map((v,w)=>r1(v+T.tr[w])),ktR=R_?R_.aw.map((v,w)=>r1(v+R_.tr[w])):[0,0,0,0];
+  const hd=WKS.map((w,i)=>`<th colspan="3" class="n" style="text-align:center">${WK[i]}</th>`).join('');
+  const sub=WKS.map(()=>'<th class="n">Proy.</th><th class="n">Real.</th><th class="n">Sel.</th>').join('');
+  const body=`<tr class="grp"><td class="st2 l0" colspan="2">A. SALDO AWAL</td>${cells(awP,awR,true,[awP[0],awR[0]])}</tr>`
+   +sec('B. PENERIMAAN')+rec.map(x=>row(x,true)).join('')+plain('TOTAL PENERIMAAN',T.tr,R_?R_.tr:[0,0,0,0],'tot',true)
+   +`<tr class="grp"><td class="st2 l0" colspan="2">C. TOTAL KAS TERSEDIA (A + B)</td>${cells(ktP,ktR,true,[r1(awP[0]+sum(T.tr)),ok?r1(awR[0]+sum(R_.tr)):0])}</tr>`
+   +sec('D. PENGELUARAN')+exp.map(x=>row(x,false)).join('')+plain('TOTAL PENGELUARAN',T.te,R_?R_.te:[0,0,0,0],'tot',false)
+   +`<tr class="tot hi"><td class="st2 l0" colspan="2">E. SALDO AKHIR</td>${cells(akP,akR,true,[akP[3],akR[3]])}</tr>`;
+  const tbl=`<div class="tw" style="max-height:none"><table><thead><tr><th class="st2 l0" rowspan="2">Uraian — ${MFULL[mi]} 2027</th><th rowspan="2">Sumber</th>${hd}<th colspan="3" class="n" style="text-align:center">TOTAL BULAN</th></tr><tr>${sub}<th class="n">Proy.</th><th class="n">Real.</th><th class="n">Sel.</th></tr></thead><tbody>${body}</tbody></table></div>`;
+  const note=`<div class="sticky-note" style="margin-top:8px">Rupiah juta — data ilustrasi. <b>Proy.</b> = anggaran kas yang disetujui, <b>Real.</b> = realisasi kas dari Jurnal menurut tanggal transaksi, <b>Sel.</b> = realisasi − proyeksi. Pada penerimaan, selisih negatif berwarna merah; pada pengeluaran, selisih positif (lebih besar dari anggaran) berwarna merah. Tidak ada input realisasi di HiBudget (BR-14).</div>`;
+  if(S.fs)return`<div class="fsmode"><div class="fsbar"><b>Laporan Kas Mingguan ${MFULL[mi]} 2027</b>${chip(S.kas[mi].status)}<span style="flex:1"></span><div class="tabs">${mt}</div><button class="btn" data-act="fsx">✕ Keluar (Esc)</button></div>${tbl}${note}</div>`;
+  return head('Laporan Kas Mingguan','Anggaran kas (proyeksi) dibandingkan realisasi kas dari Jurnal, baris per baris dan minggu per minggu. Realisasi mengikuti tanggal transaksi di Jurnal; tidak ada input realisasi di HiBudget.',['FR-34','FR-56','BR-14','BR-22'],`<button class="btn" data-act="fs">⛶ Mode presentasi</button><button class="btn" data-act="toast" data-m="Ekspor Excel/PDF (contoh)">Ekspor</button>`)+mcpDown()+noReal()+
+  `<div class="tabs">${mt}</div>`+(ok?'':S.real?`<div class="note warn">${kasRealOn(mi)?`Belum ada realisasi lengkap untuk ${MFULL[mi]} 2027.`:`Realisasi ${MFULL[mi]} 2027 belum ditarik: anggaran kas bulan ini berstatus <b>${statusChip(S.kas[mi].status)[0]}</b>. Realisasi mengalir setelah dokumen disetujui (K-20).`}</div>`:'')+
+  tbl+note+
+  `<div class="grid g2" style="margin-top:14px"><div class="card"><h3>Saldo akhir mingguan <span class="chip">Rp juta</span></h3><div class="cb">${svgLine(WKS,[{n:'Proyeksi',c:'#9aa0aa',d:akP,dash:true},{n:'Realisasi',c:'#D52B39',d:ok?akR:WKS.map(()=>null)}],{h:210})}${legend([{n:'Proyeksi (anggaran kas)',c:'#9aa0aa'},{n:'Realisasi (Jurnal)',c:'#D52B39'}])}</div></div>
+   <div class="card"><h3>Ringkasan ${MFULL[mi]} 2027</h3><div class="cb"><div class="tw" style="border:0;max-height:none"><table><thead><tr><th>Uraian</th><th class="n">Proyeksi</th><th class="n">Realisasi</th><th class="n">Selisih</th></tr></thead><tbody>
+   ${[['Penerimaan',sum(T.tr),ok?sum(R_.tr):null,true],['Pengeluaran',sum(T.te),ok?sum(R_.te):null,false],['Saldo akhir bulan',T.se,ok?R_.ak[3]:null,true],['Pengeluaran di luar anggaran tahunan',sum(T.exp.filter(r=>r.manual).map(r=>sum(r.weeks))),ok?sum(R_.exp.filter(r=>r.manual).map(r=>sum(r.r))):null,false]].map(x=>`<tr><td>${x[0]}</td><td class="n">${fj(x[1])}</td><td class="n">${x[2]==null?'—':fj(x[2])}</td><td class="n" style="color:${x[2]==null?'inherit':dif(r1(x[2]-x[1]),x[3])}">${x[2]==null?'—':fj(r1(x[2]-x[1]))}</td></tr>`).join('')}
+   </tbody></table></div><div class="sticky-note" style="margin-top:8px">Baris “di luar anggaran tahunan” adalah pengeluaran manual seperti pajak dan kas cadangan (FR-21).</div></div></div></div>`};
+/* ===== Master ===== */
+P.proyek=()=>{const ed=(R()==='amf'||isSuper())&&!annualLocked();
+  const tot=k=>sum(S.proj.filter(p=>p.kat===k).map(p=>sum(p.m)));
+  const unal=k=>r1(sum(MONTHS.map((_,m)=>revKat(k,m)))-tot(k));
+  const ringkas=`<div class="tw" style="max-height:none;margin-bottom:14px"><table><thead><tr><th>Kategori pendapatan 2027</th><th class="n">Nilai proyek terdaftar</th><th class="n">Belum dirinci per proyek</th><th class="n">Anggaran kategori</th></tr></thead><tbody>
+   ${KATS.map(k=>{const ps=S.proj.filter(p=>p.kat===k);
+     return`<tr><td><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${KATC[k]};margin-right:7px"></i>${KAT[k]} <span class="sticky-note">${ps.length} proyek</span></td><td class="n">${fj(tot(k))}</td><td class="n">${fj(unal(k))}</td><td class="n"><b>${fj(sum(MONTHS.map((_,m)=>revKat(k,m))))}</b></td></tr>`}).join('')}
+   <tr class="tot"><td>TOTAL ANGGARAN PENDAPATAN 2027</td><td class="n">${fj(sum(KATS.map(tot)))}</td><td class="n">${fj(sum(KATS.map(unal)))}</td><td class="n"><b>${fj(sum(MONTHS.map((_,m)=>revTot(m))))}</b></td></tr></tbody></table></div>`;
+  return head('Proyek & Kategori Pendapatan','Di Jurnal, proyek dimasukkan sebagai produk dan dikelompokkan sebagai kategori produk. Empat kategori pendapatan — Carry Over, Berkontrak, Committed Work, dan Leads — ditetapkan di sini per tahun anggaran. Memindahkan proyek antarkategori ikut memindahkan nilai anggarannya.',['FR-03','FR-04','FR-04a','K-07','K-09','K-16','K-26'],ed?`<button class="btn p" data-act="addProj">+ Tambah proyek</button>`:'')+
+  `<div class="note"><b>Leads</b> adalah peluang yang masih dalam proses penjualan (tender, penawaran, prospek) dan yang peluang menangnya dinilai cukup tinggi; <b>Committed Work</b> adalah pekerjaan yang hampir pasti diperoleh meski belum berkontrak. Keduanya belum punya kontrak/invoice, sehingga <b>belum ditautkan</b> ke produk Jurnal. Setelah kontrak terbit: tautkan ke produk Jurnal dan pindahkan kategori ke Berkontrak (BR-10). ${ed?'':'Perubahan kategori hanya oleh Asisten Manajer Finance saat anggaran masih draf.'}</div>`+ringkas+
+  `<div class="tw" style="max-height:none"><table><thead><tr><th>Kode</th><th>Proyek</th><th>Mulai</th><th>Produk di Jurnal</th><th>Akun</th><th class="n">Nilai anggaran 2027</th><th>Kategori pendapatan 2027</th></tr></thead><tbody>
+  ${S.proj.map((p,i)=>`<tr><td class="mono">${p.c}</td><td>${esc(p.n)}</td><td>${p.y}</td><td>${p.jr==='—'?'<span class="chip warn">belum ada di Jurnal</span>':`<span class="chip info">${esc(p.jr)}</span>`}</td><td class="mono">${p.akun}</td>
+  <td class="n">${fj(sum(p.m))}</td>
+  <td><select data-chg="projKat" data-i="${i}" ${ed?'':'disabled'}>${KATS.map(k=>`<option value="${k}" ${k===p.kat?'selected':''}>${KAT[k]}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div>
+  <div class="sticky-note" style="margin-top:8px">Mengubah kategori memindahkan <b>nilai anggaran proyek</b> dari kategori lama ke kategori baru pada akun yang sama, bulan per bulan (K-26). Total anggaran pendapatan tidak berubah. Perubahan tercatat di Log Audit.</div>`};
+P.aset=()=>head('Item Aset CAPEX','Daftar item aset yang dianggarkan. Item ditambahkan langsung di HiBudget; hanya anggaran perolehan (tanpa penyusutan).',['FR-09','K-10'],(R()==='amf'||isSuper())?`<button class="btn p" data-act="addAset">+ Tambah item aset</button>`:'')+
+  `<div class="tw" style="max-height:none"><table><thead><tr><th>ID</th><th>Item aset</th><th>Kategori aset</th><th>Bulan perolehan</th><th class="n">Anggaran (Rp juta)</th></tr></thead><tbody>${S.capex.map(c=>`<tr><td class="mono">${c.id}</td><td>${esc(c.n)}</td><td>${esc(c.k)}</td><td>${c.m.map((v,i)=>v?MFULL[i]:'').filter(Boolean).join(', ')||'—'}</td><td class="n">${fj(sum(c.m))}</td></tr>`).join('')}<tr class="tot"><td colspan="4">Total CAPEX</td><td class="n">${fj(sum(S.capex.map(c=>sum(c.m))))}</td></tr></tbody></table></div>`;
+P.akun=()=>{const q=(S.tab.q||'').toLowerCase(),all=[...REV.map(a=>({c:a.c,n:a.n,t:'Pendapatan'})),...Object.keys(G).flatMap(s=>G[s].flatMap(g=>g.l.map(l=>({c:l[0],n:l[1],t:s==='hpp'?'HPP':s==='opex'?'Beban Operasional':l[0][0]==='8'?'Pendapatan Lain':'Beban Lain',g:g.n,loc:(LEAVES.find(x=>x.c===l[0])||{}).loc}))))];
+  COA_EXTRA.filter(x=>!LEAVES.some(l=>l.c===x[0])).forEach(x=>all.push({c:x[0],n:x[1],t:'<span class="chip warn">Belum dianggarkan</span>',g:(G[x[2]].find(g=>g.c===x[3])||{}).n}));
+  REV_EXTRA.filter(x=>!REV.some(r=>r.c===x[0])).forEach(x=>all.push({c:x[0],n:x[1],t:'<span class="chip warn">Belum dianggarkan</span>',g:'Pendapatan'}));
+  all.sort((a,b)=>a.c<b.c?-1:1);
+  const rows=all.filter(a=>!q||(a.c+a.n).toLowerCase().includes(q));
+  return head('Daftar Akun (COA)','Dibaca dari Mekari Jurnal — hanya-baca. HiBudget tidak membuat atau mengubah akun. Pusat biaya sudah melekat pada akun (K-29), sehingga anggaran tidak memakai dimensi tag tambahan.',['FR-02','FR-05','BR-04','K-29'],`<span class="chip info">Sumber: Jurnal · ${S.syncAt}</span>`)+
+  `<div class="fl"><input placeholder="Cari kode atau nama akun…" value="${esc(S.tab.q||'')}" data-chg="coaq" style="min-width:280px"></div><div class="tw" style="max-height:none"><table><thead><tr><th>Kode</th><th>Nama akun</th><th>Kelompok</th><th>Lokasi / pusat biaya</th><th>Jenis di HiBudget</th></tr></thead><tbody>${rows.map(a=>`<tr><td class="mono">${a.c}</td><td>${a.n}</td><td>${a.g||'—'}</td><td>${a.loc==='MDN'?'<span class="chip">Medan</span>':a.loc==='JKT'?'<span class="chip">Jakarta</span>':a.loc?'<span class="sticky-note">Bersama</span>':'—'}</td><td>${a.t}</td></tr>`).join('')}<tr><td class="mono">CAPEX</td><td>Kelompok tambahan di HiBudget (bukan akun Jurnal)</td><td>—</td><td>—</td><td>CAPEX</td></tr></tbody></table></div>`};
+P.tahun=()=>head('Tahun Anggaran','Siklus hidup anggaran: Penyusunan → Diajukan → Berlaku → Ditutup. Satu versi Berlaku per tahun.',['FR-01','BR-01'],(R()==='mk'||R()==='adm'||isSuper())?`<button class="btn p" data-act="toast" data-m="Tahun anggaran 2028 dibuat (contoh)">+ Buat tahun anggaran</button>`:'')+
+  `<div class="tw" style="max-height:none"><table><thead><tr><th>Tahun</th><th>Status</th><th>Versi Berlaku</th><th>Catatan</th></tr></thead><tbody><tr><td><b>2027</b></td><td>${chip(S.annual.status)}</td><td>${S.annual.status==='berlaku'?'v1':'—'}</td><td>Tahun anggaran pertama di HiBudget</td></tr><tr><td>2026</td><td><span class="chip">Tanpa anggaran tahunan</span></td><td>—</td><td>Sebelum HiBudget: hanya Budget Kas bulanan di Excel</td></tr></tbody></table></div>`;
+P.sync=()=>{const ok=S.mcp,cs=S.csv,adm=(R()==='mk'||R()==='adm'||R()==='amf'||isSuper());
+  const it=[['Daftar akun (COA)','Akun, kelompok, jenis',ok?'168 akun':(cs?'168 akun (dari kolom akun di CSV)':'—'),true],
+   ['Laba rugi per akun per bulan','Realisasi akrual',ok?(S.real?'1.248 baris':'0 baris'):(cs?cs.rows.toLocaleString('id-ID')+' baris jurnal':'—'),true],
+   ['Invoice penjualan','Realisasi pendapatan basis invoice + produk/proyek',ok?(S.real?'96 invoice':'0'):(cs?'dari akun 4-xxxxx di buku besar':'—'),true],
+   ['Penerimaan pembayaran','Realisasi pendapatan basis kas',ok?(S.real?'78 penerimaan':'0'):(cs?'dari mutasi akun kas/bank':'—'),true],
+   ['Saldo bank','Realisasi saldo kas mingguan',ok?(S.real?'4 rekening':'0'):(cs?'dari saldo akhir akun bank':'—'),true],
+   ['Perolehan aset (CAPEX)','Realisasi CAPEX',ok?(S.real?'6 aset':'0'):(cs?'dari akun 1-2xxxx':'—'),true],
+   ['Piutang terbuka per invoice (aging)','Saldo awal anggaran kas tahunan & piutang terbuka',ok?(S.real?'23 invoice':'0'):'<span class="chip warn">tidak tersedia di buku besar</span>',false]];
+  const langkah=[['1. Ekspor dari Jurnal','Di Mekari Jurnal: Laporan → Buku Besar → pilih periode → Ekspor CSV. Ekspor seluruh akun agar pendapatan, biaya, kas, dan CAPEX ikut terbawa.'],
+   ['2. Unggah berkas','Unggah berkas CSV ke HiBudget. Berkas disimpan sebagai lampiran impor beserta nama pengunggah dan waktunya.'],
+   ['3. Pemetaan kolom','HiBudget mencocokkan kolom berkas dengan kolom yang dibutuhkan: Tanggal, No. Transaksi, Kode Akun, Nama Akun, Keterangan, Debit, Kredit, Produk/Proyek, dan Tag/Lokasi. Pemetaan dapat disesuaikan bila format ekspor berubah.'],
+   ['4. Pratinjau & validasi','Sistem memeriksa keseimbangan debit–kredit, periode yang tercakup, akun yang tidak dikenal, dan baris ganda, lalu menampilkan ringkasannya sebelum diterapkan.'],
+   ['5. Terapkan','Realisasi periode tersebut diganti dengan hasil impor (impor ulang periode yang sama menimpa, bukan menambah). Semua layar realisasi menandai sumber data “Impor CSV”.']];
+  return head('Sinkronisasi Jurnal','Realisasi ditarik dari Mekari Jurnal lewat MCP (K-03). Bila akses MCP tertutup, realisasi dapat diisi dari berkas CSV buku besar yang diekspor dari Jurnal (K-27).',['FR-30','FR-36','FR-36a','FR-37','K-03','K-27'],adm?(ok?`<button class="btn" data-act="importCsv">Impor CSV buku besar</button><button class="btn p" data-act="sync">Sinkronkan sekarang</button>`:`<button class="btn p" data-act="importCsv">Impor CSV buku besar</button>`):'')+
+  `<div class="grid g3" style="margin-bottom:14px"><div class="kpi card"><div class="l">Sumber data realisasi</div><div class="v" style="font-size:20px">${ok?'<span style="color:var(--ok)">MCP Jurnal</span>':(cs?'<span style="color:var(--brand)">Impor CSV</span>':'<span style="color:var(--bad)">Tidak ada</span>')}</div><div class="d">${ok?'MCP terhubung — sinkron otomatis':(cs?'MCP tidak tersedia — memakai berkas buku besar':'MCP tidak tersedia dan belum ada impor')}</div></div>
+  <div class="kpi card"><div class="l">Pembaruan terakhir</div><div class="v" style="font-size:20px">${ok?S.syncAt:(cs?cs.at:'—')}</div><div class="d">${ok?'Terjadwal harian 06:00 · dapat dipicu manual':(cs?`Berkas ${esc(cs.file)} · oleh ${esc(cs.by)}`:'Belum ada data realisasi')}</div></div>
+  <div class="kpi card"><div class="l">Periode realisasi tercakup</div><div class="v" style="font-size:20px">${ok?(S.real?'Jan–Mar 2027':'—'):(cs?`${MONTHS[0]}–${MONTHS[cs.months-1]} 2027`:'—')}</div><div class="d">${cs&&!ok?cs.rows.toLocaleString('id-ID')+' baris jurnal · debit = kredit':'Bulan yang realisasinya tersedia'}</div></div></div>
+  ${ok?'':(cs?`<div class="note"><b>Mode cadangan aktif.</b> Realisasi berasal dari impor CSV buku besar, bukan dari MCP. Angka realisasi tetap tampil di dasbor dan laporan, dengan penanda sumber “Impor CSV”. Begitu MCP tersedia kembali, sinkronisasi otomatis mengambil alih dan data impor menjadi riwayat.</div>`:`<div class="note bad"><b>MCP Jurnal tidak tersedia dan belum ada impor.</b> Layar realisasi menampilkan keadaan nonaktif (FR-37). Gunakan <b>Impor CSV buku besar</b> agar perbandingan anggaran dan realisasi tetap berjalan.</div>`)}
+  <div class="grid g21"><div class="card"><h3>Data yang dipakai HiBudget</h3><div class="cb"><div class="tw" style="border:0;max-height:none"><table><thead><tr><th>Data</th><th>Dipakai untuk</th><th>Terakhir / sumber</th></tr></thead><tbody>${it.map(x=>`<tr><td><b>${x[0]}</b></td><td>${x[1]}</td><td>${x[2]}</td></tr>`).join('')}</tbody></table></div>
+   <div class="sticky-note" style="margin-top:8px">Buku besar memuat jurnal per akun, sehingga realisasi akrual, kas, dan CAPEX dapat dihitung. Yang <b>tidak</b> ada di buku besar adalah daftar piutang terbuka per invoice; selama mode cadangan, saldo piutang awal pada Anggaran Kas Tahunan diisi manual atau dari ekspor <i>Aged Receivables</i> terpisah.</div></div></div>
+  <div class="card"><h3>Pola impor CSV buku besar</h3><div class="cb">${langkah.map(x=>`<div style="padding:8px 0;border-bottom:1px solid var(--line2)"><b>${x[0]}</b><div class="sticky-note" style="margin-top:3px">${x[1]}</div></div>`).join('')}
+   <div class="sticky-note" style="margin-top:8px">Impor hanya menulis data realisasi; anggaran tidak pernah diubah oleh impor. HiBudget tetap tidak pernah menulis ke Jurnal (K-03, BR-14).</div></div></div></div>`+
+  (cs?`<div class="card" style="margin-top:14px"><h3>Riwayat impor</h3><div class="cb"><div class="tw" style="border:0;max-height:none"><table><thead><tr><th>Waktu</th><th>Berkas</th><th>Periode</th><th class="n">Baris</th><th>Oleh</th><th>Hasil</th></tr></thead><tbody>
+   <tr><td class="mono">${cs.at}</td><td>${esc(cs.file)}</td><td>${MONTHS[0]}–${MONTHS[cs.months-1]} 2027</td><td class="n">${cs.rows.toLocaleString("id-ID")}</td><td>${esc(cs.by)}</td><td><span class="chip ok">Berhasil · 0 galat</span></td></tr>
+   </tbody></table></div></div></div>`:'')};
+P.user=()=>{const acc={dir:'<b>Super User</b> (K-31): seluruh menu dan seluruh tindakan — menyusun, mengajukan, menyetujui tahap akhir, menutup, membuka kembali dokumen yang ditutup, mengelola master dan pengguna, serta memicu sinkronisasi. Urutan persetujuan tetap berlaku.',mk:'Menyetujui tahap 1 tahunan; menyetujui kas (paralel); pemicu sinkron; tahun anggaran.',amf:'Penyusun anggaran tahunan & kas; mengajukan; aturan waktu kas; master proyek/aset. Lintas unit.',ama:'Melihat anggaran dan laporan. Lintas unit. Tidak menyusun/menyetujui (asumsi).',smdn:'Mengisi anggaran tahunan akun/lokasi Medan saja.',sjkt:'Mengisi anggaran tahunan akun/lokasi Jakarta saja.',adm:'Pengguna, peran, konfigurasi integrasi. Tidak menyetujui.'};
+  const ed=R()==='adm'||isSuper(),cak=r=>r==='smdn'?'Akun/lokasi Medan':r==='sjkt'?'Akun/lokasi Jakarta':'Semua unit';
+  const sel2=(i,v)=>`<select data-chg="userCak" data-i="${i}">${Object.keys(CAKUP).map(c=>`<option value="${c}" ${c===v?'selected':''}>${CAKUP[c]}</option>`).join('')}</select>`;
+  const kosong=Object.keys(ROLES).filter(r=>!S.users.some(u=>u.r===r&&u.aktif));
+  return head('Pengguna & Peran','Setiap pengguna memiliki <b>peran</b> dan <b>cakupan</b> (Semua unit / Kantor Medan / Kantor Jakarta). Peran menentukan apa yang boleh dilakukan, cakupan menentukan akun mana yang boleh disentuh (K-30). Tidak ada peran yang menginput realisasi (BR-14).',['FR-44','FR-44a…FR-44d','FR-45','K-08','K-15','K-30','K-31'],ed?`<button class="btn p" data-act="addUser">+ Tambah pengguna</button>`:'')+
+  (ed?'':`<div class="note">Hanya Admin yang dapat menambah pengguna atau mengubah peran.</div>`)+
+  (kosong.length?`<div class="note warn"><b>Peran tanpa pengguna aktif:</b> ${kosong.map(r=>ROLES[r]).join(' · ')}. Dokumen tidak dapat berjalan bila peran penyusun atau penyetuju kosong.</div>`:'')+
+  `<div class="tw" style="max-height:none"><table><thead><tr><th>Pengguna</th><th>Surel</th><th>Peran</th><th>Cakupan</th><th>Status</th><th></th></tr></thead><tbody>${S.users.map((u,i)=>`<tr${u.aktif?'':' class="lock"'}><td><b>${esc(u.n)}</b> <span class="sticky-note mono">${u.id}</span></td><td>${esc(u.e)}</td>
+   <td>${ed?`<select data-chg="userRole" data-i="${i}">${Object.keys(ROLES).map(r=>`<option value="${r}" ${r===u.r?'selected':''}>${ROLES[r]}</option>`).join('')}</select>`:`<span class="chip brand">${ROLES[u.r]}</span>`}</td>
+   <td>${ed?sel2(i,u.cak):`<span class="chip">${CAKUP[u.cak]}</span>`}</td><td>${u.st==='undangan'?'<span class="chip warn">Menunggu aktivasi</span>':u.aktif?'<span class="chip ok">Aktif</span>':'<span class="chip">Nonaktif</span>'}</td>
+   <td>${ed?`${u.st==='undangan'?`<a href="#" data-act="reinvite" data-i="${i}">Kirim ulang undangan</a> · `:`<a href="#" data-act="resetPwd" data-i="${i}">Setel ulang kata sandi</a> · `}<a href="#" data-act="toggleUser" data-i="${i}" style="color:${u.aktif?'var(--bad)':'var(--ok)'}">${u.aktif?'Nonaktifkan':'Aktifkan'}</a>`:''}</td></tr>`).join('')}</tbody></table></div>
+  <div class="sticky-note" style="margin-top:8px"><b>Kata sandi tidak ditetapkan Admin.</b> Pengguna baru menerima tautan undangan lewat surel dan menetapkan kata sandinya sendiri saat aktivasi; selama belum diaktifkan, statusnya <b>Menunggu aktivasi</b>. Untuk pengguna yang sudah aktif tersedia <b>Setel ulang kata sandi</b> yang juga mengirim tautan, bukan kata sandi (FR-44d).</div>
+  <div class="sticky-note" style="margin-top:8px">Cakupan <b>Kantor Medan</b> atau <b>Kantor Jakarta</b> membatasi pengguna pada akun berlokasi sama; akun <b>bersama</b> (pembelian, marketing, GAF) hanya dapat diisi pengguna bercakupan <b>Semua unit</b>. Lihat kolom Lokasi pada <a href="#" data-act="go" data-p="akun">Daftar Akun (COA)</a>.</div>
+  <div class="card" style="margin-top:14px"><h3>Hak tiap peran</h3><div class="cb"><div class="tw" style="border:0;max-height:none"><table><thead><tr><th>Peran</th><th>Cakupan</th><th>Hak utama</th></tr></thead><tbody>${Object.keys(ROLES).map(r=>`<tr><td><span class="chip brand">${ROLES[r]}</span>${r==='dir'?' <span class="chip x">Super User</span>':''}</td><td>${cak(r)}</td><td>${acc[r]}</td></tr>`).join('')}</tbody></table></div></div></div>`};
+P.audit=()=>head('Log Audit','Perubahan anggaran, keputusan persetujuan, dan sinkronisasi tercatat dan tidak dapat diubah.',['FR-45','NFR-03'])+
+  `<div class="tw" style="max-height:none"><table><thead><tr><th>Waktu</th><th>Pelaku</th><th>Kegiatan</th></tr></thead><tbody>${S.log.map(l=>`<tr><td class="mono">${l.when}</td><td>${l.who}</td><td>${esc(l.what)}</td></tr>`).join('')||'<tr><td colspan="3" class="empty">Belum ada catatan.</td></tr>'}</tbody></table></div>`;
+
+/* ===== Shell & render ===== */
+function toast(m){const d=document.createElement('div');d.textContent=m;$('#toast').appendChild(d);setTimeout(()=>d.remove(),3200)}
+function modal(title,body,ok,okLabel='Simpan'){const b=$('#modal .box');b.innerHTML=`<h3>${title}</h3><div class="mb">${body}</div><div class="mf"><button class="btn" data-act="mclose">Batal</button>${ok?`<button class="btn p" data-act="mok">${okLabel}</button>`:''}</div>`;$('#modal').classList.add('on');modal.ok=ok}
+const mclose=()=>$('#modal').classList.remove('on');
+function renderDemo(){const d=$('#demo');
+  d.innerHTML=`<b>Demo (bukan bagian aplikasi)</b>
+  <label>Peran <select data-chg="role">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${k===S.role?'selected':''}>${v}</option>`).join('')}</select></label>
+  <label>Skenario data <select data-chg="sc"><option value="B" ${S.sc==='B'?'selected':''}>Dengan realisasi — tahun berjalan, Jan–Mar 2027 (5 Apr 2027)</option><option value="A" ${S.sc==='A'?'selected':''}>Tanpa realisasi — awal penyusunan 2027 (12 Des 2026)</option></select></label>
+  <label>MCP Jurnal <select data-chg="mcp"><option value="1" ${S.mcp?'selected':''}>Tersedia</option><option value="0" ${S.mcp?'':'selected'}>Tidak tersedia</option></select></label>
+  <span class="sp"></span><span>Mockup v1.0 · acuan PRD v1.0 &amp; SRS v1.0 · semua angka ilustrasi</span>`}
+function renderSide(){let o=`<div class="logo"><img src="${LOGO}" alt="HALOTEC Indonesia"><div class="app">Hi<b>Budget</b></div></div><div class="nav">`,np=pendingCount();
+  NAV.forEach(n=>{if(n[0]==='g'){o+=`<div class="nav-g">${n[1]}</div>`;return}
+    if(!n[2].split(' ').includes(R()))return;
+    o+=`<a class="${S.page===n[0]?'on':''}" data-act="go" data-p="${n[0]}"><span>${n[1]}</span>${n[0]==='setuju'&&np?`<span class="badge">${np}</span>`:''}</a>`});
+  $('#side').innerHTML=o+'</div>'}
+function renderTop(){const n=NAV.find(x=>x[0]===S.page);
+  $('#top').innerHTML=`<span class="chip brand">Tahun anggaran 2027</span><span class="crumb">${n?n[1]:''}</span><span class="sp"></span><span class="chip ${S.mcp?'info':(S.csv?'warn':'bad')}">Jurnal: ${S.mcp?'sinkron '+S.syncAt:(S.csv?'impor CSV '+S.csv.at:'tidak tersedia')}</span>
+  <div class="who"><div class="av">${ROLES[R()].split(' ').map(w=>w[0]).slice(0,2).join('')}</div><div><b>${PEOPLE[R()].replace(' (contoh)','')}</b><div class="sticky-note">${ROLES[R()]}</div></div></div>`}
+function render(){
+  if(!allowed(S.page))S.page='dasbor';
+  const tw=$('.tw'),sx=tw?tw.scrollLeft:0,sy=tw?tw.scrollTop:0,py=window.scrollY;
+  renderDemo();renderSide();renderTop();$('#page').innerHTML=P[S.page]();
+  const t2=$('.tw');if(t2){t2.scrollLeft=sx;t2.scrollTop=sy}window.scrollTo(0,py)}
+/* ===== Aksi persetujuan ===== */
+function doApprove(t,i){const who=ROLES[R()];
+  if(t==='a'){const a=S.annual;if(R()==='mk'&&a.status==='menunggu_mk'){a.mk=true;a.status='menunggu_dir';addLog(who,'Menyetujui Anggaran Tahunan 2027 v1 (tahap 1)');toast('Disetujui — diteruskan ke Direktur')}
+    else if(R()==='dir'&&a.status==='menunggu_dir'){a.dir=true;a.status='berlaku';addLog(who,'Menyetujui Anggaran Tahunan 2027 v1 → Berlaku');toast('Anggaran Tahunan 2027 Berlaku')}}
+  else{const k=S.kas[i];if(k.status!=='diajukan')return;if(R()==='mk')k.mk=true;if(R()==='dir')k.dir=true;addLog(who,`Menyetujui Anggaran Kas ${MFULL[i]} 2027 v1`);
+    if(k.mk&&k.dir){k.status='disetujui';toast('Kedua penyetuju sudah menyetujui — dokumen Disetujui')}else toast('Persetujuan Anda tercatat; menunggu penyetuju lain (paralel)')}
+  render()}
+function doReject(t,i){modal('Tolak dokumen',`<div class="f"><label>Alasan penolakan (wajib — BR-07)<textarea id="rj" rows="4" placeholder="Tulis alasan…"></textarea></label></div>`,()=>{
+  const v=$('#rj').value.trim();if(!v){toast('Alasan wajib diisi');return false}
+  if(t==='a'){S.annual.status='draf';S.annual.mk=false;S.annual.dir=false;S.annual.note=v;addLog(ROLES[R()],'Menolak Anggaran Tahunan 2027 v1: '+v)}
+  else{const k=S.kas[i];k.status='draf';k.mk=false;k.dir=false;k.note=v;addLog(ROLES[R()],`Menolak Anggaran Kas ${MFULL[i]} 2027 v1: ${v}`)}
+  toast('Dokumen dikembalikan ke penyusun');return true},'Tolak')}
+/* ===== Event: klik ===== */
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;e.preventDefault();const d=el.dataset,a=d.act;
+  if(a==='go'){S.page=d.p;S.fs=false;if(d.p==='setuju')S.sel=null;if(d.mi!=null)S.month=+d.mi;if(d.p==='kas'&&d.mi==null){}render();window.scrollTo(0,0)}
+  else if(a==='tab'){S.tab[d.k]=d.v;render()}
+  else if(a==='month'){S.month=+d.v;render()}
+  else if(a==='lk'){S.tab.lk=+d.v;render()}
+  else if(a==='dp'){S.tab.dp=d.v;render()}
+  else if(a==='fs'){S.fs=true;try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}catch(e){}render();window.scrollTo(0,0)}
+  else if(a==='fsx'){S.fs=false;try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}render()}
+  else if(a==='tgl'){const o=S.tab.open=S.tab.open||{};o[d.v]=!o[d.v];render()}
+  else if(a==='toast')toast(d.m)
+  else if(a==='sel'){S.sel={t:d.t,i:+d.i};render()}
+  else if(a==='appr')doApprove(d.t,+d.i)
+  else if(a==='rej')doReject(d.t,+d.i)
+  else if(a==='mclose')mclose()
+  else if(a==='mok'){if(modal.ok&&modal.ok()!==false){mclose();render()}}
+  else if(a==='sync'){S.syncAt=S.today+' '+'09:41';addLog(ROLES[R()],'Sinkron manual dari Jurnal: berhasil');toast('Sinkron selesai (contoh)');render()}
+  else if(a==='submitAnnual'){S.annual.status='menunggu_mk';S.annual.note='';addLog(ROLES[R()],'Mengajukan Anggaran Tahunan 2027 v1');toast('Diajukan ke GAF Manajer (tahap 1)');render()}
+  else if(a==='submitKas'){const k=S.kas[S.month];k.status='diajukan';k.mk=false;k.dir=false;k.note='';addLog(ROLES[R()],`Mengajukan Anggaran Kas ${MFULL[S.month]} 2027 v1`);toast('Diajukan ke GAF Manajer dan Direktur (paralel)');render()}
+  else if(a==='delKas'){S.kasManual[S.month]=(S.kasManual[S.month]||[]).filter(x=>x.id!==d.id);render()}
+  else if(a==='addKasRow')modal('Tambah baris manual',`<div class="f"><label>Jenis<select id="mt"><option value="e">Pengeluaran</option><option value="r">Penerimaan</option></select></label><label>Uraian<input id="ml" placeholder="mis. Setoran PPN masa Maret"></label><label>Minggu<select id="mw">${WK.map((w,i)=>`<option value="${i}">${w}</option>`).join('')}</select></label><label>Nilai (Rp juta)<input id="mv" type="number" step="0.1"></label><label>Dasar / keterangan<input id="mn" placeholder="mis. estimasi, basis bulan lalu"></label></div>`,()=>{
+    const l=$('#ml').value.trim(),v=parseFloat($('#mv').value);if(!l||!v){toast('Uraian dan nilai wajib diisi');return false}
+    const w=[0,0,0,0];w[+$('#mw').value]=v;const mi=S.month;(S.kasManual[mi]||defManual(mi)).push({id:'mn'+Date.now(),t:$('#mt').value,label:l,note:$('#mn').value||'manual',weeks:w});toast('Baris manual ditambahkan');return true})
+  else if(a==='addAset')modal('Tambah item aset CAPEX',`<div class="f"><label>Nama item aset<input id="an"></label><label>Kategori aset<select id="ak"><option>Hardware</option><option>Kendaraan</option><option>Peralatan kantor</option><option>Peralatan teknis</option><option>Bangunan & sarana</option></select></label><label>Bulan perolehan<select id="am">${MFULL.map((m,i)=>`<option value="${i}">${m}</option>`).join('')}</select></label><label>Nilai perolehan (Rp juta)<input id="av" type="number" step="0.1"></label></div>`,()=>{
+    const n=$('#an').value.trim(),v=parseFloat($('#av').value);if(!n||!v){toast('Nama dan nilai wajib diisi');return false}
+    const m=Array(12).fill(0);m[+$('#am').value]=v;S.capex.push({id:'A-'+(S.capex.length+1),n,k:$('#ak').value,m});addLog(ROLES[R()],'Menambah item aset CAPEX: '+n);toast('Item aset ditambahkan');return true})
+  else if(a==='addInv'){const k=d.k;modal('Tambah rencana invoice — '+KAT[k],`<div class="f"><label>Proyek / pelanggan<input id="in" placeholder="mis. Autogate Terminal K"></label><label>Nilai invoice (Rp juta)<input id="iv" type="number" step="0.1"></label><label>Bulan terbit<select id="im">${MONTHS.map((m,i)=>`<option value="${i}">${MFULL[i]} 2027</option>`).join('')}</select></label><label>Pola tertagih<select id="ip"><option value="1">55% bulan terbit · 35% bulan berikut · 10% dua bulan berikut</option><option value="2">100% bulan terbit</option><option value="0">Kosong — jadwalkan manual</option></select></label></div>`,()=>{
+    const n=$('#in').value.trim(),v=parseFloat($('#iv').value),mi=+$('#im').value,pol=$('#ip').value;
+    if(!n||!v){toast('Proyek dan nilai wajib diisi');return false}
+    const arr=Array(12).fill(0);
+    if(pol==='1'){arr[mi]=r1(v*.55);if(mi+1<12)arr[mi+1]=r1(v*.35);if(mi+2<12)arr[mi+2]=r1(v*.10)}else if(pol==='2')arr[mi]=r1(v);
+    const no=132+S.cy.inv.length,RM=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
+    S.cy.inv.push({id:'ci'+no,k,issue:mi,amt:r1(v),proj:'—',label:`HI.${no}/GA/INV/${RM[mi]}/2027 — ${n}`,m:arr});
+    addLog(ROLES[R()],`Menambah rencana invoice ${n} (${KAT[k].split(' (')[0]}) ${fj(v)}`);toast('Rencana invoice ditambahkan');return true})}
+  else if(a==='addRow'){const sec=d.sec,av=COA_EXTRA.filter(x=>x[2]===sec&&!LEAVES.some(l=>l.c===x[0]));
+    if(!av.length){toast('Semua akun '+SEC[sec].split(' (')[0]+' di COA Jurnal sudah ada di anggaran');return}
+    modal('Tambah baris akun — '+SEC[sec],`<div class="f"><label>Akun dari Daftar Akun (COA) Jurnal<select id="ra">${av.map(x=>`<option value="${x[0]}">${x[0]} — ${x[1]}</option>`).join('')}</select></label><div class="sticky-note">Baris anggaran selalu berupa akun yang sudah ada di Mekari Jurnal. HiBudget tidak membuat atau mengubah akun (BR-04); bila akun yang Anda butuhkan belum ada, buat di Jurnal lalu jalankan <b>Sinkronisasi Jurnal</b>.</div></div>`,()=>{
+      const c=$('#ra').value,x=COA_EXTRA.find(y=>y[0]===c),g=G[sec].find(gg=>gg.c===x[3]);
+      g.l.push([x[0],x[1],0,'ALL','flat']);LEAVES.push({c:x[0],n:x[1],ann:0,loc:'ALL',w:'flat',sec,g:g.c});S.bud[x[0]]=zero();
+      addLog(ROLES[R()],`Menambah baris akun ${x[0]} — ${x[1]} pada anggaran ${SEC[sec].split(' (')[0]}`);toast('Baris akun ditambahkan — isi nilainya per bulan');return true})}
+  else if(a==='addRev'){const av=REV_EXTRA.filter(x=>!REV.some(r=>r.c===x[0]));
+    if(!av.length){toast('Semua akun pendapatan di COA Jurnal sudah ada di anggaran');return}
+    modal('Tambah akun pendapatan',`<div class="f"><label>Akun pendapatan dari COA Jurnal<select id="rv">${av.map(x=>`<option value="${x[0]}">${x[0]} — ${x[1]}</option>`).join('')}</select></label><div class="sticky-note">Akun dibuat di Mekari Jurnal, bukan di HiBudget (BR-04). Setelah ditambahkan, isi nilainya per kategori pendapatan dan per bulan.</div></div>`,()=>{
+      const c=$('#rv').value,x=REV_EXTRA.find(y=>y[0]===c);
+      REV.push({c:x[0],n:x[1],v:{co:0,kt:0,cm:0,ld:0}});S.rev[x[0]]={};KATS.forEach(k=>S.rev[x[0]][k]=zero());
+      addLog(ROLES[R()],`Menambah akun pendapatan ${x[0]} — ${x[1]}`);toast('Akun pendapatan ditambahkan');return true})}
+  else if(a==='addCyRow')modal('Tambah baris pajak / setoran lain',`<div class="f"><label>Uraian<input id="cn" placeholder="mis. Setoran PPh Badan"></label><label>Nilai (Rp juta)<input id="cv" type="number" step="0.1"></label><label>Bulan pembayaran<select id="cm2">${MONTHS.map((m,i)=>`<option value="${i}">${MFULL[i]} 2027</option>`).join('')}</select></label></div>`,()=>{
+    const n=$('#cn').value.trim(),v=parseFloat($('#cv').value);if(!n||!v){toast('Uraian dan nilai wajib diisi');return false}
+    const m=Array(12).fill(0);m[+$('#cm2').value]=r1(v);S.cy.tax.push({id:'tx'+(S.cy.tax.length+1),label:n,m});toast('Baris ditambahkan');return true})
+  else if(a==='addRule'){const opts=Object.keys(G).map(sec=>`<optgroup label="${SEC[sec]}">${G[sec].map(g=>`<option value="${g.l.map(l=>l[0]).join('|')}">${g.c} — ${g.n} (${g.l.length} akun)</option>`+g.l.map(l=>`<option value="${l[0]}">&nbsp;&nbsp;${l[0]} — ${l[1]}</option>`).join('')).join('')}</optgroup>`).join('');
+    modal('Tambah aturan waktu kas',`<div class="f"><label>Uraian aturan<input id="nl" placeholder="mis. Pembayaran jasa konsultan"></label>
+     <label>Akun yang dicakup (boleh pilih lebih dari satu, kelompok atau akun)<select id="np" multiple size="9">${opts}</select></label>
+     <label>Aturan waktu bayar<select id="nr">${Object.entries(RULE_OPT).map(([k,l])=>`<option value="${k}" ${k==='ini_rata'?'selected':''}>${l}</option>`).join('')}</select></label>
+     <div class="sticky-note">Aturan menentukan kapan nilai anggaran akrual akun tersebut menjadi pengeluaran kas. Satu akun sebaiknya hanya tercakup satu aturan agar tidak terhitung dua kali.</div></div>`,()=>{
+      const l=$('#nl').value.trim(),sel=[...$('#np').selectedOptions].flatMap(o=>o.value.split('|'));
+      if(!l||!sel.length){toast('Uraian dan akun wajib diisi');return false}
+      const dup=sel.filter(c=>S.ruleItems.some(r=>r.pre.includes(c)));
+      const id='r'+(S.ruleItems.length+1)+Math.floor(Math.random()*90+10);
+      S.ruleItems.push({id,label:l,pre:sel});S.rules[id]=$('#nr').value;
+      addLog(ROLES[R()],`Menambah aturan waktu kas: ${l} (${sel.length} akun, ${RULE_OPT[$('#nr').value]})`);
+      toast(dup.length?`Aturan ditambahkan — ${dup.length} akun juga tercakup aturan lain`:'Aturan ditambahkan');return true})}
+  else if(a==='delRule'){const r=S.ruleItems.find(x=>x.id===d.id);if(!r)return;
+    modal('Hapus aturan waktu kas',`<div class="f"><p style="margin:0">Hapus aturan <b>${esc(r.label)}</b>?</p><div class="sticky-note">${LEAVES.filter(l=>r.pre.some(x=>l.c.startsWith(x))).length} akun yang tercakup aturan ini tidak akan lagi muncul sebagai pengeluaran di anggaran kas sampai dibuatkan aturan baru.</div></div>`,()=>{
+      S.ruleItems=S.ruleItems.filter(x=>x.id!==d.id);delete S.rules[d.id];
+      addLog(ROLES[R()],`Menghapus aturan waktu kas: ${r.label}`);toast('Aturan dihapus');return true},'Hapus')}
+  else if(a==='importCsv')modal('Impor CSV buku besar dari Jurnal',`<div class="f">
+   <label>Berkas CSV<input id="cf" value="buku_besar_jan-mar_2027.csv"></label>
+   <label>Periode tercakup<select id="cm3"><option value="1">Januari 2027</option><option value="2">Januari–Februari 2027</option><option value="3" selected>Januari–Maret 2027</option></select></label>
+   <div class="sticky-note">Pemetaan kolom terdeteksi: Tanggal → <b>Date</b>, Kode Akun → <b>Account Code</b>, Nama Akun → <b>Account Name</b>, Keterangan → <b>Description</b>, Debit → <b>Debit</b>, Kredit → <b>Credit</b>, Produk/Proyek → <b>Product</b>, Tag → <b>Tag</b>.</div>
+   <div class="sticky-note">Pratinjau validasi: 4.128 baris · debit 31.904,7 = kredit 31.904,7 · 0 akun tidak dikenal · 0 baris ganda · periode Jan–Mar 2027.</div>
+   <div class="sticky-note">Menerapkan impor akan <b>mengganti</b> realisasi periode tersebut, bukan menambahkannya.</div></div>`,()=>{
+    const f=$('#cf').value.trim()||'buku_besar.csv',mo=+$('#cm3').value;
+    S.csv={file:f,months:mo,rows:4128,at:S.today+' 09:40',by:ROLES[R()]};
+    addLog(ROLES[R()],`Mengimpor buku besar CSV ${f} (Jan–${MFULL[mo-1]} 2027, 4.128 baris) sebagai sumber realisasi cadangan`);
+    toast('Impor selesai — realisasi Jan–'+MONTHS[mo-1]+' 2027 diperbarui dari CSV');return true})
+  else if(a==='addUser')modal('Tambah pengguna',`<div class="f"><label>Nama lengkap<input id="un" placeholder="mis. Andi Saputra"></label>
+   <label>Surel<input id="ue" placeholder="nama@halotec.co.id"></label>
+   <label>Peran<select id="ur">${Object.keys(ROLES).map(r=>`<option value="${r}">${ROLES[r]}</option>`).join('')}</select></label>
+   <label>Cakupan<select id="uc">${Object.keys(CAKUP).map(c=>`<option value="${c}">${CAKUP[c]}</option>`).join('')}</select></label>
+   <div class="sticky-note">Peran menentukan apa yang boleh dilakukan; <b>cakupan</b> menentukan akun mana yang boleh disentuh (K-30). Akun bersama hanya untuk cakupan Semua unit.</div>
+   <div class="sticky-note"><b>Tanpa kolom kata sandi.</b> HiBudget mengirim tautan undangan ke surel pengguna; pengguna sendiri yang menetapkan kata sandinya saat aktivasi, dan Admin tidak pernah mengetahuinya. Tautan berlaku 72 jam dan dapat dikirim ulang (FR-44d).</div></div>`,()=>{
+    const n=$('#un').value.trim(),e=$('#ue').value.trim(),r=$('#ur').value,c=$('#uc').value;
+    if(!n||!e){toast('Nama dan surel wajib diisi');return false}
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){toast('Format surel tidak sah');return false}
+    if(S.users.some(u=>u.e.toLowerCase()===e.toLowerCase())){toast('Surel sudah terdaftar');return false}
+    S.users.push({id:'U'+(101+S.users.length),n,e,r,cak:c,aktif:true,st:'undangan'});
+    addLog(ROLES[R()],`Menambah pengguna ${n} (${e}) dengan peran ${ROLES[r]}, cakupan ${CAKUP[c]}`);toast('Pengguna ditambahkan — tautan undangan dikirim ke '+e+' (berlaku 72 jam)');return true})
+  else if(a==='reinvite'){const u=S.users[+d.i];addLog(ROLES[R()],`Mengirim ulang undangan ke ${u.e}`);toast('Undangan dikirim ulang ke '+u.e)}
+  else if(a==='resetPwd'){const u=S.users[+d.i];addLog(ROLES[R()],`Mengirim tautan setel ulang kata sandi ke ${u.e}`);toast('Tautan setel ulang kata sandi dikirim ke '+u.e)}
+  else if(a==='toggleUser'){const u=S.users[+d.i];u.aktif=!u.aktif;addLog(ROLES[R()],`${u.aktif?'Mengaktifkan':'Menonaktifkan'} pengguna ${u.n} (${ROLES[u.r]})`);toast(`${u.n} ${u.aktif?'diaktifkan':'dinonaktifkan'}`);render()}
+  else if(a==='closeAnnual')modal('Tutup Anggaran Tahunan 2027',`<div class="f"><div class="sticky-note">Setelah ditutup, nilai anggaran tahunan dan perbandingan realisasinya terkunci. Hanya Direktur yang dapat membuka kembali (K-24).</div><label>Catatan penutupan (opsional)<input id="ca"></label></div>`,()=>{
+    S.annual.status='ditutup';addLog(ROLES[R()],'Menutup Anggaran Tahunan 2027'+($('#ca').value.trim()?': '+$('#ca').value.trim():''));toast('Anggaran Tahunan 2027 ditutup dan terkunci');return true})
+  else if(a==='reopenAnnual')modal('Buka kembali Anggaran Tahunan 2027',`<div class="f"><label>Alasan membuka kembali (wajib)<textarea id="ra2" rows="3" placeholder="Tulis alasan…"></textarea></label><div class="sticky-note">Dokumen kembali berstatus Berlaku dan dapat disesuaikan Asisten Manajer Finance.</div></div>`,()=>{
+    const v=$('#ra2').value.trim();if(!v){toast('Alasan wajib diisi');return false}
+    S.annual.status='berlaku';addLog(ROLES[R()],'Membuka kembali Anggaran Tahunan 2027: '+v);toast('Anggaran Tahunan 2027 dibuka kembali');return true})
+  else if(a==='closeKas'){const i=+d.i;modal('Tutup Anggaran Kas '+MFULL[i]+' 2027',`<div class="f"><div class="sticky-note">Setelah ditutup, nilai anggaran dan perbandingan realisasi bulan ini terkunci. Hanya Direktur yang dapat membuka kembali (K-20).</div><label>Catatan penutupan (opsional)<input id="ck" placeholder="mis. tutup buku Jurnal selesai"></label></div>`,()=>{
+    S.kas[i].status='ditutup';S.kas[i].closedBy=ROLES[R()];addLog(ROLES[R()],`Menutup Anggaran Kas ${MFULL[i]} 2027${$('#ck').value.trim()?': '+$('#ck').value.trim():''}`);toast('Anggaran Kas '+MFULL[i]+' ditutup dan terkunci');return true})}
+  else if(a==='reopenKas'){const i=+d.i;modal('Buka kembali Anggaran Kas '+MFULL[i]+' 2027',`<div class="f"><label>Alasan membuka kembali (wajib)<textarea id="rk" rows="3" placeholder="Tulis alasan…"></textarea></label><div class="sticky-note">Dokumen kembali berstatus Disetujui dan dapat disesuaikan Asisten Manajer Finance.</div></div>`,()=>{
+    const v=$('#rk').value.trim();if(!v){toast('Alasan wajib diisi');return false}
+    S.kas[i].status='disetujui';addLog(ROLES[R()],`Membuka kembali Anggaran Kas ${MFULL[i]} 2027: ${v}`);toast('Anggaran Kas '+MFULL[i]+' dibuka kembali');return true})}
+  else if(a==='addProj')modal('Tambah proyek',`<div class="f"><label>Nama proyek<input id="pn"></label><label>Kategori pendapatan 2027<select id="pk">${KATS.map(k=>`<option value="${k}">${KAT[k]}</option>`).join('')}</select></label><label>Produk di Jurnal (kosong bila belum ada)<input id="pj" placeholder="mis. Autogate Terminal K"></label></div>`,()=>{
+    const n=$('#pn').value.trim();if(!n){toast('Nama proyek wajib diisi');return false}S.proj.push({c:'P-27-'+String(S.proj.length).padStart(2,'0'),n,jr:$('#pj').value.trim()||'—',jk:$('#pj').value.trim()?'Autogate':'—',kat:$('#pk').value,y:'2027'});toast('Proyek ditambahkan');return true})
+});
+/* ===== Event: ubah ===== */
+document.addEventListener('change',e=>{const el=e.target.closest('[data-chg]');if(!el)return;const d=el.dataset,k=d.chg,v=el.value;
+  if(k==='role'){S.role=v;render()}else if(k==='sc'){setScenario(v);render()}else if(k==='mcp'){S.mcp=v==='1';render()}
+  else if(k==='bud'){S.bud[d.c][+d.m]=parseFloat(v)||0;if(S.annual.status==='berlaku')addLog(ROLES[R()],`Mengubah anggaran tahunan setelah berlaku: ${d.c} ${MONTHS[+d.m]} → ${fj(parseFloat(v)||0)}`);render()}
+  else if(k==='rev'){S.rev[d.c][d.k][+d.m]=parseFloat(v)||0;render()}
+  else if(k==='capex'){S.capex.find(c=>c.id===d.c).m[+d.m]=parseFloat(v)||0;render()}
+  else if(k==='kas'){const mi=S.month,T=buildKas(mi),r=[...T.rec,...T.exp].find(x=>x.id===d.id),w=r.weeks.slice();w[+d.w]=parseFloat(v)||0;
+    if(S.kas[mi].status==='disetujui')addLog(ROLES[R()],`Mengubah anggaran kas ${MFULL[mi]} 2027 setelah disetujui: ${r.label} ${WK[+d.w]} → ${fj(parseFloat(v)||0)}`);
+    if(r.manual){const m=S.kasManual[mi].find(x=>x.id===d.id);m.weeks=w}else{(S.kasEdit[mi]=S.kasEdit[mi]||{})[d.id]=w}render()}
+  else if(k==='cy'){const n=parseFloat(v)||0,m=+d.m;
+    if(d.g==='other')S.cy.other[m]=n; else S.cy[d.g].find(x=>x.id===d.id).m[m]=n;render()}
+  else if(k==='rule'){S.rules[d.id]=v;render()}
+  else if(k==='avrF'){S.tab.avrF=+v;if(S.tab.avrT<+v)S.tab.avrT=+v;render()}
+  else if(k==='avrT'){S.tab.avrT=+v;if((S.tab.avrF??0)>+v)S.tab.avrF=+v;render()}
+  else if(k==='userCak'){const u=S.users[+d.i],lama=u.cak;u.cak=v;addLog(ROLES[R()],`Mengubah cakupan ${u.n} dari ${CAKUP[lama]} menjadi ${CAKUP[v]}`);toast(`Cakupan ${u.n}: ${CAKUP[v]}`);render()}
+  else if(k==='userRole'){const u=S.users[+d.i],lama=u.r;u.r=v;addLog(ROLES[R()],`Mengubah peran ${u.n} dari ${ROLES[lama]} menjadi ${ROLES[v]}`);toast(`Peran ${u.n} diubah menjadi ${ROLES[v]}`);render()}
+  else if(k==='projKat'){const p=S.proj[+d.i],old=p.kat;
+    if(old!==v&&p.m){S.rev[p.akun][old]=S.rev[p.akun][old].map((x,m)=>r1(x-p.m[m]));S.rev[p.akun][v]=S.rev[p.akun][v].map((x,m)=>r1(x+p.m[m]))}
+    p.kat=v;
+    addLog(ROLES[R()],`Memindahkan proyek ${p.c} — ${p.n} dari ${KAT[old]} ke ${KAT[v]}; anggaran pendapatan ${fj(sum(p.m))} ikut dipindahkan pada akun ${p.akun}`);
+    toast(`${p.n}: anggaran ${fj(sum(p.m))} dipindahkan ke ${KAT[v].split(' (')[0]}`);render()}
+  else if(k==='coaq'){S.tab.q=v;render();const i=$('[data-chg="coaq"]');if(i){i.focus();i.setSelectionRange(v.length,v.length)}}});
+/* ===== Boot ===== */
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.fs){S.fs=false;try{document.fullscreenElement&&document.exitFullscreen()}catch(err){}render()}});
+/* Baris selang-seling: kelas .zb diberikan per tabel; baris kelompok, total, dan judul bagian tidak dihitung (pola Barumun-RKAP) */
+function stripeTables(){document.querySelectorAll('table > tbody').forEach(tb=>{let i=0;[...tb.rows].forEach(tr=>{if(tr.classList.contains('grp')||tr.classList.contains('tot')||tr.classList.contains('sec')){tr.classList.remove('zb');return}tr.classList.toggle('zb',(i++)%2===1)})})}
+let stripeQ=false;new MutationObserver(()=>{if(stripeQ)return;stripeQ=true;queueMicrotask(()=>{stripeQ=false;stripeTables()})}).observe(document.body,{childList:true,subtree:true});
+setScenario('B');render();stripeTables();
+</script>
+</body>
+</html>

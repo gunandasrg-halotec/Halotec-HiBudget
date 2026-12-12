@@ -1,0 +1,309 @@
+# PRD — HiBudget v0.1 (DRAFT)
+
+**Pemilik produk** : HALOTEC · **Status** : DRAFT — belum disetujui pemilik produk
+**Tanggal** : 2026-12-12 (revisi 6) · **Penyusun** : Arsitek (sesi perencanaan)
+**Selaras dengan** : Mockup 0.1 DRAFT (`design/mockup/index.html`) — mockup adalah acuan utama (K-01)
+
+> **[Asumsi]** = usulan arsitek, perlu dikonfirmasi. **[Terbuka]** = belum diputuskan, tercatat di §11.
+> Nomor versi tidak dinaikkan tanpa instruksi pemilik produk (K-02).
+
+## 1. Ringkasan
+
+HiBudget adalah aplikasi web internal HALOTEC untuk **menyusun, menyetujui, dan mengendalikan**:
+
+1. **Anggaran tahunan** perusahaan berbasis akrual, berstruktur laporan laba rugi (`IS (Rp)`) ditambah komponen **CAPEX**;
+2. **Anggaran kas tahunan** per bulan, yang memperhitungkan penerimaan dan pembayaran lintas tahun buku;
+3. **Anggaran kas bulanan, dipecah per minggu** (penerimaan dan pengeluaran) yang **diturunkan dari anggaran kas tahunan** dan dapat ditambah manual.
+
+Seluruh **realisasi bersumber dari Mekari Jurnal** (lewat MCP). Pendapatan direalisasikan dalam dua pandangan:
+**berdasarkan invoice (akrual)** dan **berdasarkan penerimaan kas**.
+
+**Masalah yang diselesaikan.** Saat ini belum ada anggaran tahunan yang menjadi dasar anggaran kas bulanan maupun
+pengukuran realisasi. Anggaran kas bulanan disusun terpisah di Excel (satu lembar per bulan) tanpa rujukan ke
+anggaran tahunan.
+
+## 2. Tujuan dan non-tujuan
+
+**Tujuan**
+- G-01 Satu anggaran tahunan akrual per akun per bulan, sebagai dasar semua pengendalian.
+- G-02 Anggaran kas bulanan yang **berasal dari** anggaran kas tahunan, bukan disusun terpisah.
+- G-06 Anggaran kas tahunan yang memisahkan **pendapatan (akrual)** dari **penerimaan kas**, termasuk penerimaan atas invoice tahun-tahun sebelumnya.
+- G-03 Persetujuan tercatat: tahunan berjenjang; kas paralel.
+- G-04 Anggaran vs realisasi dari Mekari Jurnal: serapan dan varians, pendapatan dua basis (invoice & kas).
+- G-05 Pendapatan dianggarkan menurut kategori kepastian (Carry Over / Berkontrak / Committed Work / Leads).
+
+**Non-tujuan (v1.0)**
+- NG-01 Bukan pembukuan; HiBudget tidak menulis ke Mekari Jurnal.
+- NG-02 Bukan produk multi-klien; pengguna internal HALOTEC.
+- NG-03 Anggaran pendapatan tidak dirinci per proyek; cukup per kategori × akun (K-09). Master proyek hanya untuk memetakan proyek ke kategori pendapatan.
+- NG-04 Tidak memproyeksikan neraca (BS) dan laporan arus kas (CFS) formal **[Asumsi]**.
+
+## 3. Pengguna dan peran
+
+| Kode | Peran | Peran dalam alur | Kewenangan lain |
+| :--- | :--- | :--- | :--- |
+| R-01 | Direktur | Penyetuju akhir anggaran tahunan; penyetuju anggaran kas (paralel) | Melihat semua; menutup anggaran kas; **satu-satunya peran yang dapat membuka kembali** anggaran kas yang sudah ditutup (K-20) |
+| R-02 | GAF Manajer (sebelumnya disebut Manajer Keuangan; penanda tangan lembar anggaran kas — K-22) | Penyetuju tahap 1 anggaran tahunan; penyetuju anggaran kas (paralel) | Mengelola periode, memicu sinkron, menutup anggaran kas (K-20) |
+| R-03 | Asisten Manajer Finance | **Penyusun** anggaran tahunan dan anggaran kas; tidak terikat unit (lintas unit) | Mengajukan |
+| R-04 | Asisten Manajer Accounting | Tidak terikat unit (lintas unit); tidak menyusun maupun menyetujui; melihat anggaran dan laporan **[Asumsi]** | — |
+| R-05 | Staff Finance Medan | **Hanya membuat (mengisi) anggaran**; tidak ada input realisasi (K-14); hanya akun/lokasi miliknya (K-15) | — |
+| R-06 | Staff Finance Jakarta | **Hanya membuat (mengisi) anggaran**; tidak ada input realisasi (K-14); hanya akun/lokasi miliknya (K-15) | — |
+| R-07 | Admin | Pengguna, peran, konfigurasi integrasi | Tidak menyetujui |
+
+## 4. Alur persetujuan (diputuskan, K-04)
+
+| Dokumen | Penyusun | Alur |
+| :--- | :--- | :--- |
+| Anggaran tahunan | Asisten Manajer Finance | Asisten Manajer Finance → **GAF Manajer** → **Direktur** (berjenjang, berurutan) |
+| Anggaran kas bulanan | Asisten Manajer Finance | Asisten Manajer Finance → **GAF Manajer ‖ Direktur** (disetujui bersamaan/paralel) |
+
+Paralel = dokumen terbuka bagi GAF Manajer dan Direktur sekaligus, tanpa urutan. **Status Disetujui (approved) setelah kedua penyetuju menyetujui** (K-12). Penolakan salah satu mengembalikan ke penyusun dengan alasan.
+
+## 5. Ruang lingkup v1.0
+
+| Modul | Cakupan |
+| :--- | :--- |
+| M1 Master & periode | Tahun anggaran; daftar akun (COA) dari Mekari Jurnal; master proyek dan kategori pendapatan; daftar item aset CAPEX; aturan waktu kas |
+| M2 Anggaran tahunan | Struktur `IS (Rp)` + CAPEX; per akun × bulan; pendapatan per kategori; **anggaran kas tahunan** |
+| M3 Anggaran kas bulanan | Diturunkan dari anggaran kas tahunan (M2) + tambahan manual; saldo awal/akhir; penerimaan dan pengeluaran |
+| M4 Persetujuan | Dua alur (§4), riwayat, versi/revisi |
+| M5 Realisasi | Tarik dari Mekari Jurnal via MCP: akrual, invoice, penerimaan kas, CAPEX |
+| M6 Dasbor & laporan | Anggaran vs realisasi, varians, serapan, pendapatan dua basis, kas |
+| M7 Pengguna & peran | Login, peran, cakupan akses |
+
+### Peta layar (mengikuti mockup)
+
+Menu dan hak akses di bawah mengikuti mockup. Kode peran: Dir = Direktur, MK = GAF Manajer, AMF = Asisten Manajer Finance, AMA = Asisten Manajer Accounting, SM/SJ = Staff Finance Medan/Jakarta, Adm = Admin. Hak akses AMA bersifat **[Asumsi]** (hanya melihat).
+
+| Grup menu | Layar | Modul | Peran yang melihat | Keterangan |
+| :--- | :--- | :--- | :--- | :--- |
+| Beranda | Dasbor | M6 | Dir, MK, AMF, AMA, SM, SJ, Adm | Spesifikasi di §7 M6 (FR-46–FR-57) |
+| Penganggaran | Anggaran Tahunan | M2 | Dir, MK, AMF, AMA, SM, SJ | Tujuh tab: Laba Rugi, Kas Tahunan, Pendapatan, HPP, Beban Operasional, Lain-lain, CAPEX |
+| Penganggaran | Anggaran Kas Mingguan | M3 | Dir, MK, AMF, AMA, SM, SJ | Satu dokumen per bulan, kolom per minggu |
+| Penganggaran | Aturan Waktu Kas | M3 | Dir, MK, AMF, AMA | Dipelihara AMF (K-13) |
+| Persetujuan | Kotak Persetujuan | M4 | Dir, MK, AMF, AMA | Dokumen menunggu keputusan pengguna terpilih otomatis |
+| Realisasi (dari Jurnal) | Anggaran vs Realisasi | M6 | Dir, MK, AMF, AMA | Per akun, filter periode, kelompok dapat dibuka |
+| Realisasi (dari Jurnal) | Pendapatan: Invoice vs Kas | M6 | Dir, MK, AMF, AMA | Per kategori dan per proyek |
+| Realisasi (dari Jurnal) | Laporan Kas Mingguan | M6 | Dir, MK, AMF, AMA | Proyeksi vs realisasi per minggu |
+| Master Data | Proyek & Kategori | M1 | Dir, MK, AMF, AMA | Pemetaan proyek ke kategori pendapatan |
+| Master Data | Item Aset CAPEX | M1 | Dir, MK, AMF, AMA | Item ditambah oleh AMF |
+| Master Data | Daftar Akun (COA) | M1 | Dir, MK, AMF, AMA, Adm | Hanya-baca dari Jurnal |
+| Master Data | Tahun Anggaran | M1 | MK, Adm | Siklus hidup tahun anggaran |
+| Sistem | Sinkronisasi Jurnal | M5 | MK, AMF, Adm | Status MCP dan sinkron manual |
+| Sistem | Pengguna & Peran | M7 | Adm | — |
+| Sistem | Log Audit | M7 | MK, Adm | — |
+
+Panel **Demo** pada mockup (pilihan skenario "dengan realisasi" / "tanpa realisasi", pergantian peran, saklar MCP) hanya alat peraga untuk review dan **bukan fitur produk**.
+
+## 6. Struktur anggaran tahunan (K-06)
+
+Mengacu pada tab **`IS (Rp)`** pada `data/Financial Report s.d April_2026.xlsx`. Kelompok utama (kode akun Mekari Jurnal):
+
+| Kelompok | Kode | Isi (ringkas) |
+| :--- | :--- | :--- |
+| Pendapatan | 4-xxxxx | Autogate System Sales, BPA Sales, Maintenance Sales, Others Sales, Currency Gain/Loss |
+| Harga Pokok Penjualan | 5-xxxxx | Purchasing (software, hardware, sertifikasi, material), Freight In, Gaji per unit usaha dan lokasi (BPA, PRD, M2MPD, BPSD, M2MSD, SM), PPh 22/23, Biaya Proyek, RnD, Biaya Maintenance |
+| Beban Operasional | 6-xxxxx | Marketing, Perjalanan, Tenaga Kerja, GAF (gaji BOD & GAF, bank, hukum/konsultan, penyusutan, amortisasi), Kantor Medan, Kantor Jakarta |
+| Pendapatan Lain | 8-xxxxx | Bunga, laba/rugi jual aset, selisih kurs |
+| Beban Lain | 9-xxxxx | Denda & bunga, donasi, PPh Badan |
+| **CAPEX (baru)** | — | Anggaran pembelian/perolehan per item aset dan bulan; **tanpa penyusutan** (dihitung di Jurnal, K-10) |
+
+Aturan: hierarki dan kode akun **mengikuti COA di Mekari Jurnal**; HiBudget tidak membuat akun sendiri (BR-04).
+CAPEX tidak ada di COA laba rugi sehingga dimodelkan sebagai kelompok tambahan di HiBudget.
+
+## 7. Kebutuhan fungsional
+
+### M1 Master & periode
+- FR-01 Tahun anggaran dengan status: Penyusunan, Diajukan, Berlaku, Ditutup.
+- FR-02 Daftar akun (COA) dibaca dari Mekari Jurnal; akun ditandai jenis (pendapatan, biaya, lain, CAPEX).
+- FR-03 **Master proyek di HiBudget** (K-09, K-16): di Jurnal, proyek dimasukkan sebagai **produk** dan dikelompokkan dalam **kategori produk**. Tiap proyek di HiBudget ditautkan ke produk di Jurnal (bila sudah ada) dan ditetapkan ke **satu kategori pendapatan (Carry Over / Berkontrak / Committed Work) per tahun anggaran**. Kategori produk di Jurnal tidak sama dengan tiga kategori ini, sehingga pemetaan dilakukan di HiBudget. Proyek Committed Work yang belum ada di Jurnal dibuat tanpa tautan, ditautkan setelah kontrak/invoice terbit.
+- FR-04 Master **kategori pendapatan** terdiri dari empat (K-07, K-26): Carry Over, Berkontrak (Contracted Work), Committed Work, dan **Leads**.
+- FR-04a **Nilai anggaran melekat pada proyek dan ikut berpindah.** Tiap proyek memiliki akun pendapatan dan nilai anggaran per bulan. Bila kategori proyek diubah — misalnya **Leads → Berkontrak** atau **Committed Work → Berkontrak** — nilai anggaran proyek tersebut dipindahkan dari kategori lama ke kategori baru pada akun yang sama, bulan per bulan, sehingga **total anggaran pendapatan tidak berubah** (K-26). Perpindahan dicatat di log audit. Pada v0.1 **probabilitas menang tidak dicatat** di HiBudget (K-26): yang dianggarkan adalah nilai penuh proyek, dan penilaian peluang dilakukan di luar aplikasi. Selisih antara nilai proyek terdaftar dan anggaran kategori ditampilkan sebagai bagian yang **belum dirinci per proyek**.
+- FR-05 Dimensi pusat biaya/tag dari Mekari Jurnal tersedia untuk realisasi (Q-05 terjawab: bisa) dan dapat
+  dipakai sebagai dimensi anggaran **[Terbuka: Q-02]**.
+
+### M2 Anggaran tahunan
+- FR-06 Penyusun mengisi nilai per **akun × bulan (Jan–Des)**; total tahunan otomatis; subtotal dan total mengikuti hierarki `IS (Rp)`.
+- FR-06a **Menambah baris anggaran.** Baris pada tab Pendapatan, HPP, Beban Operasional, dan Lain-lain selalu berupa **akun yang sudah ada di COA Mekari Jurnal**. Penyusun dapat menambah baris lewat tombol **Tambah baris akun** (memilih akun COA yang belum dianggarkan); HiBudget tidak membuat atau mengubah akun (BR-04). Bila akun belum ada di Jurnal, akun dibuat di Jurnal lalu ditarik lewat Sinkronisasi Jurnal. Layar Daftar Akun (COA) menandai akun yang **belum dianggarkan**. Baris yang ditambahkan dimulai bernilai nol dan diisi per bulan. Pada tab CAPEX baris berupa **item aset** yang ditambahkan langsung di HiBudget (FR-09); pada tab Kas Tahunan baris manual dapat ditambahkan pada rencana invoice (B2) dan pajak & setoran lain (D4).
+- FR-07 Tampilan hasil memuat laba kotor, laba operasional, laba sebelum pajak, laba bersih seperti `IS (Rp)`.
+- FR-08 Anggaran **pendapatan** diisi per **kategori pendapatan** (§8) × **akun pendapatan**, per bulan (tanpa rincian per proyek, K-09).
+- FR-09 Anggaran **CAPEX** dikelompokkan **per item aset**; item aset **ditambah langsung di HiBudget** (K-10) dan dianggarkan per bulan perolehan. Hanya anggaran pembelian/perolehan; **penyusutan tidak dihitung di HiBudget** karena sudah dihitung di Jurnal.
+- FR-10 Keterangan/dasar perhitungan per baris.
+- FR-11 Versi anggaran per tahun; hanya satu versi Berlaku.
+- FR-12 Titik awal penyusunan: salin dari anggaran tahun lalu atau dari realisasi tahun lalu (dari Mekari Jurnal).
+- FR-13 Impor/ekspor Excel **[Asumsi]**.
+- FR-14 Validasi: nilai tidak negatif (kecuali akun yang memang bernilai negatif), akun aktif, terkunci setelah diajukan.
+- FR-14a Layar Anggaran Tahunan terbagi tujuh tab, berurutan: **Laba Rugi** (tab pertama, terbuka saat layar dibuka), **Kas Tahunan**, **Pendapatan** (kategori × akun), **HPP**, **Beban Operasional**, **Lain-lain** (akun 8- dan 9-), dan **CAPEX** (per item aset). Nilai anggaran akrual diisi pada lima tab terakhir; tab Laba Rugi hanya menampilkan hasil (hanya-baca).
+- FR-14b Tab **Laba Rugi** memakai susunan laporan laba rugi `IS (Rp)` yang sama dengan layar Anggaran vs Realisasi: kolom kode akun dan nama akun, baris kepala bagian (Pendapatan 4-, Harga Pokok Penjualan 5-, Beban Operasional 6-, Pendapatan & Beban Lain 8/9-), kelompok akun yang dapat dibuka/ditutup untuk melihat akun di bawahnya, subtotal per bagian, serta baris hasil **Laba (Rugi) Kotor**, **Laba (Rugi) Operasional**, dan **Laba (Rugi) Sebelum Pajak**. Kolom nilai: Januari–Desember dan Total tahun. CAPEX ditampilkan sebagai baris memo di luar laba rugi. Nilai negatif ditandai warna.
+- FR-14c **Mode presentasi** (tersedia pada layar Anggaran Tahunan dan Anggaran vs Realisasi): tombol membuka tabel pada satu layar penuh tanpa menu dan kepala halaman, menyisakan baris alat berisi judul, versi, status, dan pemindah tab. Ditutup dengan tombol keluar atau tombol Esc.
+- FR-14d **Anggaran kas tahunan** (tab Kas Tahunan, K-18) disusun per bulan Januari–Desember dengan susunan: saldo awal kas, penerimaan kas, total kas tersedia, pengeluaran kas, surplus (defisit) kas, saldo akhir kas, dan bagian memo bawaan ke tahun berikutnya. Dokumen ini bagian dari anggaran tahunan: disusun Asisten Manajer Finance dan disetujui dalam satu alur yang sama (§4).
+- FR-14e **Penerimaan kas** terdiri dari tiga bagian: (1) **penagihan piutang awal tahun** — daftar invoice terbuka per 31 Desember tahun sebelumnya ditarik dari Jurnal, lalu tiap invoice dijadwalkan ke bulan perkiraan pembayaran oleh Asisten Manajer Finance; (2) **penagihan invoice tahun berjalan — per invoice** (K-19): daftar rencana invoice 2027 dengan nomor, proyek, nilai, dan bulan terbit; jadwal penerimaan kas tiap invoice diisi per bulan oleh Asisten Manajer Finance. Invoice dikelompokkan per kategori pendapatan, dan tiap kategori menunjukkan perbandingan **anggaran pendapatan** dengan **total nilai invoice yang direncanakan** beserta selisihnya; (3) **penerimaan lain** — bunga bank dari anggaran tahunan dan baris manual (penjualan aset, pinjaman, setoran modal).
+- FR-14f **Pengeluaran kas** terdiri dari: (1) **pembayaran hutang dan kewajiban awal tahun** — hutang usaha dan kewajiban terbuka per 31 Desember tahun sebelumnya dari Jurnal, dijadwalkan per bulan; (2) **pembayaran biaya tahun berjalan** — dihitung otomatis dari anggaran tahunan akrual lewat Aturan Waktu Kas, dengan akun non-kas (penyusutan) dikecualikan; (3) **CAPEX**; (4) **pajak dan setoran lain** — baris manual, misalnya setoran PPN masa. **BPJS dan PPh 21 tidak dibuat baris tersendiri** karena sudah termasuk pada akun gaji di anggaran akrual (K-19); hal yang sama berlaku pada anggaran kas mingguan.
+- FR-14g **Memo bawaan ke tahun berikutnya**: piutang akhir bulan (= piutang awal + invoice tahun berjalan − penagihan) dan hutang/kewajiban akhir tahun yang dibayar tahun berikutnya. Nilai akhir tahun menjadi saldo awal anggaran kas tahun anggaran berikutnya.
+- FR-14h Anggaran Kas Mingguan (M3) **diturunkan dari anggaran kas tahunan**: nilai bulan yang bersangkutan menjadi titik awal penyusunan, dan selisihnya ditandai (BR-13).
+- FR-14j **Siklus status anggaran tahunan disamakan dengan anggaran kas mingguan** (K-24): **Draf** → **Diajukan** (menunggu GAF Manajer lalu Direktur, terkunci sementara) → **Berlaku** → **Ditutup**, dengan kemungkinan **dibuka kembali** menjadi Berlaku.
+  - *Berlaku*: dokumen **tetap dapat disunting** oleh Asisten Manajer Finance (dan Staff Finance pada akun/lokasinya); setiap perubahan tercatat di log audit tanpa persetujuan ulang. Realisasi akrual dari Jurnal baru ditarik pada status ini.
+  - *Ditutup*: anggaran tahunan dan perbandingan realisasinya final dan terkunci. Ditutup oleh **GAF Manajer atau Direktur** (salah satu cukup); **hanya Direktur** yang dapat membuka kembali, dengan alasan yang wajib diisi.
+- FR-14i **Keadaan pengisian terlihat jelas di layar.** Saat dokumen masih draf dan pengguna berhak mengisi, layar menampilkan keterangan singkat cara pengisian; saat dokumen sudah diajukan atau berlaku, layar menjelaskan bahwa tabel terkunci beserta sebabnya (BR-02). Pada tab Kas Tahunan, kelompok baris yang dapat diisi (B1, B2 beserta kategorinya, D1, dan D4) terbuka secara bawaan sehingga sel isian langsung terlihat, dan tiap baris menampilkan sumbernya: ANGGARAN (dihitung dari anggaran tahunan), JURNAL (dari Mekari Jurnal), atau MANUAL (diisi penyusun).
+
+### M3 Anggaran kas bulanan
+- FR-15 Satu anggaran kas per **bulan**, berisi: saldo awal, penerimaan, total kas tersedia, pengeluaran, saldo akhir
+  (mengikuti lembar `Okt 2026` pada `MONTHLY_BUDGET_CASH_2026_v32…xlsx`).
+- FR-16 Saldo awal = saldo aktual seluruh rekening bank pada akhir bulan sebelumnya (diinput/ditarik); saldo akhir =
+  saldo awal + penerimaan − pengeluaran.
+- FR-17 **Baris pengeluaran diturunkan dari anggaran kas tahunan** (yang berasal dari anggaran tahunan akrual) memakai **aturan waktu kas** per akun (mis. gaji
+  dibayar akhir bulan berjalan; BPJS dan PPN dibayar bulan berikutnya). Tabel aturan ini ditetapkan dan dipelihara oleh **Asisten Manajer Finance** (K-13).
+- FR-17a **Aturan waktu kas dapat dikelola** (K-25): Asisten Manajer Finance dapat **menambah** aturan (uraian, akun atau kelompok akun yang dicakup — boleh lebih dari satu, dan aturan waktu bayar), **mengubah** aturan waktunya, dan **menghapus** aturan. Penghapusan memberi peringatan berapa akun yang akan kehilangan jadwal pembayarannya. Layar menampilkan **daftar akun biaya yang belum tercakup aturan**, karena nilainya tidak akan muncul di anggaran kas; bila ada akun yang tercakup lebih dari satu aturan, sistem memperingatkan agar tidak terhitung dua kali. Aturan penagihan pendapatan tetap tiga kategori (FR-18). Perubahan tercatat di log audit (FR-45).
+- FR-18 **Baris penerimaan** diturunkan dari anggaran pendapatan dan **invoice terbuka (piutang)** di Mekari Jurnal
+  per tanggal jatuh tempo/estimasi bayar; baris dapat berupa per invoice.
+- FR-19 **Baris manual** dapat ditambah di penerimaan maupun pengeluaran; setiap baris punya **keterangan dasar**
+  (mis. "Basis Sep", "Tetap", "Est.") dan tertaut ke akun anggaran bila ada.
+- FR-20 Anggaran kas bulanan **dipecah per minggu** (K-11): minggu 1 (tgl 1–7), minggu 2 (8–14), minggu 3 (15–21),
+  minggu 4 (22–akhir bulan). Setiap baris dijadwalkan ke satu atau beberapa minggu; total bulan = jumlah minggu.
+  Realisasi per minggu menurut tanggal transaksi di Jurnal **[Asumsi]**; saldo akhir minggu menjadi saldo awal minggu berikutnya.
+- FR-21 Baris pengeluaran yang tidak berasal dari anggaran tahunan ditandai dan dilaporkan sebagai **di luar anggaran**.
+- FR-22 Perubahan anggaran kas dalam bulan berjalan dilakukan langsung pada dokumen yang sudah Disetujui (FR-23a) dan tercatat di log audit; penandaan versi seperti pada lembar contoh (`Jul 2026 (Rev)`, `Sept 2026-1`, `Sept 2026-2`) terbentuk saat dokumen ditutup (K-21).
+- FR-23 Lembar anggaran kas dapat dicetak/diekspor dengan kolom tanda tangan **GAF Manajer** (K-22).
+- FR-23a **Siklus status anggaran kas mingguan** (K-20): **Draf** → **Diajukan** → **Disetujui** → **Ditutup**, dengan kemungkinan **dibuka kembali** menjadi Disetujui.
+  - *Draf*: disusun Asisten Manajer Finance; dapat disunting; realisasi belum ditarik.
+  - *Diajukan*: terkunci sementara menunggu keputusan GAF Manajer dan Direktur (BR-02).
+  - *Disetujui*: **tetap dapat disunting** oleh Asisten Manajer Finance karena anggaran kas bersifat dinamis; setiap perubahan dicatat di log audit; perubahan ini **tidak memerlukan persetujuan ulang** (K-21). Peran yang menyunting setelah Disetujui tetap **Asisten Manajer Finance** (K-21).
+  - *Ditutup*: anggaran dan perbandingan realisasi bulan itu final dan terkunci.
+- FR-23b **Realisasi kas hanya mengalir untuk dokumen yang sudah Disetujui atau Ditutup** (K-20). Selama dokumen berstatus Draf atau Diajukan, layar anggaran kas, Laporan Kas Mingguan, dan dasbor menampilkan proyeksi saja beserta keterangan sebabnya.
+- FR-23c **Menutup dan membuka kembali**: dokumen berstatus Disetujui dapat ditutup oleh **GAF Manajer atau Direktur** (salah satu sudah cukup, tidak harus keduanya seperti pada persetujuan — K-21), dengan catatan penutupan opsional. Dokumen berstatus Ditutup hanya dapat dibuka kembali oleh **Direktur**, dengan alasan yang wajib diisi; dokumen kembali ke status Disetujui. Keduanya tercatat di log audit (FR-45).
+
+### M4 Persetujuan
+- FR-24 Anggaran tahunan: pengajuan → GAF Manajer → Direktur, berurutan (§4).
+- FR-25 Anggaran kas: pengajuan → GAF Manajer dan Direktur secara paralel (§4); status Disetujui bila keduanya menyetujui (K-12).
+- FR-26 Penolakan wajib beralasan dan mengembalikan ke Penyusun; riwayat tidak dapat diubah.
+- FR-27 Dokumen yang diajukan terkunci sampai diputuskan.
+- FR-28 Notifikasi saat status berubah **[Asumsi]**, saluran **[Terbuka: Q-08]**.
+- FR-29 Perubahan pada dokumen berstatus Berlaku dilakukan langsung oleh penyusun dan tercatat di log audit, tanpa persetujuan ulang, sampai dokumen Ditutup (K-24).
+
+### M5 Realisasi dari Mekari Jurnal
+- FR-30 Semua data realisasi dan daftar akun diambil **hanya lewat MCP tool domain bernama** (K-03).
+- FR-31 Realisasi **akrual** per akun per bulan (laba rugi) untuk membandingkan dengan M2.
+- FR-32 Realisasi **pendapatan berdasarkan invoice**: nilai invoice penjualan per bulan terbit, per akun/proyek/kategori.
+- FR-33 Realisasi **pendapatan berdasarkan penerimaan kas**: pembayaran piutang yang diterima per bulan.
+- FR-34 Realisasi **kas** (penerimaan dan pengeluaran, saldo bank) untuk membandingkan dengan M3, ditautkan ke baris anggaran kas.
+- FR-35a Daftar **piutang dan hutang terbuka (aging)** per akhir tahun ditarik dari Jurnal sebagai dasar penerimaan dan pembayaran awal tahun pada anggaran kas tahunan (FR-14e, FR-14f).
+- FR-35 Realisasi **CAPEX** (perolehan aset) dari data aset tetap di Jurnal.
+- FR-36 Sinkron terjadwal dan manual; menampilkan waktu sinkron dan status; data realisasi hanya-baca.
+- FR-36a **Impor CSV buku besar sebagai jalur cadangan** (K-27). Bila akses MCP Jurnal tertutup atau terganggu, realisasi dapat diisi dari berkas **CSV buku besar** yang diekspor dari Mekari Jurnal, dengan alur: (1) ekspor buku besar seluruh akun untuk periode tertentu dari Jurnal; (2) unggah berkas ke HiBudget, yang menyimpannya sebagai lampiran impor beserta pengunggah dan waktunya; (3) **pemetaan kolom** (Tanggal, No. Transaksi, Kode Akun, Nama Akun, Keterangan, Debit, Kredit, Produk/Proyek, Tag/Lokasi) yang dapat disesuaikan bila format ekspor berubah; (4) **pratinjau dan validasi**: keseimbangan debit–kredit, periode tercakup, akun tidak dikenal, dan baris ganda; (5) **terapkan**. Dari buku besar dihitung realisasi akrual per akun, pendapatan basis invoice (akun 4-xxxxx), penerimaan kas (mutasi akun kas/bank), saldo bank, dan perolehan CAPEX. Impor dilakukan oleh GAF Manajer, Asisten Manajer Finance, atau Admin, dan tercatat di log audit beserta riwayat impor.
+- FR-36b **Penandaan sumber data**: setiap layar realisasi menampilkan sumber data yang sedang dipakai — **MCP Jurnal** atau **Impor CSV** — beserta periode dan waktu pembaruannya. Begitu MCP tersedia kembali, sinkronisasi otomatis mengambil alih dan hasil impor menjadi riwayat.
+- FR-37 Bila MCP belum tersedia, modul ini nonaktif dan fitur lain tetap berjalan.
+
+### M6 Dasbor & laporan
+- FR-38 Anggaran vs realisasi per akun × bulan; serapan (%) dan varians (nilai, %).
+- FR-39 Laporan pendapatan: anggaran per kategori vs realisasi invoice vs realisasi kas, per bulan.
+- FR-40 Laporan kas: proyeksi vs realisasi, saldo akhir, pengeluaran di luar anggaran.
+- FR-41 Laporan laba rugi anggaran dan realisasi berdampingan (format `IS (Rp)`).
+- FR-42 Ekspor Excel dan PDF.
+- FR-43 **Ambang serapan** (K-23): serapan **di bawah 70% ditandai merah**, **70%–90% kuning**, dan **di atas 90% hijau**. Pembanding mengikuti **periode yang dipilih** pada dasbor (FR-57) atau rentang bulan pada layar Anggaran vs Realisasi. **Peringatan** ditampilkan bila serapan **di bawah 50%**. Tidak ada pagu yang memblokir: HiBudget hanya menandai, karena pengeluaran terjadi di Mekari Jurnal dan HiBudget hanya membaca realisasi (BR-04, BR-26).
+- FR-46 **Dasbor** terdiri dari empat bagian berurutan: (1) Pendapatan, (2) Biaya dan laba — HPP terpisah dari operasional, (3) Kas dan CAPEX, (4) Status dokumen. Seluruh isi dasbor (kecuali Status dokumen) mengikuti **filter periode** (FR-57).
+- FR-47 Bagian **Pendapatan**: empat indikator — anggaran pendapatan periode (dengan status dokumen), realisasi **berdasarkan invoice**, realisasi **berdasarkan kas diterima** (invoice yang sudah dibayar), dan **piutang terbuka** akhir periode. Grafik batang per bulan: anggaran, invoice, kas. Kartu per kategori pendapatan (Carry Over / Berkontrak / Committed Work) menampilkan anggaran periode, invoice, dan kas beserta persentase terhadap anggaran periode (kategori tanpa anggaran pada periode itu diberi keterangan, mis. Committed Work yang baru mulai Mei), dengan tautan ke layar Pendapatan: Invoice vs Kas.
+- FR-48 Bagian **Biaya dan laba** memisahkan **HPP (biaya proyek, akun 5-xxxxx)** dari **Beban Operasional (akun 6-xxxxx)** (K-17). Masing-masing punya indikator realisasi dengan anggaran dan serapan, grafik anggaran vs realisasi per bulan, dan tabel **per kelompok akun** (anggaran, realisasi, serapan). Kelompok HPP: Purchasing, Freight In, Wages and Salaries, Income Tax (PPh 22/23), Project Expenses, Maintenance Expenses. Kelompok operasional: Marketing, Traveling, Employment, GAF, Medan Office, Jakarta Office.
+- FR-49 Dasbor menampilkan **laba kotor** (pendapatan invoice − realisasi HPP) dan **laba operasional** (laba kotor − realisasi beban operasional) beserta anggarannya, serta rasio HPP dan beban operasional terhadap pendapatan; nilai negatif diberi penanda.
+- FR-50 Bagian **Kas dan CAPEX**: grafik saldo kas akhir bulan proyeksi (anggaran kas) vs realisasi (saldo bank di Jurnal), indikator saldo kas terakhir beserta selisih terhadap proyeksi, dan indikator CAPEX (anggaran vs perolehan aktual dari Jurnal).
+- FR-51 Bagian **Status dokumen** (tidak terpengaruh filter periode): status Anggaran Tahunan dan setiap Anggaran Kas bulanan (Draf, Diajukan, Disetujui, dst.).
+- FR-52 **Pesan kontekstual menurut peran** di atas dasbor: penyetuju melihat jumlah dokumen yang menunggu persetujuannya dengan tautan ke Kotak Persetujuan; Asisten Manajer Finance melihat dokumen yang masih draf; Staff Finance melihat cakupan akun/lokasinya dan pengingat bahwa realisasi tidak diinput di HiBudget.
+- FR-53 **Keadaan tanpa data**: bila realisasi belum ada (anggaran masih penyusunan) atau MCP Jurnal tidak tersedia, dasbor tetap menampilkan anggaran periode, kolom realisasi bertanda "—", disertai pemberitahuan; tidak ada angka realisasi yang digambar (FR-37).
+- FR-57 **Filter periode dasbor** berlaku serempak untuk semua bagian dan grafik. Pilihan: **1 Tahun** (bawaan), Kwartal 1–4, Semester 1, Semester 2. Periode aktif selalu tertulis pada judul dasbor dan penanda di bawah judul. Anggaran dijumlahkan untuk seluruh bulan dalam periode; realisasi hanya untuk bulan yang datanya sudah tersedia dari Jurnal, dan serapan/persentase dihitung terhadap anggaran periode penuh. Bila periode hanya sebagian terealisasi, atau belum ada realisasi sama sekali, dasbor memberi pemberitahuan dan menampilkan "—" pada angka realisasi. Piutang terbuka dihitung sampai akhir periode; saldo kas menunjukkan bulan terakhir yang terealisasi dalam periode.
+- FR-54 Layar **Anggaran vs Realisasi**: tabel per akun dengan filter periode (bulan awal–akhir), kelompok akun dapat dibuka/ditutup, kolom anggaran, realisasi, varians, serapan; ditutup dengan Laba (Rugi) Operasional. Layar ini juga memiliki **mode presentasi** seperti Anggaran Tahunan (FR-14c): tabel satu layar penuh tanpa menu, dengan pemilih periode dan tombol keluar pada baris alat.
+- FR-55 Layar **Pendapatan: Invoice vs Kas**: per kategori — anggaran, invoice, kas, piutang akhir periode (invoice − kas) per bulan; grafik total; tabel rincian per proyek (dari produk Jurnal) dengan invoice dan kas.
+- FR-56 Layar **Laporan Kas Mingguan**: pilih bulan, lalu tampilkan **baris yang sama dengan lembar Anggaran Kas Mingguan** (saldo awal, tiap baris penerimaan dan pengeluaran beserta sumbernya — ANGGARAN, JURNAL, atau MANUAL — total kas tersedia, total penerimaan, total pengeluaran, dan saldo akhir). Untuk setiap minggu dan untuk total bulan ditampilkan tiga kolom: **Proyeksi** (anggaran kas yang disetujui), **Realisasi** (dari Jurnal menurut tanggal transaksi), dan **Selisih**. Selisih diberi warna menurut arahnya: pada penerimaan, realisasi di bawah proyeksi ditandai merah; pada pengeluaran, realisasi di atas proyeksi ditandai merah. Layar dilengkapi grafik saldo akhir mingguan, ringkasan bulan, dan **mode presentasi** (FR-14c).
+
+### M7 Pengguna & peran
+- FR-44 Login **[Terbuka: Q-09]**; akses menurut peran (§3); Staff Finance Medan/Jakarta hanya pada akun/lokasi miliknya (K-15).
+- FR-45 Log audit atas perubahan anggaran, persetujuan, dan sinkron.
+
+## 8. Anggaran pendapatan: empat kategori (K-07, K-26)
+
+| Kategori | Definisi | Contoh |
+| :--- | :--- | :--- |
+| **Carry Over** | Pendapatan tahun anggaran yang berasal dari proyek **tahun-tahun sebelumnya**, bisa lebih dari satu tahun ke belakang | Proyek mulai 2024, masih menghasilkan pendapatan di 2026 |
+| **Proyek Tahun Ini — Berkontrak** | Proyek tahun berjalan yang **sudah ada kontrak** | Kontrak sudah ditandatangani |
+| **Proyek Tahun Ini — Committed Work** | Proyek tahun berjalan yang **belum berkontrak tetapi hampir pasti diperoleh** (mis. kelanjutan pekerjaan pelanggan lama) | Pekerjaan maintenance yang mulai semester 2 |
+| **Leads** | Peluang yang **masih dalam proses penjualan** (tender, penawaran, prospek). Berbeda dari Committed Work: keyakinannya lebih rendah dan bergantung hasil proses penjualan | Tender autogate terminal baru |
+
+Usulan istilah untuk kelompok bernama **[Terbuka: Q-14]**: **"Contracted Work" (Pekerjaan Berkontrak)** berpasangan dengan **"Committed Work" (Pekerjaan Komit)**.
+- BR-09 Satu proyek hanya masuk satu kategori pada satu waktu.
+- BR-10 Leads atau Committed Work yang akhirnya berkontrak **dipindahkan** ke Berkontrak dengan jejak di log audit; nilai anggarannya ikut berpindah antarkategori tanpa mengubah total (K-26). Leads yang kalah tender dipindahkan keluar atau nilainya diturunkan oleh penyusun.
+- BR-11 Total pendapatan anggaran = Carry Over + Berkontrak + Committed Work + Leads.
+
+## 9. Aturan bisnis
+
+- BR-01 Satu tahun anggaran punya tepat satu versi Berlaku.
+- BR-02 Dokumen yang sudah diajukan tidak dapat disunting sampai ditolak atau dibuka kembali.
+- BR-03 Basis anggaran tahunan **akrual** (sesuai sistem akuntansi HALOTEC); basis anggaran kas **kas**.
+- BR-04 Daftar akun dan seluruh realisasi bersumber dari Mekari Jurnal dan tidak dapat diubah di HiBudget.
+- BR-05 Pendapatan direalisasikan dalam dua basis yang selalu ditampilkan berdampingan: **invoice** dan **penerimaan kas**.
+- BR-06 Saldo akhir kas = saldo awal + penerimaan − pengeluaran.
+- BR-07 Penolakan wajib alasan.
+- BR-08 Mata uang IDR **[Terbuka: Q-19]** (laporan keuangan juga tersedia dalam Euro).
+- BR-12 Serapan = realisasi ÷ anggaran; varians biaya = anggaran − realisasi; varians pendapatan = realisasi − anggaran **[Asumsi]**.
+- BR-14 **Tidak ada input realisasi di HiBudget** (K-14). Seluruh realisasi (biaya, pendapatan, kas, CAPEX) datang dari Jurnal; HiBudget hanya menerima input anggaran tahunan dan anggaran kas.
+- BR-15 **HPP** = akun kelompok 5-xxxxx; **Beban Operasional** = akun kelompok 6-xxxxx (K-17). Keduanya ditampilkan dan dianalisis terpisah di dasbor.
+- BR-16 Laba kotor realisasi = pendapatan realisasi **basis invoice** − realisasi HPP; laba operasional = laba kotor − realisasi beban operasional (basis akrual). Penerimaan kas tidak dipakai untuk laba.
+- BR-17 Piutang terbuka = piutang awal periode + invoice − kas diterima, bersumber dari Jurnal **[Asumsi]**.
+- BR-18 Penerimaan kas suatu tahun anggaran berasal dari **dua sumber**: pembayaran invoice yang terbit pada tahun-tahun sebelumnya (pendapatannya sudah diakui pada tahun terbit) dan pembayaran invoice yang terbit pada tahun berjalan. Anggaran kas tahunan **tidak dapat diturunkan hanya** dari anggaran pendapatan tahun berjalan.
+- BR-19 Hal yang sama berlaku pada pengeluaran: kewajiban akhir tahun sebelumnya dibayar pada tahun berjalan, dan kewajiban akhir tahun berjalan dibayar pada tahun berikutnya.
+- BR-20 Saldo piutang dan hutang akhir tahun pada anggaran kas tahunan menjadi saldo awal tahun anggaran berikutnya.
+- BR-21 Anggaran kas mingguan bersifat dinamis: status Disetujui tidak mengunci dokumen; yang mengunci adalah status Ditutup (K-20).
+- BR-22 Realisasi kas suatu bulan hanya ditarik dari Jurnal bila dokumen anggaran kas bulan itu berstatus Disetujui atau Ditutup.
+- BR-23 Hanya Direktur yang dapat membuka kembali anggaran kas yang sudah ditutup; alasan wajib dicatat.
+- BR-24 Anggaran tahunan mengikuti aturan yang sama dengan anggaran kas: status Berlaku tidak mengunci dokumen; yang mengunci adalah status Ditutup, dan hanya Direktur yang dapat membuka kembali (K-24).
+- BR-25 Realisasi akrual suatu tahun anggaran hanya ditarik dari Jurnal bila dokumen anggaran tahunan berstatus Berlaku atau Ditutup.
+- BR-26 HiBudget tidak dapat memblokir pengeluaran yang melebihi anggaran; pengendalian pagu, bila diperlukan, dilakukan di luar HiBudget (proses persetujuan pembelian atau Mekari Jurnal). HiBudget menandai dan melaporkan (K-23).
+- BR-27 Impor CSV hanya menulis **data realisasi**; anggaran tidak pernah diubah oleh impor, dan HiBudget tetap tidak pernah menulis ke Jurnal (K-03, BR-14).
+- BR-28 Impor ulang untuk periode yang sama **mengganti** realisasi periode tersebut, bukan menambahkannya, sehingga impor berulang tidak menggandakan angka.
+- BR-29 Buku besar tidak memuat **daftar piutang terbuka per invoice**. Selama mode cadangan, saldo piutang awal pada anggaran kas tahunan diisi manual atau dari ekspor *Aged Receivables* terpisah, dan layar menandai keterbatasan ini.
+- BR-13 Baris anggaran kas dari anggaran tahunan tidak boleh melebihi nilai anggaran tahunan akun tersebut tanpa penanda "di luar anggaran" **[Asumsi]**.
+
+## 10. Integrasi dan kebutuhan non-fungsional
+
+| Sistem | Arah | Cara | Status |
+| :--- | :--- | :--- | :--- |
+| Mekari Jurnal (milik HALOTEC) | Baca: akun, laba rugi, invoice, penerimaan, kas/bank, aset tetap | MCP tool domain bernama | MCP **sedang dikembangkan**; pemilik produk akan memberi kabar |
+
+Tool MCP didefinisikan di SRS setelah MCP tersedia. Keharusan data dari Jurnal: daftar piutang dan hutang terbuka (aging) per akhir tahun, tag/pusat biaya (Q-05 terjawab: tersedia),
+produk dan kategori produk pada baris invoice (dasar tautan ke master proyek HiBudget, K-16).
+
+- NFR-01 Antarmuka Bahasa Indonesia; format angka/tanggal Indonesia.
+- NFR-02 Puluhan pengguna **[Asumsi]**.
+- NFR-03 Audit lengkap perubahan data dan keputusan.
+- NFR-04 Data keuangan hanya untuk pengguna berwenang; rahasia tidak disimpan di repo.
+- NFR-05 Selaras dokumen: mockup → PRD → SRS (K-01); teknologi ditetapkan di SRS.
+
+## 11. Pertanyaan terbuka
+
+| No | Pertanyaan | Dampak |
+| :--- | :--- | :--- |
+| Q-01 | Siapa pemilik produk yang menyetujui PRD, dan siapa pengguna awal? | Persetujuan, UAT |
+| Q-02 | Anggaran hanya per akun seperti `IS (Rp)` (unit/lokasi sudah tersirat di nama akun), atau juga per tag/pusat biaya dari Jurnal? | M2, M5 |
+| Q-08 | Saluran notifikasi (email, WhatsApp, dalam aplikasi)? | M4 |
+| Q-09 | Login: akun lokal atau SSO? | M7 |
+| Q-14 | Persetujuan istilah "Contracted Work" untuk kelompok berkontrak. (Soal probabilitas sudah terjawab: tidak dicatat di HiBudget v0.1 — K-26.) | M2 |
+
+| Q-19 | Perlu anggaran dalam Euro (laporan keuangan ada versi Euro) atau hanya IDR? | M2 |
+| Q-20 | Di `IS (Rp)` ada perhitungan samping "Omzet" (April 2026: 7,32 M) vs pendapatan diakui (5,85 M). Apa hubungan omzet dengan pendapatan diakui dan perlukah dianggarkan? | M2, M6 |
+
+Terjawab: Q-03 (K-04), Q-04 (K-05), Q-05 (tag/pusat biaya tersedia di Jurnal), Q-10 (sumber data diterima, §12), Q-11 (K-11), Q-12 (K-09), Q-13 (K-16), Q-16 (K-15), Q-15 (K-10: tanpa penyusutan), Q-17 (K-12), Q-04b (K-13), Q-21 dan Q-22 (K-19), Q-18 (K-22), Q-07 (K-23), Q-06 (K-24).
+
+## 12. Sumber data yang diterima
+
+| Berkas | Dipakai untuk |
+| :--- | :--- |
+| `data/Financial Report s.d April_2026.xlsx` (tab `IS (Rp)`) | Struktur anggaran tahunan (§6) |
+| `data/MONTHLY_BUDGET_CASH_2026_v32_2026-10-01_Closing-Sept-Draft-Okt.xlsx` | Contoh anggaran dan realisasi kas bulanan (M3) |
+
+## Riwayat dokumen
+
+| Versi | Tanggal | Perubahan |
+| :--- | :--- | :--- |
+| 0.1 DRAFT | 2026-12-12 | Draf pertama. |
+| 0.1 DRAFT (rev. 2) | 2026-12-12 | Menyerap jawaban pemilik produk: 7 peran; alur persetujuan tahunan (berjenjang) dan kas (paralel); kas diturunkan dari anggaran tahunan + manual; basis akrual; pendapatan dua basis (invoice & kas); tiga kategori pendapatan; struktur `IS (Rp)` + CAPEX; contoh anggaran kas. Pertanyaan terbuka disusun ulang. |
+| 0.1 DRAFT (rev. 3) | 2026-12-12 | Anggaran kas dipecah mingguan (K-11); anggaran pendapatan per kategori × akun tanpa master proyek (K-09); CAPEX per item aset yang ditambah di HiBudget (K-10); peran diubah menjadi Asisten Manajer Finance / Accounting, lintas unit. |
+| 0.1 DRAFT (rev. 4) | 2026-12-12 | Master proyek dipertahankan (memetakan proyek ke kategori pendapatan); status kas Disetujui bila kedua penyetuju menyetujui (K-12); CAPEX tanpa penyusutan; aturan waktu kas dipelihara Asisten Manajer Finance (K-13); tidak ada input realisasi di HiBudget, staf hanya mengisi anggaran (K-14). |
+| 0.1 DRAFT (rev. 5) | 2026-12-12 | Staff Finance hanya mengisi akun/lokasi miliknya (K-15); proyek di Jurnal = produk, dikelompokkan sebagai kategori produk, ditautkan ke master proyek HiBudget (K-16). Q-13 dan Q-16 ditutup. |
+| 0.1 DRAFT (rev. 6) | 2026-12-12 | Jalur cadangan impor CSV buku besar saat MCP Jurnal tidak tersedia (FR-36a, FR-36b, BR-27–BR-29, K-27). Kategori pendapatan keempat **Leads** ditambahkan, terpisah dari Committed Work, tanpa pencatatan probabilitas; nilai anggaran melekat pada proyek dan ikut berpindah saat kategori diubah (FR-04, FR-04a, BR-10, BR-11, K-26). Laporan Kas Mingguan dirinci per baris seperti lembar anggaran kas, dengan kolom proyeksi, realisasi, dan selisih per minggu (FR-56). Mode presentasi juga pada layar Anggaran vs Realisasi dan Laporan Kas Mingguan (FR-14c, FR-54). Aturan waktu kas dapat ditambah dan dihapus, dengan penanda akun yang belum tercakup (FR-17a, K-25). Ambang serapan ditetapkan (K-23, menutup Q-07) dan siklus status anggaran tahunan disamakan dengan anggaran kas (K-24, menutup Q-06). Peran Manajer Keuangan diganti nama menjadi GAF Manajer, sama dengan penanda tangan lembar anggaran kas (K-22, menutup Q-18). K-21 menutup asumsi siklus kas (tanpa persetujuan ulang, penutupan oleh salah satu penyetuju, penyunting tetap Asisten Manajer Finance). Siklus status anggaran kas mingguan: Disetujui tetap dinamis, Ditutup mengunci, hanya Direktur dapat membuka kembali (FR-23a–FR-23c, BR-21–BR-23, K-20). Review layar Anggaran Tahunan selesai: tujuh tab dengan Laba Rugi di depan dan mode presentasi (FR-14a–FR-14c), keadaan pengisian dan keterangan sumber baris (FR-14i), menambah baris anggaran dari COA Jurnal (FR-06a). Anggaran kas tahunan sebagai tab pada Anggaran Tahunan (FR-14d–FR-14h, BR-18–BR-20, K-18); penagihan invoice tahun berjalan dirinci per invoice dan BPJS/PPh 21 hanya pada akun gaji (K-19). Filter periode dasbor (FR-57). Anggaran Tahunan: tab Laba Rugi menjadi tab pertama dengan susunan `IS (Rp)` seperti Anggaran vs Realisasi, dan mode presentasi (FR-14a–FR-14c). Menyelaraskan PRD dengan mockup: peta layar dan hak akses menu; spesifikasi Dasbor (FR-46–FR-57) termasuk pemisahan HPP dan Beban Operasional (K-17), laba kotor dan laba operasional; layar Anggaran vs Realisasi, Pendapatan Invoice vs Kas, Laporan Kas Mingguan (FR-54–FR-56); tab Anggaran Tahunan (FR-14a); BR-15–BR-17. |

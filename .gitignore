@@ -1,0 +1,30 @@
+# OS / editor
+.DS_Store
+*.swp
+.idea/
+.vscode/
+
+# Rahasia & lingkungan
+.env
+.env.*
+!.env.example
+
+# Dependensi & hasil build
+vendor/
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Lain-lain
+*.log
+
+# Berkas kerja dan tangkapan layar untuk pemilik produk, bukan bagian kode.
+Claude outputs/
+
+# Pengaturan lokal Claude Code
+.claude/settings.local.json
+
+# Berkas kunci Excel sementara
+~$*
