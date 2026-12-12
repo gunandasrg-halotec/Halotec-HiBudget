@@ -14,11 +14,48 @@ const P1: RingkasanProyek = {
   jurnalProductName: null,
   akun: { id: 'a-1', code: '4-40100', name: 'Pendapatan Jasa' },
   category: 'leads',
+  bulan: Array.from({ length: 12 }, (_, i) => (i === 6 ? '400000000.00' : '0.00')),
+  nilai: '400000000.00',
 };
+
+const RINGKASAN: api.RingkasanKategori[] = [
+  {
+    category: 'carry_over',
+    jumlahProyek: 0,
+    nilaiProyek: '0.00',
+    belumDirinci: '0.00',
+    anggaranKategori: '0.00',
+  },
+  {
+    category: 'contracted',
+    jumlahProyek: 0,
+    nilaiProyek: '0.00',
+    belumDirinci: '1000000000.00',
+    anggaranKategori: '1000000000.00',
+  },
+  {
+    category: 'committed',
+    jumlahProyek: 0,
+    nilaiProyek: '0.00',
+    belumDirinci: '0.00',
+    anggaranKategori: '0.00',
+  },
+  {
+    category: 'leads',
+    jumlahProyek: 1,
+    nilaiProyek: '400000000.00',
+    belumDirinci: '400000000.00',
+    anggaranKategori: '800000000.00',
+  },
+];
 
 beforeEach(() => {
   vi.restoreAllMocks();
-  vi.spyOn(api, 'ambilProyek').mockResolvedValue({ tahun: 2027, proyek: [P1] });
+  vi.spyOn(api, 'ambilProyek').mockResolvedValue({
+    tahun: 2027,
+    proyek: [P1],
+    ringkasan: RINGKASAN,
+  });
   vi.spyOn(api, 'ambilAkun').mockResolvedValue({
     sinkronTerakhir: null,
     akun: [
@@ -87,5 +124,46 @@ describe('layar Proyek & Kategori', () => {
   it('terkunci bila tahun anggaran sedang diajukan', async () => {
     gambarLayar('proyek', profil(), 'diajukan');
     expect(await screen.findByRole('combobox', { name: 'Kategori P-27-01' })).toBeDisabled();
+  });
+
+  it('menampilkan ringkasan per kategori dan nilai proyek (US-16)', async () => {
+    gambarLayar('proyek', profil());
+    const ringkas = await screen.findByRole('table', { name: 'Ringkasan per kategori' });
+    const leads = within(ringkas).getByText('Leads').closest('tr')!;
+    expect(within(leads).getByText('1 proyek')).toBeInTheDocument();
+    expect(within(leads).getAllByText('400.000.000')).toHaveLength(2);
+    expect(within(leads).getByText('800.000.000')).toBeInTheDocument();
+    const total = within(ringkas)
+      .getByText(/TOTAL ANGGARAN PENDAPATAN/)
+      .closest('tr')!;
+    expect(within(total).getByText('1.800.000.000')).toBeInTheDocument();
+  });
+
+  it('AMF mengisi nilai anggaran proyek per bulan (US-16)', async () => {
+    gambarLayar('proyek', profil());
+    const isi = vi.spyOn(api, 'isiNilaiProyek').mockResolvedValue({ ...P1, nilai: '450000000.00' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Nilai anggaran P-27-01' }));
+    const dialog = screen.getByRole('dialog');
+    const jan = within(dialog).getByLabelText('Januari');
+    await userEvent.clear(jan);
+    await userEvent.type(jan, '50.000.000');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Simpan' }));
+    const harap = Array.from({ length: 12 }, (_, i) =>
+      i === 0 ? '50000000' : i === 6 ? '400000000' : '0',
+    );
+    expect(isi).toHaveBeenCalledWith('pr-1', 2027, harap);
+  });
+
+  it('nilai bulan yang tidak sah ditolak sebelum memanggil API', async () => {
+    gambarLayar('proyek', profil());
+    const isi = vi.spyOn(api, 'isiNilaiProyek');
+    await userEvent.click(await screen.findByRole('button', { name: 'Nilai anggaran P-27-01' }));
+    const dialog = screen.getByRole('dialog');
+    const feb = within(dialog).getByLabelText('Februari');
+    await userEvent.clear(feb);
+    await userEvent.type(feb, 'abc');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Simpan' }));
+    expect(within(dialog).getByText(/Isi nilai Rupiah yang sah/)).toBeInTheDocument();
+    expect(isi).not.toHaveBeenCalled();
   });
 });

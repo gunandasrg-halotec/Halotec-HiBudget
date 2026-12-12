@@ -10,7 +10,13 @@ import { peranAktor, type KategoriPendapatan, type KodePeran } from '@hibudget/s
 import { Butuh, ButuhKeadaan } from '../akses/dekorator.js';
 import { PenggunaSaatIni } from '../auth/publik.decorator.js';
 import type { MuatanAkses } from '../auth/auth.service.js';
-import { DtoSaringanProyek, DtoTambahProyek, DtoUbahKategori, DtoUbahProyek } from './dto.js';
+import {
+  DtoNilaiProyek,
+  DtoSaringanProyek,
+  DtoTambahProyek,
+  DtoUbahKategori,
+  DtoUbahProyek,
+} from './dto.js';
 import {
   ProyekService,
   type Aktor,
@@ -72,5 +78,20 @@ export class ProyekController {
     @PenggunaSaatIni() a: MuatanAkses,
   ): Promise<RingkasanProyek> {
     return this.kategori.pindahkan(id, b.year, b.category as KategoriPendapatan, aktorDari(a));
+  }
+
+  /**
+   * Nilai anggaran proyek per bulan (US-16, ENT-09, FR-04a). Rincian anggaran kategori;
+   * nilainya yang ikut berpindah saat kategori proyek diubah.
+   */
+  @Patch(':id/budget')
+  @Butuh('kelola_master')
+  @ButuhKeadaan({ dokumen: 'tahun_anggaran', sumber: { dari: 'body', kunci: 'year' } })
+  isiNilai(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() b: DtoNilaiProyek,
+    @PenggunaSaatIni() a: MuatanAkses,
+  ): Promise<RingkasanProyek> {
+    return this.proyek.isiNilai(id, b.year, b.bulan, aktorDari(a));
   }
 }

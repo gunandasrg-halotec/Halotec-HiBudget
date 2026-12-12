@@ -1,13 +1,16 @@
 /**
- * Perpindahan kategori proyek (US-15, FR-04, K-26).
+ * Perpindahan kategori proyek (US-15, US-16, FR-04, FR-04a, BR-10, K-26).
  *
- * US-16 menambahkan pemindahan nilai anggaran proyek (FR-04a) ke dalam transaksi yang sama.
+ * Nilai anggaran proyek (ENT-09) dipindahkan dari kategori lama ke kategori baru pada akun
+ * pendapatan proyek, bulan per bulan, di dokumen anggaran tahunan (ENT-15) — dalam transaksi
+ * yang sama dengan perubahan kategori. Total anggaran pendapatan tidak berubah (BR-11).
  */
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { NAMA_KATEGORI, type KategoriPendapatan } from '@hibudget/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { galat } from '../galat.js';
+import { NOL, bulanDari, dokumenTahun, tambahNilaiPendapatan } from './nilai-proyek.js';
 import { ProyekService, type Aktor, type RingkasanProyek } from './proyek.service.js';
 
 @Injectable()
@@ -27,7 +30,7 @@ export class KategoriProyekService {
     await this.prisma.$transaction(async (trx) => {
       const pt = await trx.proyekTahun.findFirst({
         where: { projectId: id, tahun: { year } },
-        include: { proyek: true },
+        include: { proyek: { include: { akunPendapatan: true } }, anggaran: true },
       });
       if (!pt) {
         throw new NotFoundException(galat('ERR-04', `Proyek tidak terdaftar pada tahun ${year}.`));
@@ -38,6 +41,24 @@ export class KategoriProyekService {
         where: { id: pt.id },
         data: { category: kategori, updatedBy: aktor.id },
       });
+
+      const bulan = bulanDari(pt.anggaran);
+      const dipindah = bulan.reduce((s, v) => s.add(v), NOL);
+      const dok = dipindah.isZero() ? null : await dokumenTahun(trx, pt.fiscalYearId);
+      if (dok) {
+        for (const [i, nilai] of bulan.entries()) {
+          if (nilai.isZero()) continue;
+          const dasar = { annualBudgetId: dok.id, accountId: pt.proyek.revenueAccountId };
+          const umum = { ...dasar, month: i + 1, oleh: aktor.id };
+          await tambahNilaiPendapatan(trx, {
+            ...umum,
+            category: pt.category,
+            selisih: nilai.neg(),
+          });
+          await tambahNilaiPendapatan(trx, { ...umum, category: kategori, selisih: nilai });
+        }
+      }
+      const akun = pt.proyek.akunPendapatan.code;
       await this.audit.catat(
         {
           actorUserId: aktor.id,
@@ -47,9 +68,17 @@ export class KategoriProyekService {
           entityId: id,
           summary:
             `Memindahkan ${pt.proyek.code} ${pt.proyek.name} ${year}: ` +
-            `${NAMA_KATEGORI[pt.category]} → ${NAMA_KATEGORI[kategori]}`,
+            `${NAMA_KATEGORI[pt.category]} → ${NAMA_KATEGORI[kategori]}` +
+            (dok
+              ? `; anggaran pendapatan ${dipindah.toFixed(2)} ikut dipindahkan pada akun ${akun}`
+              : ''),
           before: { year, category: pt.category },
-          after: { year, category: kategori },
+          after: {
+            year,
+            category: kategori,
+            nilaiDipindah: dok ? dipindah.toFixed(2) : '0.00',
+            akun,
+          },
         },
         trx,
       );

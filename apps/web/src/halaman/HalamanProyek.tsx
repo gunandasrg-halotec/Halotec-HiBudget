@@ -4,13 +4,18 @@
  * (Kode · Proyek · Mulai · Produk di Jurnal · Akun · Nilai anggaran · Kategori), dan
  * modal "Tambah proyek".
  *
- * Nilai anggaran proyek dan ringkasan per kategori datang bersama US-16 (FR-04a).
+ * US-16 (FR-04a): tabel ringkasan per kategori (nilai proyek terdaftar, belum dirinci per
+ * proyek, anggaran kategori) dan kolom nilai anggaran proyek. Mockup tidak punya isian nilai
+ * proyek; nilai diisi lewat modal "Nilai anggaran" yang dibuka dari angka di kolom itu
+ * (lihat DOCS/issues/2026-12-12_isian-nilai-anggaran-proyek.md).
  */
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  BULAN_PANJANG,
   KATEGORI_PENDAPATAN,
   NAMA_KATEGORI,
+  WARNA_KATEGORI,
   bolehKemampuan,
   type KategoriPendapatan,
   type KodePeran,
@@ -20,8 +25,10 @@ import {
   ambilAkun,
   ambilProyek,
   ambilTahunAnggaran,
+  isiNilaiProyek,
   tambahProyek,
   ubahKategoriProyek,
+  type RingkasanProyek,
 } from '../api';
 import {
   Bidang,
@@ -33,10 +40,13 @@ import {
   Pilihan,
   Tabel,
   Tombol,
+  TombolTautan,
   useToast,
 } from '../komponen';
 import { usePenggunaMasuk } from '../tataletak/sesi';
 import { IsiHalaman, KepalaLayar } from './KepalaLayar';
+import { bacaRupiah } from './HalamanTahunAnggaran';
+import { angka } from './anggaran-tahunan/sel';
 
 function pesanGalat(e: unknown): string {
   return e instanceof GalatApi ? e.message : 'Permintaan gagal. Coba lagi.';
@@ -68,6 +78,10 @@ export function HalamanProyek() {
     bolehKemampuan(saya.peran as KodePeran[], saya.super, 'kelola_master') && !terkunci;
 
   const [isian, setIsian] = useState<IsianProyek | null>(null);
+  const [nilaiProyek, setNilaiProyek] = useState<{ p: RingkasanProyek; bulan: string[] } | null>(
+    null,
+  );
+  const [galatNilai, setGalatNilai] = useState<string | null>(null);
   const [galatIsian, setGalatIsian] = useState<string | null>(null);
 
   const segarkan = () => void klien.invalidateQueries({ queryKey: ['proyek'] });
@@ -88,10 +102,37 @@ export function HalamanProyek() {
       ubahKategoriProyek(v.id, tahunIni ?? 0, v.category),
     onSuccess: (p) => {
       segarkan();
-      tampilkan(`${p.code} dipindahkan ke ${NAMA_KATEGORI[p.category]}`);
+      void klien.invalidateQueries({ queryKey: ['baris-anggaran'] });
+      tampilkan(
+        Number(p.nilai) > 0
+          ? `${p.name}: anggaran ${angka(p.nilai)} dipindahkan ke ${NAMA_KATEGORI[p.category].split(' (')[0]}`
+          : `${p.code} dipindahkan ke ${NAMA_KATEGORI[p.category]}`,
+      );
     },
     onError: (e) => tampilkan(pesanGalat(e)),
   });
+
+  const mutasiNilai = useMutation({
+    mutationFn: (v: { id: string; bulan: string[] }) =>
+      isiNilaiProyek(v.id, tahunIni ?? 0, v.bulan),
+    onSuccess: (p) => {
+      segarkan();
+      setNilaiProyek(null);
+      setGalatNilai(null);
+      tampilkan(`Nilai anggaran ${p.code} disimpan`);
+    },
+    onError: (e) => setGalatNilai(pesanGalat(e)),
+  });
+
+  const simpanNilai = () => {
+    if (!nilaiProyek) return;
+    const bulan = nilaiProyek.bulan.map((v) => bacaRupiah(v));
+    if (bulan.some((v) => v === null || v.startsWith('-'))) {
+      setGalatNilai('Isi nilai Rupiah yang sah (tidak negatif) untuk setiap bulan');
+      return;
+    }
+    mutasiNilai.mutate({ id: nilaiProyek.p.id, bulan: bulan as string[] });
+  };
 
   const bukaTambah = () =>
     setIsian({
@@ -102,6 +143,9 @@ export function HalamanProyek() {
     });
 
   const proyek = data?.proyek ?? [];
+  const ringkasan = data?.ringkasan ?? [];
+  const jumlah = (k: 'nilaiProyek' | 'belumDirinci' | 'anggaranKategori') =>
+    ringkasan.reduce((s, r) => s + Number(r[k]), 0);
 
   return (
     <IsiHalaman>
@@ -130,6 +174,49 @@ export function HalamanProyek() {
       </Catatan>
 
       {error ? <Catatan ragam="bahaya">{pesanGalat(error)}</Catatan> : null}
+
+      {ringkasan.length > 0 ? (
+        <BungkusTabel className="mb-3.5 max-h-none">
+          <Tabel aria-label="Ringkasan per kategori">
+            <thead>
+              <tr>
+                <th>Kategori pendapatan {tahunIni ?? ''}</th>
+                <th className="text-right">Nilai proyek terdaftar</th>
+                <th className="text-right">Belum dirinci per proyek</th>
+                <th className="text-right">Anggaran kategori</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ringkasan.map((r) => (
+                <tr key={r.category}>
+                  <td>
+                    <i
+                      aria-hidden
+                      className="mr-2 inline-block size-2.5 rounded-[2px]"
+                      style={{ background: WARNA_KATEGORI[r.category] }}
+                    />
+                    {NAMA_KATEGORI[r.category]}{' '}
+                    <span className="text-xs text-redup">{r.jumlahProyek} proyek</span>
+                  </td>
+                  <td className="text-right tabular-nums">{angka(r.nilaiProyek)}</td>
+                  <td className="text-right tabular-nums">{angka(r.belumDirinci)}</td>
+                  <td className="text-right tabular-nums">
+                    <b>{angka(r.anggaranKategori)}</b>
+                  </td>
+                </tr>
+              ))}
+              <tr className="jumlah">
+                <td>TOTAL ANGGARAN PENDAPATAN {tahunIni ?? ''}</td>
+                <td className="text-right tabular-nums">{angka(jumlah('nilaiProyek'))}</td>
+                <td className="text-right tabular-nums">{angka(jumlah('belumDirinci'))}</td>
+                <td className="text-right tabular-nums">
+                  <b>{angka(jumlah('anggaranKategori'))}</b>
+                </td>
+              </tr>
+            </tbody>
+          </Tabel>
+        </BungkusTabel>
+      ) : null}
 
       <BungkusTabel className="max-h-none">
         <Tabel>
@@ -165,7 +252,21 @@ export function HalamanProyek() {
                   <td className="font-mono text-xs text-[#5b6c82]" title={p.akun.name}>
                     {p.akun.code}
                   </td>
-                  <td className="text-right">—</td>
+                  <td className="text-right tabular-nums">
+                    {bolehUbah ? (
+                      <TombolTautan
+                        aria-label={`Nilai anggaran ${p.code}`}
+                        onClick={() => {
+                          setGalatNilai(null);
+                          setNilaiProyek({ p, bulan: p.bulan.map((v) => angka(v)) });
+                        }}
+                      >
+                        {angka(p.nilai)}
+                      </TombolTautan>
+                    ) : (
+                      angka(p.nilai)
+                    )}
+                  </td>
                   <td>
                     <Pilihan
                       aria-label={`Kategori ${p.code}`}
@@ -194,6 +295,50 @@ export function HalamanProyek() {
         baru pada akun yang sama, bulan per bulan (K-26). Total anggaran pendapatan tidak berubah.
         Perubahan tercatat di Log Audit.
       </p>
+
+      <Modal
+        terbuka={nilaiProyek !== null}
+        judul={`Nilai anggaran ${nilaiProyek?.p.code ?? ''} ${tahunIni ?? ''}`}
+        onTutup={() => setNilaiProyek(null)}
+        kaki={
+          <>
+            <Tombol onClick={() => setNilaiProyek(null)}>Batal</Tombol>
+            <Tombol ragam="utama" disabled={mutasiNilai.isPending} onClick={simpanNilai}>
+              Simpan
+            </Tombol>
+          </>
+        }
+      >
+        {nilaiProyek ? (
+          <div className="grid gap-3">
+            <p className="text-xs text-redup">
+              {nilaiProyek.p.name} · akun {nilaiProyek.p.akun.code} ·{' '}
+              {NAMA_KATEGORI[nilaiProyek.p.category]}. Nilai ini rincian anggaran kategori; ikut
+              berpindah bila kategori proyek diubah (K-26).
+            </p>
+            {galatNilai ? <Catatan ragam="bahaya">{galatNilai}</Catatan> : null}
+            <div className="grid grid-cols-3 gap-2">
+              {BULAN_PANJANG.map((b, i) => (
+                <Bidang key={b} label={b}>
+                  {(prop) => (
+                    <Isian
+                      {...prop}
+                      inputMode="decimal"
+                      value={nilaiProyek.bulan[i]}
+                      onChange={(e) => {
+                        const v = e.currentTarget.value;
+                        const bulan = nilaiProyek.bulan.slice();
+                        bulan[i] = v;
+                        setNilaiProyek({ ...nilaiProyek, bulan });
+                      }}
+                    />
+                  )}
+                </Bidang>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </Modal>
 
       <Modal
         terbuka={isian !== null}

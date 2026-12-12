@@ -336,11 +336,35 @@ export interface RingkasanProyek {
   jurnalProductName: string | null;
   akun: { id: string; code: string; name: string };
   category: KategoriPendapatan;
+  /** US-16 — nilai anggaran proyek Januari–Desember (ENT-09, string desimal). */
+  bulan: string[];
+  nilai: string;
+}
+
+export interface RingkasanKategori {
+  category: KategoriPendapatan;
+  jumlahProyek: number;
+  nilaiProyek: string;
+  belumDirinci: string;
+  anggaranKategori: string;
 }
 
 export interface DaftarProyek {
   tahun: number | null;
   proyek: RingkasanProyek[];
+  ringkasan: RingkasanKategori[];
+}
+
+/** US-16 — nilai anggaran proyek per bulan (FR-04a). */
+export function isiNilaiProyek(
+  id: string,
+  year: number,
+  bulan: string[],
+): Promise<RingkasanProyek> {
+  return panggil<RingkasanProyek>(`/projects/${id}/budget`, {
+    method: 'PATCH',
+    body: JSON.stringify({ year, bulan }),
+  });
 }
 
 export function ambilProyek(year?: number): Promise<DaftarProyek> {

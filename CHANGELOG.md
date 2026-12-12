@@ -5,6 +5,19 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-16 — Perpindahan kategori memindahkan nilai anggaran proyek
+
+- Migrasi `us_16_anggaran_proyek`: ENT-09 `project_budget_line` (proyek × tahun × bulan).
+- `PATCH /projects/:id/budget` mengisi nilai anggaran proyek dua belas bulan (Asisten Manajer
+  Finance, Direktur lewat Super User; hanya selama anggaran tahunan dapat disunting).
+- `PATCH /projects/:id/category` kini memindahkan nilai proyek dari kategori lama ke kategori
+  baru pada akun pendapatan proyek, bulan per bulan, dalam satu transaksi; total pendapatan
+  tidak berubah (FR-04a, BR-11, K-26). Audit mencatat nilai yang dipindahkan dan akunnya.
+- `GET /projects` menyertakan nilai per proyek dan ringkasan per kategori (nilai proyek
+  terdaftar, belum dirinci per proyek, anggaran kategori).
+- Web: tabel ringkasan kategori dan kolom nilai anggaran pada layar **Proyek & Kategori**;
+  modal isian nilai per bulan (`DOCS/issues/2026-12-12_isian-nilai-anggaran-proyek.md`).
+
 ### US-20 — Tab Pendapatan (kategori × akun × bulan)
 
 - Migrasi `us_20_baris_anggaran_tahunan`: ENT-15 `annual_budget_line` (dokumen, akun,
