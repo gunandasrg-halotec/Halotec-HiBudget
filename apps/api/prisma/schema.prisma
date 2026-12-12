@@ -1,0 +1,102 @@
+// Skema basis data HiBudget — PostgreSQL 17 + Prisma 6 (SRS §3, §4).
+//
+// Aturan umum (SRS §4): kunci utama `id uuid` (gen_random_uuid()), kolom created_at,
+// updated_at, created_by, updated_by. Nilai uang numeric(18,2) — belum ada pada migrasi ini.
+// Seluruh cap waktu disimpan UTC (SRS-O05).
+//
+// Cerita ini (US-02) membuat entitas identitas saja: ENT-01, ENT-02, ENT-03 beserta
+// tabel pendamping user_invitation. Entitas lain menyusul pada ceritanya masing-masing.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Cakupan pengguna — wajib, melekat pada pengguna, bukan pada peran (ENT-01, K-30).
+enum Cakupan {
+  all
+  medan
+  jakarta
+
+  @@map("cakupan")
+}
+
+/// Status pengguna (ENT-01, FR-44d). Kata sandi ditetapkan pengguna saat aktivasi (SRS-S09).
+enum StatusPengguna {
+  menunggu_aktivasi
+  aktif
+  nonaktif
+
+  @@map("status_pengguna")
+}
+
+/// ENT-02 — tujuh peran (K-08, K-22). `dir` bernilai is_super = true (K-31, SRS-S08).
+model Peran {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code      String   @unique
+  name      String
+  isSuper   Boolean  @default(false) @map("is_super")
+  sort      Int
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  pengguna PenggunaPeran[]
+
+  @@map("role")
+}
+
+/// ENT-01 — pengguna akun lokal (K-37). `passwordHash` kosong sampai aktivasi (SRS-S09).
+model Pengguna {
+  id           String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email        String         @unique
+  name         String
+  passwordHash String?        @map("password_hash")
+  status       StatusPengguna @default(menunggu_aktivasi)
+  scope        Cakupan
+  lastLoginAt  DateTime?      @map("last_login_at") @db.Timestamptz(3)
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy    String?        @map("created_by") @db.Uuid
+  updatedBy    String?        @map("updated_by") @db.Uuid
+
+  peran    PenggunaPeran[]
+  undangan Undangan[]
+
+  @@map("user")
+}
+
+/// ENT-03 — satu pengguna dapat memegang lebih dari satu peran.
+model PenggunaPeran {
+  penggunaId String   @map("user_id") @db.Uuid
+  peranId    String   @map("role_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy  String?  @map("created_by") @db.Uuid
+
+  pengguna Pengguna @relation(fields: [penggunaId], references: [id], onDelete: Cascade)
+  peran    Peran    @relation(fields: [peranId], references: [id], onDelete: Cascade)
+
+  @@id([penggunaId, peranId])
+  @@index([peranId])
+  @@map("user_role")
+}
+
+/// Tabel pendamping ENT-01 — undangan dan setel ulang kata sandi (SRS-S09, API-04a).
+/// Hanya hash token yang disimpan; token asli tidak pernah tersimpan di basis data.
+model Undangan {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  penggunaId String    @map("user_id") @db.Uuid
+  tokenHash  String    @unique @map("token_hash")
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt     DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy  String?   @map("created_by") @db.Uuid
+
+  pengguna Pengguna @relation(fields: [penggunaId], references: [id], onDelete: Cascade)
+
+  @@index([penggunaId])
+  @@map("user_invitation")
+}

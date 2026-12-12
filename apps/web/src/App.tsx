@@ -35,6 +35,8 @@ export function App() {
             <dd>{data.layanan}</dd>
             <dt className="text-slate-600">Versi</dt>
             <dd>{data.versi}</dd>
+            <dt className="text-slate-600">Basis data</dt>
+            <dd className={data.basisData === 'ok' ? '' : 'text-amber-700'}>{data.basisData}</dd>
             <dt className="text-slate-600">Waktu</dt>
             <dd>{data.waktu}</dd>
           </dl>

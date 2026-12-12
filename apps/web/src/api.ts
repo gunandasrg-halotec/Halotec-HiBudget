@@ -5,6 +5,7 @@ export interface StatusKesehatan {
   status: string;
   layanan: string;
   versi: string;
+  basisData: string;
   waktu: string;
 }
 

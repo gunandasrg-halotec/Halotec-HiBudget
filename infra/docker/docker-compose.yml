@@ -1,0 +1,34 @@
+# Basis data pengembangan HiBudget (SRS-O01).
+# Jalankan dari akar repositori:  pnpm db:up
+#
+# Penerapan produksi (api, web, caddy) ditambahkan pada tahap penerapan; berkas ini
+# sengaja hanya menyalakan PostgreSQL agar `pnpm dev` tetap berjalan di mesin pengembang.
+
+# Nama proyek ditetapkan agar tidak tercampur dengan compose lain di mesin yang sama
+# (tanpa ini, nama proyek diambil dari nama folder `docker`).
+name: hibudget
+
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: hibudget-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-hibudget}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hibudget}
+      POSTGRES_DB: ${POSTGRES_DB:-hibudget}
+      TZ: ${TZ:-Asia/Jakarta}
+      # Waktu disimpan UTC (SRS-O05); zona waktu hanya untuk penyajian log.
+      PGTZ: UTC
+    ports:
+      - '${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - hibudget-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-hibudget} -d ${POSTGRES_DB:-hibudget}']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  hibudget-db-data:

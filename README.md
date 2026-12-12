@@ -38,9 +38,13 @@ revisi **mockup → PRD & SRS menyesuaikan** → kode oleh Claude Code. Sesi per
 ## Menjalankan
 
 ```bash
-pnpm install          # pasang seluruh dependensi workspace
-cp .env.example .env  # isi nilainya; .env tidak pernah dikomit
-pnpm dev              # menjalankan API (http://localhost:3000) dan web (http://localhost:5173)
+pnpm install                     # pasang dependensi + bangkitkan Prisma Client
+cp .env.example .env             # isi nilainya; .env tidak pernah dikomit
+cp apps/api/.env.example apps/api/.env   # dibaca Prisma CLI saat migrasi dan seed
+pnpm db:up                       # menyalakan PostgreSQL 17 (Docker)
+pnpm db:deploy                   # menjalankan migrasi Prisma
+pnpm db:seed                     # data awal: tujuh peran + pengguna Admin
+pnpm dev                         # API (http://localhost:3000) dan web (http://localhost:5173)
 ```
 
 `pnpm dev` menjalankan kedua aplikasi sekaligus. Untuk menjalankan salah satu saja:
@@ -58,14 +62,20 @@ curl http://localhost:3000/api/v1/health
 
 ## Perintah lain
 
-| Perintah               | Kegunaan                                      |
-| :--------------------- | :-------------------------------------------- |
-| `pnpm build`           | Membangun `packages/shared`, lalu API dan web |
-| `pnpm lint`            | ESLint untuk seluruh workspace                |
-| `pnpm test`            | Uji satuan seluruh paket (Vitest)             |
-| `pnpm -F api test:e2e` | Uji API ujung ke ujung (Vitest + Supertest)   |
-| `pnpm typecheck`       | Pemeriksaan tipe tanpa membangun              |
-| `pnpm format`          | Merapikan berkas dengan Prettier              |
+| Perintah                      | Kegunaan                                                     |
+| :---------------------------- | :----------------------------------------------------------- |
+| `pnpm build`                  | Membangun `packages/shared`, lalu API dan web                |
+| `pnpm lint`                   | ESLint untuk seluruh workspace                               |
+| `pnpm test`                   | Uji satuan seluruh paket (Vitest)                            |
+| `pnpm -F api test:e2e`        | Uji API ujung ke ujung (Vitest + Supertest + Testcontainers) |
+| `pnpm typecheck`              | Pemeriksaan tipe tanpa membangun                             |
+| `pnpm format`                 | Merapikan berkas dengan Prettier                             |
+| `pnpm db:up` / `pnpm db:down` | Menyalakan / mematikan PostgreSQL 17 pengembangan            |
+| `pnpm db:deploy`              | `prisma migrate deploy` — menerapkan migrasi                 |
+| `pnpm db:migrate`             | `prisma migrate dev` — membuat migrasi baru                  |
+| `pnpm db:seed`                | Data awal (SRS-O04); dapat dijalankan berulang               |
+
+Uji API memakai Testcontainers, sehingga **Docker harus hidup** saat menjalankannya.
 
 Sebelum membuka PR, keempat perintah ini wajib hijau:
 

@@ -15,7 +15,13 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "pnpm --recursive test",
-    "typecheck": "pnpm --recursive typecheck"
+    "typecheck": "pnpm --recursive typecheck",
+    "postinstall": "pnpm --filter @hibudget/api prisma:generate",
+    "db:up": "docker compose -f infra/docker/docker-compose.yml up -d",
+    "db:down": "docker compose -f infra/docker/docker-compose.yml down",
+    "db:deploy": "pnpm --filter @hibudget/api db:deploy",
+    "db:seed": "pnpm --filter @hibudget/api db:seed",
+    "db:migrate": "pnpm --filter @hibudget/api db:migrate"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",
