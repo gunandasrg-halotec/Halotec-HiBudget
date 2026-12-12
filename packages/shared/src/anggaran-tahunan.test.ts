@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bolehSuntingBaris,
   hakAnggaranTahunan,
+  penyusunUtama,
   statusTahunDariDokumen,
   statusTampilTahunan,
 } from './anggaran-tahunan.js';
@@ -39,5 +41,40 @@ describe('dokumen anggaran tahunan (US-19, FR-14j, K-24)', () => {
     expect(hakAnggaranTahunan(['gaf'], false, 'berlaku', true).tutup).toBe(true);
     expect(hakAnggaranTahunan(['gaf'], false, 'ditutup', true).bukaKembali).toBe(false);
     expect(hakAnggaranTahunan(['dir'], true, 'ditutup', true).bukaKembali).toBe(true);
+  });
+});
+
+describe('hak menyunting baris anggaran (SRS-S05, US-20)', () => {
+  const pendapatan = { type: 'revenue', location: 'bersama' } as const;
+  const listrikMedan = { type: 'opex', location: 'medan' } as const;
+  const bersama = { type: 'opex', location: 'bersama' } as const;
+
+  it('pendapatan hanya penyusun utama', () => {
+    expect(bolehSuntingBaris({ peran: ['amf'], super: false, cakupan: 'all' }, pendapatan)).toBe(
+      true,
+    );
+    expect(bolehSuntingBaris({ peran: ['dir'], super: true, cakupan: 'all' }, pendapatan)).toBe(
+      true,
+    );
+    expect(
+      bolehSuntingBaris({ peran: ['staff_mdn'], super: false, cakupan: 'medan' }, pendapatan),
+    ).toBe(false);
+    expect(bolehSuntingBaris({ peran: ['gaf'], super: false, cakupan: 'all' }, pendapatan)).toBe(
+      false,
+    );
+  });
+
+  it('akun biaya mengikuti cakupan lokasi', () => {
+    const staf = { peran: ['staff_mdn'] as const, super: false, cakupan: 'medan' as const };
+    expect(bolehSuntingBaris(staf, listrikMedan)).toBe(true);
+    expect(bolehSuntingBaris(staf, bersama)).toBe(false);
+    expect(bolehSuntingBaris({ peran: ['amf'], super: false, cakupan: 'all' }, bersama)).toBe(true);
+  });
+
+  it('penyusun utama: AMF atau Direktur sebagai Super User', () => {
+    expect(penyusunUtama(['amf'], false)).toBe(true);
+    expect(penyusunUtama(['dir'], true)).toBe(true);
+    expect(penyusunUtama(['dir'], false)).toBe(false);
+    expect(penyusunUtama(['staff_jkt'], false)).toBe(false);
   });
 });
