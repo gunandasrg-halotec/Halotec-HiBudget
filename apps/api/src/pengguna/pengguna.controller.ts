@@ -4,17 +4,7 @@
  * Seluruhnya tertutup untuk Admin; Direktur lolos karena Super User (K-31, SRS-S08).
  * Penegakan peran × cakupan yang lengkap menyusul di US-10.
  */
-import {
-  Body,
-  Controller,
-  Get,
-  HttpCode,
-  Param,
-  ParseUUIDPipe,
-  Patch,
-  Post,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import type { KodeCakupan, KodePeran } from '@hibudget/shared';
 import {
   PenggunaService,
@@ -25,15 +15,15 @@ import {
 import { DtoTambahPengguna, DtoUbahCakupan, DtoUbahPeran, DtoUbahStatus } from './dto.js';
 import { UndanganService } from '../undangan/undangan.service.js';
 import { PenggunaSaatIni } from '../auth/publik.decorator.js';
-import { Peran, PenjagaPeran } from '../auth/penjaga-peran.js';
+import { Butuh } from '../akses/dekorator.js';
 import type { MuatanAkses } from '../auth/auth.service.js';
 
 function aktorDari(muatan: MuatanAkses): Aktor {
   return { id: muatan.sub, peran: muatan.peran[0] ?? 'admin' };
 }
 
-@UseGuards(PenjagaPeran)
-@Peran('admin')
+// Matriks hak akses SRS §6.2: "Pengguna, peran, dan cakupan" — Direktur dan Admin.
+@Butuh('kelola_pengguna')
 @Controller('users')
 export class PenggunaController {
   constructor(

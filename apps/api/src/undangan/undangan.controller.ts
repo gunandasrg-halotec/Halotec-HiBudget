@@ -4,21 +4,11 @@
  * `POST users/:id/invite` hanya untuk Admin (dan Super User). Dua titik akhir
  * lainnya publik karena dipakai orang yang belum punya kata sandi.
  */
-import {
-  Body,
-  Controller,
-  Get,
-  HttpCode,
-  Param,
-  ParseUUIDPipe,
-  Post,
-  Req,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Req } from '@nestjs/common';
 import { UndanganService, type KeadaanUndangan } from './undangan.service.js';
 import { DtoAktivasi, DtoLupa } from './dto.js';
 import { PenggunaSaatIni, Publik } from '../auth/publik.decorator.js';
-import { Peran, PenjagaPeran } from '../auth/penjaga-peran.js';
+import { Butuh } from '../akses/dekorator.js';
 import type { MuatanAkses } from '../auth/auth.service.js';
 import type { PermintaanBersesi } from '../auth/penjaga-sesi.js';
 
@@ -27,8 +17,7 @@ export class UndanganController {
   constructor(private readonly undangan: UndanganService) {}
 
   /** Mengirim (atau mengirim ulang) undangan aktivasi. */
-  @UseGuards(PenjagaPeran)
-  @Peran('admin')
+  @Butuh('kelola_pengguna')
   @Post('users/:id/invite')
   async kirim(@Param('id', new ParseUUIDPipe()) id: string, @PenggunaSaatIni() aktor: MuatanAkses) {
     const hasil = await this.undangan.kirim(id, 'undangan', {

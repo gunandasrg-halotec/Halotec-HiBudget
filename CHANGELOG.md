@@ -5,6 +5,26 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-10 — Penegakan peran × cakupan di API
+
+- Matriks hak akses SRS §6.2 dipindahkan ke `@hibudget/shared` sebagai daftar **kemampuan**
+  (`bolehKemampuan`), dipakai bersama oleh API dan layar. Titik akhir menyebut kemampuan,
+  bukan peran, sehingga matriksnya hanya ada di satu tempat.
+- `PenjagaKemampuan` menggantikan penjaga peran sederhana dari US-07; `@Butuh('…')` dipasang
+  pada titik akhir pengguna dan undangan.
+- `PenjagaCakupan` (ScopeGuard, SRS-S05): membandingkan `user.scope` dengan `account.location`.
+  Cakupan Kantor Medan/Jakarta hanya akun berlokasi sama; akun **bersama** hanya untuk cakupan
+  Semua unit. Cakupan melekat pada pengguna, bukan perannya (K-30) — Asisten Manajer Finance
+  bercakupan Medan pun ditolak di akun Jakarta.
+- `PenjagaKeadaanDokumen` (DocumentStateGuard, SRS-S06): tindakan hanya pada keadaan dokumen
+  yang diizinkan, dengan ERR-03. Pencari keadaan pertama: tahun anggaran (ENT-04).
+- Ketiganya dipasang menyeluruh dan tidak melakukan apa pun tanpa dekoratornya, sehingga titik
+  akhir baru cukup menambahkan dekorator.
+- **Super User (SRS-S08):** Direktur melewati pemeriksaan peran, tetapi tidak melewati
+  pemeriksaan keadaan dokumen dan tidak dapat memutuskan tahap persetujuan milik GAF Manajer.
+- Uji negatif cakupan ada pada tingkat penjaga; bentuk HTTP-nya menunggu rute bercakupan
+  pertama — lihat `DOCS/issues/2026-12-12_uji-negatif-cakupan-belum-lewat-http.md`.
+
 ### US-09 — Administrasi pengguna
 
 - API-04 `GET /users`, `POST /users`, `PATCH /users/:id/roles`, `PATCH /users/:id/scope`,

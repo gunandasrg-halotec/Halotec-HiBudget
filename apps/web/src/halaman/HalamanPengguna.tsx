@@ -13,6 +13,7 @@ import {
   KODE_PERAN,
   NAMA_CAKUPAN,
   NAMA_PERAN,
+  bolehKemampuan,
   type KodeCakupan,
   type KodePeran,
 } from '@hibudget/shared';
@@ -96,9 +97,9 @@ export function HalamanPengguna() {
   const { tampilkan } = useToast();
   const klien = useQueryClient();
 
-  // Hak melihat layar ini sudah disaring menu (US-05); yang boleh mengubah hanya
-  // Admin dan Direktur (FR-44b). Penegakan sesungguhnya ada di API.
-  const bolehUbah = saya.super || saya.peran.includes('admin');
+  // Matriks hak akses yang sama dipakai API dan layar (SRS §6.2, US-10). Menyembunyikan
+  // tombol bukan penegakan: keputusan yang mengikat tetap diambil API (SRS-S05).
+  const bolehUbah = bolehKemampuan(saya.peran as KodePeran[], saya.super, 'kelola_pengguna');
 
   const { data, isPending, error } = useQuery({
     queryKey: ['pengguna'],

@@ -29,7 +29,8 @@ const SUREL_ADMIN = 'admin-us09@uji.halotec.co.id';
 const SUREL_DIR = 'dir-us09@uji.halotec.co.id';
 const SUREL_STAF = 'staf-us09@uji.halotec.co.id';
 const SUREL_BARU = 'baru-us09@uji.halotec.co.id';
-const SUREL_UJI = [SUREL_ADMIN, SUREL_DIR, SUREL_STAF, SUREL_BARU];
+const SUREL_GAF = 'gaf-us09@uji.halotec.co.id';
+const SUREL_UJI = [SUREL_ADMIN, SUREL_DIR, SUREL_STAF, SUREL_BARU, SUREL_GAF];
 
 let wadah: StartedPostgreSqlContainer;
 let app: NestFastifyApplication;
@@ -148,6 +149,17 @@ describe('Hak akses administrasi pengguna (uji negatif, FR-44b)', () => {
       include: { peran: true },
     });
     expect(tetap.map((p) => p.peran.code)).toEqual(['admin']);
+  });
+
+  it('menolak peran yang punya kemampuan lain, tetapi bukan kelola pengguna', async () => {
+    // GAF Manajer boleh melihat log audit dan memicu sinkronisasi, tetapi tidak
+    // mengelola pengguna (matriks hak akses SRS §6.2).
+    await buatPengguna(SUREL_GAF, 'gaf', SANDI);
+    const kukiGaf = await masukSebagai(SUREL_GAF);
+
+    const res = await request(app.getHttpServer()).get(JALUR('users')).set('Cookie', kukiGaf);
+    expect(res.status).toBe(403);
+    expect(res.body.kode).toBe('ERR-02');
   });
 
   it('mengizinkan Direktur karena Super User (K-31)', async () => {
