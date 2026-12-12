@@ -244,8 +244,9 @@ model ProyekTahun {
   updatedAt    DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
   updatedBy    String?            @map("updated_by") @db.Uuid
 
-  proyek Proyek        @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  tahun  TahunAnggaran @relation(fields: [fiscalYearId], references: [id])
+  proyek   Proyek                @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tahun    TahunAnggaran         @relation(fields: [fiscalYearId], references: [id])
+  anggaran BarisAnggaranProyek[]
 
   @@unique([projectId, fiscalYearId])
   @@index([fiscalYearId, category])
@@ -353,6 +354,22 @@ model AnggaranTahunan {
 
   @@unique([fiscalYearId, version])
   @@map("annual_budget")
+}
+
+/// ENT-09 — nilai anggaran yang melekat pada proyek × tahun, per bulan; ikut berpindah saat
+/// kategori proyek diubah (FR-04a, K-26).
+model BarisAnggaranProyek {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectYearId String   @map("project_year_id") @db.Uuid
+  month         Int      @db.SmallInt
+  amount        Decimal  @db.Decimal(18, 2)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedBy     String?  @map("updated_by") @db.Uuid
+
+  proyekTahun ProyekTahun @relation(fields: [projectYearId], references: [id], onDelete: Cascade)
+
+  @@unique([projectYearId, month])
+  @@map("project_budget_line")
 }
 
 /// ENT-15 — nilai anggaran akun × bulan (× kategori untuk akun pendapatan) dalam dokumen

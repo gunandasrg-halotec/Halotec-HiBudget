@@ -2,6 +2,7 @@
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 import { TAHUN_MAKSIMUM, TAHUN_MINIMUM, skemaKategoriPendapatan } from '@hibudget/shared';
+import { skemaUang } from '../tahun-anggaran/dto.js';
 
 const skemaTahun = z.coerce.number().int().min(TAHUN_MINIMUM).max(TAHUN_MAKSIMUM);
 const skemaProdukJurnal = z
@@ -35,3 +36,11 @@ export class DtoUbahProyek extends createZodDto(skemaUbahProyek) {}
 
 export const skemaUbahKategori = z.object({ year: skemaTahun, category: skemaKategoriPendapatan });
 export class DtoUbahKategori extends createZodDto(skemaUbahKategori) {}
+
+export const skemaNilaiProyek = z.object({
+  year: skemaTahun,
+  bulan: z
+    .array(skemaUang.refine((v) => !v.startsWith('-'), 'Nilai proyek tidak boleh negatif.'))
+    .length(12, 'Isi dua belas nilai bulan (Januari–Desember).'),
+});
+export class DtoNilaiProyek extends createZodDto(skemaNilaiProyek) {}

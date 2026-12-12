@@ -5,12 +5,26 @@
  * sama dapat berstatus Leads pada 2027 dan Berkontrak pada 2028. Proyek tanpa produk Jurnal
  * diperbolehkan (K-16); tautannya diisi setelah kontrak terbit (BR-10).
  */
-import { Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
-import { NAMA_KATEGORI, kodeProyek, tahunAktif, type KategoriPendapatan } from '@hibudget/shared';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import {
+  BULAN_PENDEK,
+  KATEGORI_PENDAPATAN,
+  NAMA_KATEGORI,
+  bolehSuntingPadaKeadaan,
+  kodeProyek,
+  tahunAktif,
+  type KategoriPendapatan,
+} from '@hibudget/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { galat } from '../galat.js';
+import { NOL, bulanDari, dokumenTahun } from './nilai-proyek.js';
 
 export interface Aktor {
   id: string;
@@ -25,11 +39,27 @@ export interface RingkasanProyek {
   jurnalProductName: string | null;
   akun: { id: string; code: string; name: string };
   category: KategoriPendapatan;
+  /** Nilai anggaran proyek Januari–Desember pada tahun itu (ENT-09, string desimal). */
+  bulan: string[];
+  nilai: string;
+}
+
+/** Ringkasan per kategori (mockup `P.proyek`, FR-04a). */
+export interface RingkasanKategori {
+  category: KategoriPendapatan;
+  jumlahProyek: number;
+  /** Jumlah nilai proyek terdaftar. */
+  nilaiProyek: string;
+  /** Anggaran kategori − nilai proyek terdaftar. */
+  belumDirinci: string;
+  /** Jumlah anggaran pendapatan kategori pada dokumen tahunan (ENT-15). */
+  anggaranKategori: string;
 }
 
 export interface DaftarProyek {
   tahun: number | null;
   proyek: RingkasanProyek[];
+  ringkasan: RingkasanKategori[];
 }
 
 type Klien = Prisma.TransactionClient | PrismaService;
@@ -58,14 +88,35 @@ export class ProyekService {
 
   async daftar(year?: number): Promise<DaftarProyek> {
     const tahun = await this.tahunDari(year);
-    if (!tahun) return { tahun: year ?? null, proyek: [] };
+    if (!tahun) return { tahun: year ?? null, proyek: [], ringkasan: [] };
     const baris = await this.prisma.proyekTahun.findMany({
       where: { fiscalYearId: tahun.id },
-      include: { proyek: { include: { akunPendapatan: true } } },
+      include: { proyek: { include: { akunPendapatan: true } }, anggaran: true },
       orderBy: { proyek: { code: 'asc' } },
+    });
+    const dok = await dokumenTahun(this.prisma, tahun.id);
+    const perKategori = dok
+      ? await this.prisma.barisAnggaranTahunan.groupBy({
+          by: ['category'],
+          where: { annualBudgetId: dok.id, category: { not: null } },
+          _sum: { amount: true },
+        })
+      : [];
+    const ringkasan = KATEGORI_PENDAPATAN.map((k) => {
+      const milik = baris.filter((b) => b.category === k);
+      const nilaiProyek = milik.flatMap((b) => b.anggaran).reduce((s, a) => s.add(a.amount), NOL);
+      const anggaran = perKategori.find((p) => p.category === k)?._sum.amount ?? NOL;
+      return {
+        category: k,
+        jumlahProyek: milik.length,
+        nilaiProyek: nilaiProyek.toFixed(2),
+        belumDirinci: anggaran.sub(nilaiProyek).toFixed(2),
+        anggaranKategori: anggaran.toFixed(2),
+      };
     });
     return {
       tahun: tahun.year,
+      ringkasan,
       proyek: baris.map((b) => ({
         id: b.proyek.id,
         code: b.proyek.code,
@@ -78,6 +129,8 @@ export class ProyekService {
           name: b.proyek.akunPendapatan.name,
         },
         category: b.category,
+        bulan: bulanDari(b.anggaran).map((v) => v.toFixed(2)),
+        nilai: b.anggaran.reduce((s, a) => s.add(a.amount), NOL).toFixed(2),
       })),
     };
   }
@@ -195,6 +248,59 @@ export class ProyekService {
       );
     });
     return this.satu(id);
+  }
+
+  /**
+   * Mengisi nilai anggaran proyek per bulan (ENT-09). Nilai ini rincian dari anggaran
+   * kategori × akun — tidak mengubah tab Pendapatan; selisihnya tampil sebagai "belum dirinci
+   * per proyek" (FR-04a). Hanya selama dokumen tahunan dapat disunting (BR-02).
+   */
+  async isiNilai(
+    id: string,
+    year: number,
+    bulan: string[],
+    aktor: Aktor,
+  ): Promise<RingkasanProyek> {
+    const tahun = await this.tahunWajib(this.prisma, year);
+    const pt = await this.prisma.proyekTahun.findUnique({
+      where: { projectId_fiscalYearId: { projectId: id, fiscalYearId: tahun.id } },
+      include: { proyek: true, anggaran: true },
+    });
+    if (!pt) {
+      throw new NotFoundException(galat('ERR-04', `Proyek tidak terdaftar pada tahun ${year}.`));
+    }
+    const dok = await dokumenTahun(this.prisma, tahun.id);
+    if (dok && !bolehSuntingPadaKeadaan(dok.status)) {
+      throw new ConflictException(
+        galat('ERR-03', `Anggaran Tahunan ${year} versi ${dok.version} berstatus ${dok.status}.`),
+      );
+    }
+    const lama = bulanDari(pt.anggaran);
+    const baru = bulan.map((v) => new Prisma.Decimal(v));
+    const total = (d: Prisma.Decimal[]) => d.reduce((s, v) => s.add(v), NOL).toFixed(2);
+    await this.prisma.$transaction(async (trx) => {
+      for (let i = 0; i < 12; i++) {
+        await trx.barisAnggaranProyek.upsert({
+          where: { projectYearId_month: { projectYearId: pt.id, month: i + 1 } },
+          create: { projectYearId: pt.id, month: i + 1, amount: baru[i]!, updatedBy: aktor.id },
+          update: { amount: baru[i]!, updatedBy: aktor.id },
+        });
+      }
+      await this.audit.catat(
+        {
+          actorUserId: aktor.id,
+          actorRole: aktor.peran,
+          action: 'proyek.nilai_diubah',
+          entity: 'project',
+          entityId: id,
+          summary: `Mengubah nilai anggaran proyek ${pt.proyek.code} ${year}: ${total(lama)} → ${total(baru)}`,
+          before: Object.fromEntries(lama.map((v, i) => [BULAN_PENDEK[i]!, v.toFixed(2)])),
+          after: Object.fromEntries(baru.map((v, i) => [BULAN_PENDEK[i]!, v.toFixed(2)])),
+        },
+        trx,
+      );
+    });
+    return this.satu(id, year);
   }
 
   /** Satu proyek pada tahun tertentu (bawaan: tahun aktif). */
