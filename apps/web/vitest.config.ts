@@ -1,0 +1,13 @@
+import { defineConfig } from 'vitest/config';
+import react from '@vitejs/plugin-react';
+
+/** Uji komponen memakai jsdom dan Testing Library (SRS-T03). */
+export default defineConfig({
+  plugins: [react()],
+  test: {
+    environment: 'jsdom',
+    globals: false,
+    setupFiles: ['./src/uji/persiapan.ts'],
+    include: ['src/**/*.test.{ts,tsx}'],
+  },
+});

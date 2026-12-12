@@ -5,6 +5,18 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-04 — Token desain dan komponen dasar
+
+- `apps/web/src/index.css`: token HALOTEC dari mockup v1.0 sebagai `@theme` Tailwind 4
+  (merah #D52B39, arang #3a3b40, status, kategori pendapatan, radius, bayangan, huruf),
+  utilitas `.angka` (SRS-U06), dan gaya tabel seragam `.tabel`.
+- `apps/web/src/komponen/`: Tombol, Kartu, Cip, Catatan, Kpi, Tab, Segmen, Tabel/Baris,
+  BilahKemajuan, Bidang isian, Modal, dan Toast — seluruhnya diturunkan dari mockup.
+- `apps/web/src/halaman/GaleriKomponen.tsx`: galeri yang memperlihatkan token dan komponen
+  berdampingan untuk dibandingkan dengan mockup.
+- Uji komponen dengan Vitest + jsdom + Testing Library (18 uji).
+- `packages/shared` kini juga membangun keluaran ESM, agar dapat dipaket oleh Vite.
+
 ### US-68 — Perkakas data uji dari berkas Jurnal nyata
 
 - `apps/api/src/jurnal/`: pengurai buku besar Jurnal (`pengurai-buku-besar.ts`) serta pembaca

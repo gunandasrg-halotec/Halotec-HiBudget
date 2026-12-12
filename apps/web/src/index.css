@@ -1,3 +1,169 @@
 @import 'tailwindcss';
 
-/* Token desain HALOTEC dari mockup v1.0 ditambahkan pada US-04 (SRS-U02). */
+/*
+ * Token desain HALOTEC — diambil langsung dari mockup v1.0
+ * (`DOCS/design/mockup/index.html`, blok tema HALOTEC). Mockup adalah acuan utama (K-01):
+ * nilai di bawah tidak boleh diubah tanpa perubahan mockup lebih dulu.
+ *
+ * Palet logo PT Halotec Indonesia: merah #D52B39, abu-abu arang #3a3b40, putih.
+ */
+@theme {
+  /* Permukaan dan teks */
+  --color-latar: #f4f4f5;
+  --color-kartu: #ffffff;
+  --color-tinta: #26272b;
+  --color-redup: #6b6e76;
+  --color-garis: #dcdde1;
+  --color-garis2: #ececef;
+  --color-abu: #eeeef0;
+
+  /* Warna merek */
+  --color-merek: #d52b39;
+  --color-merek-muda: #fbe9eb;
+  --color-merek-tua: #a81f2b;
+  --color-arang: #3a3b40;
+
+  /* Warna status */
+  --color-ok: #1a7f4b;
+  --color-ok-muda: #e2f3e9;
+  --color-ingat: #a85a05;
+  --color-ingat-muda: #fdf0dc;
+  --color-bahaya: #a3141f;
+  --color-bahaya-muda: #fbe1e3;
+  --color-info: #2d4a78;
+  --color-info-muda: #e8edf5;
+
+  /* Kategori pendapatan (FR-05): Carry Over, Berkontrak, Committed, Leads */
+  --color-kat-co: #4b4f58;
+  --color-kat-kt: #d52b39;
+  --color-kat-cm: #e8a020;
+  --color-kat-ld: #8795a8;
+
+  /* Bentuk dan bayangan */
+  --radius-kartu: 10px;
+  --shadow-kartu: 0 1px 2px rgb(30 30 34 / 0.06), 0 4px 14px rgb(30 30 34 / 0.05);
+
+  /* Huruf */
+  --font-sans: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, Menlo, monospace;
+  --text-base: 14px;
+  --text-base--line-height: 1.45;
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    height: 100%;
+  }
+
+  body {
+    background: var(--color-latar);
+    color: var(--color-tinta);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a {
+    color: var(--color-merek-tua);
+  }
+}
+
+@layer utilities {
+  /* Angka selalu rata kanan dengan lebar digit seragam (SRS-U06). */
+  .angka {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+}
+
+@layer components {
+  /*
+   * Gaya tabel seragam dari mockup v1.0: kepala berwarna merek, garis kolom tegas,
+   * baris selang-seling, kepala menempel saat digulir.
+   */
+  .tabel-bungkus {
+    overflow: auto;
+    max-height: 68vh;
+    border: 1px solid #cfd0d5;
+    border-radius: var(--radius-kartu);
+    background: var(--color-kartu);
+  }
+
+  .tabel {
+    border-collapse: separate;
+    border-spacing: 0;
+    width: 100%;
+    font-size: 13px;
+  }
+
+  .tabel th,
+  .tabel td {
+    padding: 7px 10px;
+    vertical-align: middle;
+  }
+
+  .tabel th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--color-merek);
+    color: #fff;
+    font-weight: 800;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    text-align: left;
+    border-bottom: 1px solid #a4212c;
+    border-right: 1px solid rgb(255 255 255 / 0.32);
+  }
+
+  .tabel th.angka {
+    text-align: right;
+  }
+
+  .tabel td {
+    background: var(--color-kartu);
+    border-right: 1px solid #d7d8dd;
+    border-bottom: 1px solid #e4e5e9;
+  }
+
+  .tabel th:last-child,
+  .tabel td:last-child {
+    border-right: 0;
+  }
+
+  .tabel tbody tr.selang td {
+    background: #f4f4f6;
+  }
+
+  .tabel tbody tr:not(.kelompok, .jumlah, .bagian, .sorot):hover td {
+    background: #fdecee;
+  }
+
+  .tabel tr.kelompok td {
+    background: #f1f1f3;
+    font-weight: 700;
+  }
+
+  .tabel tr.jumlah td {
+    background: #f7f7f8;
+    font-weight: 700;
+  }
+
+  .tabel tr.bagian td {
+    background: var(--color-arang);
+    color: #fff;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    border-right-color: rgb(255 255 255 / 0.22);
+    border-bottom-color: #2c2d31;
+  }
+
+  .tabel tr.sorot td {
+    background: #fff8e8;
+  }
+}
