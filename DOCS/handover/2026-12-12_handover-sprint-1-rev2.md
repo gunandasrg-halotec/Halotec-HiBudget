@@ -11,40 +11,33 @@ dibiarkan apa adanya sebagai riwayat; yang berlaku adalah berkas ini.
 
 ## 1. Keadaan sekarang
 
-**Seluruh tiga belas cerita Sprint 1 selesai.** US-01…US-08 dan US-68 terbuka sebagai PR
-bertumpuk; US-09…US-12 ada pada satu cabang di atas PR #9 dan **belum dibuka sebagai PR**.
+**Seluruh tiga belas cerita Sprint 1 selesai.** US-01…US-08 dan US-68 (PR #1…#9) sudah
+digabung ke `main`. US-09…US-12 terbuka sebagai PR bertumpuk #10…#13, berbasis `main`.
 
 | PR | Cerita | Cabang | CI |
 | :-- | :-- | :-- | :-- |
 | [#1](https://github.com/gunandasrg-halotec/Halotec-HiBudget/pull/1) | US-01 kerangka monorepo | `feat/US-01-kerangka-monorepo` | hijau |
-| [#2](https://github.com/gunandasrg-halotec/Halotec-HiBudget/pull/2) | US-02 skema identitas awal | `feat/US-02-skema-identitas` | hijau |
-| [#3](https://github.com/gunandasrg-halotec/Halotec-HiBudget/pull/3) | US-03 CI dan citra Docker | `feat/US-03-ci-dan-docker` | hijau |
-| [#4](https://github.com/gunandasrg-halotec/Halotec-HiBudget/pull/4) | US-68 data uji dari ekspor Jurnal | `feat/US-68-data-jurnal` | hijau |
-| [#5](https://github.com/gunandasrg-halotec/Halotec-HiBudget/pull/5) | US-04 pustaka komponen | `feat/US-04-pustaka-komponen` | hijau |
+| [#2](https://github.com/gunandasrg-halotec/Halotec-HiBudget/pull/2) | US-02 skema identitas awal | `feat/US-02-postgres-prisma` | hijau |
+| [#3](https://github.com/gunandasrg-halotec/Halotec-HiBudget/pull/3) | US-03 CI dan citra Docker | `feat/US-03-ci-github-actions` | hijau |
+| [#4](https://github.com/gunandasrg-halotec/Halotec-HiBudget/pull/4) | US-68 data uji dari ekspor Jurnal | `feat/US-68-data-uji-jurnal` | hijau |
+| [#5](https://github.com/gunandasrg-halotec/Halotec-HiBudget/pull/5) | US-04 pustaka komponen | `feat/US-04-token-komponen` | hijau |
 | [#6](https://github.com/gunandasrg-halotec/Halotec-HiBudget/pull/6) | US-05 kerangka tata letak | `feat/US-05-kerangka-tata-letak` | hijau |
 | [#7](https://github.com/gunandasrg-halotec/Halotec-HiBudget/pull/7) | US-06 masuk dengan akun lokal | `feat/US-06-masuk-lokal` | hijau |
 | [#8](https://github.com/gunandasrg-halotec/Halotec-HiBudget/pull/8) | US-07 undangan dan aktivasi | `feat/US-07-undangan-aktivasi` | hijau |
 | [#9](https://github.com/gunandasrg-halotec/Halotec-HiBudget/pull/9) | US-08 setel ulang kata sandi | `feat/US-08-setel-ulang-kata-sandi` | hijau |
-| — | **US-09, US-10, US-11, US-12** | `ccr-bda9932f-39rhtv` | **belum dijalankan** |
+| [#10](https://github.com/gunandasrg-halotec/Halotec-HiBudget/pull/10) | US-09 administrasi pengguna | `feat/US-09-administrasi-pengguna` | lihat PR |
+| [#11](https://github.com/gunandasrg-halotec/Halotec-HiBudget/pull/11) | US-10 penegakan peran × cakupan | `feat/US-10-penegakan-peran-cakupan` | lihat PR |
+| [#12](https://github.com/gunandasrg-halotec/Halotec-HiBudget/pull/12) | US-11 Super User Direktur | `feat/US-11-super-user-direktur` | lihat PR |
+| [#13](https://github.com/gunandasrg-halotec/Halotec-HiBudget/pull/13) | US-12 log audit | `feat/US-12-log-audit` | lihat PR |
 
 ### Yang pertama harus Anda putuskan
 
-1. **Urutan penggabungan.** Karena bertumpuk, gabungkan dari PR #1 ke atas; setiap
-   penggabungan membuat PR berikutnya otomatis berbasis `main`.
-2. **Nasib cabang `ccr-bda9932f-39rhtv`.** Cabang itu menyimpang dari aturan repositori
-   "satu cerita = satu cabang `feat/US-xx-…` = satu PR": empat cerita berada di satu cabang
-   dengan nama yang bukan `feat/…`, karena sesi yang mengerjakannya hanya diizinkan mendorong
-   ke cabang itu. Isinya empat commit berurutan dan bersih, satu per cerita:
-
-   ```
-   a04b996 US-12: log audit hanya-tambah dan layarnya
-   c200db7 US-11: Super User Direktur dan batas urutan persetujuan
-   90f5564 US-10: penegakan peran x cakupan di API
-   f6202d5 US-09: administrasi pengguna
-   ```
-
-   Memecahnya menjadi empat cabang `feat/US-09…US-12` adalah empat kali `git cherry-pick`,
-   masing-masing satu commit, berurutan.
+1. **Urutan penggabungan.** PR #1…#9 sudah digabung. Gabungkan #10 → #11 → #12 → #13
+   berurutan; setelah satu digabung, ubah basis PR berikutnya ke `main` (otomatis bila cabang
+   yang digabung dihapus).
+2. **Cabang `ccr-bda9932f-39rhtv`** sudah dipecah menjadi empat cabang `feat/US-09…US-12`,
+   satu commit per cerita, dengan `git cherry-pick` ke atas `main`. Cabang lama tidak lagi
+   diperlukan setelah PR #10…#13 digabung.
 
 ### Angka
 
