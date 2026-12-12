@@ -132,3 +132,29 @@ describe('HalamanMasuk', () => {
     expect(await screen.findByRole('note')).toHaveTextContent('Tidak dapat menghubungi server');
   });
 });
+
+describe('Lupa kata sandi (US-08)', () => {
+  it('meminta tautan setel ulang dan menampilkan jawaban yang netral', async () => {
+    tanpaSesi();
+    const lupa = vi.spyOn(api, 'lupaKataSandi').mockResolvedValue({
+      pesan: 'Bila surel itu terdaftar, tautan setel ulang sudah dikirim ke kotak masuknya.',
+    });
+
+    gambar();
+    await userEvent.click(await screen.findByRole('button', { name: 'Lupa kata sandi?' }));
+    await userEvent.type(screen.getByLabelText('Surel'), 'amf@halotec.co.id');
+    await userEvent.click(screen.getByRole('button', { name: 'Kirim tautan' }));
+
+    expect(lupa).toHaveBeenCalledWith('amf@halotec.co.id');
+    expect(await screen.findByRole('note')).toHaveTextContent('Bila surel itu terdaftar');
+    expect(screen.queryByRole('button', { name: 'Kirim tautan' })).not.toBeInTheDocument();
+  });
+
+  it('dapat kembali ke layar masuk', async () => {
+    tanpaSesi();
+    gambar();
+    await userEvent.click(await screen.findByRole('button', { name: 'Lupa kata sandi?' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Kembali ke layar masuk' }));
+    expect(await screen.findByRole('button', { name: 'Masuk' })).toBeInTheDocument();
+  });
+});

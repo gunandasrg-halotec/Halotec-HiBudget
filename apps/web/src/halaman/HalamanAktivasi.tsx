@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { GalatApi, aktifkanAkun, periksaUndangan } from '../api';
+import { GalatApi, aktifkanAkun, periksaUndangan, setelUlangKataSandi } from '../api';
 import type { KeadaanUndangan } from '../api';
 import { Bidang, Catatan, IsiKartu, Isian, Kartu, KepalaKartu, Tombol } from '../komponen';
 
@@ -24,6 +24,7 @@ export function HalamanAktivasi({ token, onSelesai }: { token: string; onSelesai
   const [galat, setGalat] = useState<string | null>(null);
   const [mengirim, setMengirim] = useState(false);
   const [berhasil, setBerhasil] = useState(false);
+  const setelUlang = keadaan?.sah === true && keadaan.tujuan === 'setel_ulang';
 
   useEffect(() => {
     let dibatalkan = false;
@@ -54,7 +55,8 @@ export function HalamanAktivasi({ token, onSelesai }: { token: string; onSelesai
 
     setMengirim(true);
     try {
-      await aktifkanAkun(token, kataSandi);
+      const setelUlang = keadaan?.sah && keadaan.tujuan === 'setel_ulang';
+      await (setelUlang ? setelUlangKataSandi : aktifkanAkun)(token, kataSandi);
       setBerhasil(true);
     } catch (sebab) {
       setGalat(
@@ -78,7 +80,7 @@ export function HalamanAktivasi({ token, onSelesai }: { token: string; onSelesai
         </div>
 
         <Kartu>
-          <KepalaKartu judul="Aktivasi akun" />
+          <KepalaKartu judul={setelUlang ? 'Setel ulang kata sandi' : 'Aktivasi akun'} />
           <IsiKartu>
             {keadaan === null ? <p className="m-0 text-redup">Memeriksa tautan…</p> : null}
 
@@ -92,7 +94,9 @@ export function HalamanAktivasi({ token, onSelesai }: { token: string; onSelesai
             {berhasil ? (
               <>
                 <Catatan ragam="ok">
-                  Kata sandi tersimpan dan akun Anda aktif. Silakan masuk.
+                  {setelUlang
+                    ? 'Kata sandi baru tersimpan. Kata sandi lama tidak berlaku lagi.'
+                    : 'Kata sandi tersimpan dan akun Anda aktif. Silakan masuk.'}
                 </Catatan>
                 <Tombol ragam="utama" onClick={onSelesai}>
                   Masuk sekarang
@@ -104,7 +108,10 @@ export function HalamanAktivasi({ token, onSelesai }: { token: string; onSelesai
               <>
                 <p className="mt-0 mb-3 text-sm text-redup">
                   Halo <b className="text-arang">{keadaan.nama}</b>. Tetapkan kata sandi untuk{' '}
-                  {keadaan.email}. Admin tidak pernah mengetahui kata sandi Anda.
+                  {keadaan.email}.{' '}
+                  {setelUlang
+                    ? 'Seluruh sesi Anda yang sedang berjalan akan berakhir.'
+                    : 'Admin tidak pernah mengetahui kata sandi Anda.'}
                 </p>
 
                 {galat ? <Catatan ragam="bahaya">{galat}</Catatan> : null}

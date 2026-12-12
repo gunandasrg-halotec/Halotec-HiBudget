@@ -5,6 +5,17 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-08 — Setel ulang kata sandi lewat tautan
+
+- `POST /auth/forgot-password` dan `POST /auth/reset-password` (API-04a), memakai mekanisme
+  tautan sekali pakai yang sama dengan undangan (SRS-S09).
+- Jawaban permintaan selalu sama untuk surel terdaftar maupun tidak; permintaan untuk surel
+  tak dikenal atau akun nonaktif tetap dicatat di log audit.
+- Setelah kata sandi diganti: kata sandi lama tidak berlaku, seluruh sesi dicabut, dan akun
+  yang terkunci karena salah berulang ikut terbuka.
+- Web: tautan "Lupa kata sandi?" di layar masuk dan layar setel ulang yang memakai halaman
+  tautan yang sama dengan aktivasi.
+
 ### US-07 — Undangan dan aktivasi akun
 
 - `POST /users/:id/invite` (Admin dan Super User) mengirim tautan aktivasi; `GET /auth/invitation/:token`

@@ -11,3 +11,10 @@ export const skemaAktivasi = z.object({
 });
 
 export class DtoAktivasi extends createZodDto(skemaAktivasi) {}
+
+/** US-08 — permintaan tautan setel ulang dari layar masuk. */
+export const skemaLupa = z.object({
+  email: z.string().trim().toLowerCase().email('Surel tidak sah.'),
+});
+
+export class DtoLupa extends createZodDto(skemaLupa) {}
