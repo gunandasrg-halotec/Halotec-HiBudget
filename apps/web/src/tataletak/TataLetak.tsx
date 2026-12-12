@@ -8,6 +8,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ambilKesehatan } from '../api';
 import { Catatan, Kartu, IsiKartu, KepalaKartu, PenyediaToast } from '../komponen';
 import { GaleriKomponen } from '../halaman/GaleriKomponen';
+import { HalamanPengguna } from '../halaman/HalamanPengguna';
 import { KepalaHalaman, type StatusJurnal } from './KepalaHalaman';
 import { MenuSamping } from './MenuSamping';
 import { cariMenu, menuAwal, menuUntuk } from './navigasi';
@@ -32,6 +33,8 @@ function HalamanBelumDibangun({ judul, cerita }: { judul: string; cerita: string
 
 function Isi({ kunci }: { kunci: string }) {
   if (kunci === 'galeri') return <GaleriKomponen />;
+  // Layar yang sudah dibangun menggambar kepala halamannya sendiri (pola `head()` mockup).
+  if (kunci === 'user') return <HalamanPengguna />;
 
   const menu = cariMenu(kunci);
   if (!menu) return null;

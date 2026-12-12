@@ -5,6 +5,28 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-09 — Administrasi pengguna
+
+- API-04 `GET /users`, `POST /users`, `PATCH /users/:id/roles`, `PATCH /users/:id/scope`,
+  `PATCH /users/:id/status` — hanya Admin; Direktur lolos sebagai Super User (K-31).
+- Pengguna baru lahir berstatus `menunggu_aktivasi` **tanpa kata sandi** dan langsung menerima
+  tautan undangan, seperti pada mockup (FR-44b, FR-44d, K-37).
+- Surel ganda ditolak, termasuk yang hanya berbeda huruf besar; `GET /users` menyebut peran
+  yang tidak dipegang satu pun pengguna aktif agar layar dapat memperingatkannya (FR-44b).
+- Menonaktifkan pengguna mencabut seluruh sesinya dan tautan undangannya saat itu juga.
+  Mengaktifkan kembali pengguna yang belum pernah menetapkan kata sandi mengembalikannya ke
+  `menunggu_aktivasi`, bukan `aktif`.
+- Admin tidak dapat menonaktifkan akunnya sendiri maupun mencabut peran Admin/Direktur dari
+  dirinya sendiri — tanpa itu tidak ada jalan kembali lewat layar mana pun.
+- `POST /users/:id/reset-password` mengirim tautan setel ulang dari layar admin dan mencatat
+  Admin sebagai pelakunya; lihat `DOCS/issues/2026-12-12_setel-ulang-dari-layar-admin.md`.
+- Setiap perubahan ditulis ke `audit_log` dalam transaksi yang sama, lengkap dengan nilai
+  sebelum dan sesudah (SRS-A05).
+- Web: layar **Pengguna & Peran** sesuai mockup — tabel pengguna dengan peran dan cakupan yang
+  dapat diubah di tempat, modal tambah pengguna tanpa isian kata sandi, peringatan peran tanpa
+  pengguna aktif, dan tabel "Hak tiap peran".
+- Tanpa migrasi Prisma: seluruh kolom yang dipakai sudah ada sejak US-02 dan US-07.
+
 ### US-08 — Setel ulang kata sandi lewat tautan
 
 - `POST /auth/forgot-password` dan `POST /auth/reset-password` (API-04a), memakai mekanisme
