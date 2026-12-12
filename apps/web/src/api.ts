@@ -473,3 +473,51 @@ export interface RingkasanAnggaranTahunan {
 export function ambilAnggaranTahunan(year: number): Promise<RingkasanAnggaranTahunan> {
   return panggil<RingkasanAnggaranTahunan>(`/annual/${year}`);
 }
+
+/** API-08 — item aset CAPEX (US-17). Nilai uang berupa string desimal (SRS §7). */
+export interface RingkasanItemCapex {
+  id: string;
+  code: string;
+  name: string;
+  category: string;
+  bulan: string[];
+  total: string;
+}
+
+export interface DaftarItemCapex {
+  tahun: number | null;
+  dokumen: { id: string; version: number; status: string } | null;
+  item: RingkasanItemCapex[];
+  total: string;
+}
+
+export function ambilItemCapex(year?: number): Promise<DaftarItemCapex> {
+  return panggil<DaftarItemCapex>(`/capex-items${year ? `?year=${year}` : ''}`);
+}
+
+export function tambahItemCapex(badan: {
+  year: number;
+  name: string;
+  category: string;
+  month: number;
+  amount: string;
+}): Promise<RingkasanItemCapex> {
+  return panggil<RingkasanItemCapex>('/capex-items', {
+    method: 'POST',
+    body: JSON.stringify(badan),
+  });
+}
+
+export function ubahItemCapex(
+  id: string,
+  badan: { name?: string; category?: string },
+): Promise<RingkasanItemCapex> {
+  return panggil<RingkasanItemCapex>(`/capex-items/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(badan),
+  });
+}
+
+export function hapusItemCapex(id: string, year: number): Promise<void> {
+  return panggil<void>(`/capex-items/${id}?year=${year}`, { method: 'DELETE' });
+}

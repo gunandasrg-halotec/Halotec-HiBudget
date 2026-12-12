@@ -10,6 +10,7 @@ import { Catatan, Kartu, IsiKartu, KepalaKartu, PenyediaToast } from '../kompone
 import { GaleriKomponen } from '../halaman/GaleriKomponen';
 import { HalamanAkun } from '../halaman/HalamanAkun';
 import { HalamanAnggaranTahunan } from '../halaman/HalamanAnggaranTahunan';
+import { HalamanAsetCapex } from '../halaman/HalamanAsetCapex';
 import { HalamanAturanKas } from '../halaman/HalamanAturanKas';
 import { HalamanAudit } from '../halaman/HalamanAudit';
 import { HalamanPengguna } from '../halaman/HalamanPengguna';
@@ -45,6 +46,7 @@ function Isi({ kunci }: { kunci: string }) {
   if (kunci === 'proyek') return <HalamanProyek />;
   if (kunci === 'aturan') return <HalamanAturanKas />;
   if (kunci === 'tahunan') return <HalamanAnggaranTahunan />;
+  if (kunci === 'aset') return <HalamanAsetCapex />;
 
   const menu = cariMenu(kunci);
   if (!menu) return null;

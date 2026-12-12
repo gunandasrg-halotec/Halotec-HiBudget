@@ -13,6 +13,7 @@ import { AkunModule } from './akun/akun.module.js';
 import { ProyekModule } from './proyek/proyek.module.js';
 import { AturanKasModule } from './aturan-kas/aturan-kas.module.js';
 import { AnggaranTahunanModule } from './anggaran-tahunan/anggaran-tahunan.module.js';
+import { CapexModule } from './capex/capex.module.js';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { AnggaranTahunanModule } from './anggaran-tahunan/anggaran-tahunan.modul
     ProyekModule,
     AturanKasModule,
     AnggaranTahunanModule,
+    CapexModule,
     KesehatanModule,
   ],
 })

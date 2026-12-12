@@ -18,3 +18,4 @@ export { BilahKemajuan } from './BilahKemajuan';
 export { Bidang, Isian, Pilihan, IsianPanjang } from './BidangIsian';
 export { Modal } from './Modal';
 export { PenyediaToast, useToast } from './Toast';
+export { TombolTautan } from './TombolTautan';
