@@ -1,0 +1,167 @@
+/**
+ * Menu aplikasi — disalin dari larik `NAV` pada mockup v1.0 (K-01), termasuk
+ * peran yang boleh melihat tiap menu. Penegakan hak akses yang sesungguhnya
+ * dilakukan di API (US-10); di sini menu hanya disembunyikan.
+ */
+import type { KodePeran } from '@hibudget/shared';
+
+export interface MenuAplikasi {
+  /** Bagian dari jalur: `#/dasbor`. */
+  kunci: string;
+  label: string;
+  kelompok: string;
+  peran: KodePeran[];
+  /** Cerita yang akan membangun layarnya; dipakai halaman sementara. */
+  cerita: string;
+}
+
+/**
+ * Kode peran pada mockup berbeda dengan kode di basis data (ENT-02):
+ * mockup memakai `mk`, `smdn`, `sjkt`, `adm`.
+ */
+const P = {
+  dir: 'dir',
+  gaf: 'gaf',
+  amf: 'amf',
+  ama: 'ama',
+  mdn: 'staff_mdn',
+  jkt: 'staff_jkt',
+  adm: 'admin',
+} as const satisfies Record<string, KodePeran>;
+
+const SEMUA: KodePeran[] = [P.dir, P.gaf, P.amf, P.ama, P.mdn, P.jkt, P.adm];
+const PENGANGGARAN: KodePeran[] = [P.dir, P.gaf, P.amf, P.ama, P.mdn, P.jkt];
+const MANAJEMEN: KodePeran[] = [P.dir, P.gaf, P.amf, P.ama];
+
+export const MENU: MenuAplikasi[] = [
+  { kunci: 'dasbor', label: 'Dasbor', kelompok: 'Beranda', peran: SEMUA, cerita: 'US-40' },
+
+  {
+    kunci: 'tahunan',
+    label: 'Anggaran Tahunan',
+    kelompok: 'Penganggaran',
+    peran: PENGANGGARAN,
+    cerita: 'US-15',
+  },
+  {
+    kunci: 'kas',
+    label: 'Anggaran Kas Mingguan',
+    kelompok: 'Penganggaran',
+    peran: PENGANGGARAN,
+    cerita: 'US-25',
+  },
+  {
+    kunci: 'aturan',
+    label: 'Aturan Waktu Kas',
+    kelompok: 'Penganggaran',
+    peran: MANAJEMEN,
+    cerita: 'US-24',
+  },
+
+  {
+    kunci: 'setuju',
+    label: 'Kotak Persetujuan',
+    kelompok: 'Persetujuan',
+    peran: MANAJEMEN,
+    cerita: 'US-30',
+  },
+
+  {
+    kunci: 'avr',
+    label: 'Anggaran vs Realisasi',
+    kelompok: 'Realisasi (dari Jurnal)',
+    peran: MANAJEMEN,
+    cerita: 'US-35',
+  },
+  {
+    kunci: 'pend',
+    label: 'Pendapatan: Invoice vs Kas',
+    kelompok: 'Realisasi (dari Jurnal)',
+    peran: MANAJEMEN,
+    cerita: 'US-36',
+  },
+  {
+    kunci: 'lapkas',
+    label: 'Laporan Kas Mingguan',
+    kelompok: 'Realisasi (dari Jurnal)',
+    peran: MANAJEMEN,
+    cerita: 'US-37',
+  },
+
+  {
+    kunci: 'proyek',
+    label: 'Proyek & Kategori',
+    kelompok: 'Master Data',
+    peran: MANAJEMEN,
+    cerita: 'US-16',
+  },
+  {
+    kunci: 'aset',
+    label: 'Item Aset CAPEX',
+    kelompok: 'Master Data',
+    peran: MANAJEMEN,
+    cerita: 'US-20',
+  },
+  {
+    kunci: 'akun',
+    label: 'Daftar Akun (COA)',
+    kelompok: 'Master Data',
+    peran: [...MANAJEMEN, P.adm],
+    cerita: 'US-14',
+  },
+  {
+    kunci: 'tahun',
+    label: 'Tahun Anggaran',
+    kelompok: 'Master Data',
+    peran: [P.dir, P.gaf, P.adm],
+    cerita: 'US-13',
+  },
+
+  {
+    kunci: 'sync',
+    label: 'Sinkronisasi Jurnal',
+    kelompok: 'Sistem',
+    peran: [P.dir, P.gaf, P.amf, P.adm],
+    cerita: 'US-33',
+  },
+  {
+    kunci: 'user',
+    label: 'Pengguna & Peran',
+    kelompok: 'Sistem',
+    peran: [P.dir, P.adm],
+    cerita: 'US-09',
+  },
+  {
+    kunci: 'audit',
+    label: 'Log Audit',
+    kelompok: 'Sistem',
+    peran: [P.dir, P.gaf, P.adm],
+    cerita: 'US-12',
+  },
+];
+
+/** Urutan kelompok menu seperti pada mockup. */
+export const KELOMPOK_MENU = [
+  'Beranda',
+  'Penganggaran',
+  'Persetujuan',
+  'Realisasi (dari Jurnal)',
+  'Master Data',
+  'Sistem',
+] as const;
+
+/** Menu yang boleh dilihat satu peran. */
+export function menuUntuk(peran: KodePeran): MenuAplikasi[] {
+  return MENU.filter((m) => m.peran.includes(peran));
+}
+
+/** Menu pertama yang boleh dibuka peran ini — tujuan saat jalur tidak dikenali. */
+export function menuAwal(peran: KodePeran): MenuAplikasi {
+  const pertama = menuUntuk(peran)[0];
+  if (!pertama) throw new Error(`Peran ${peran} tidak memiliki menu apa pun.`);
+  return pertama;
+}
+
+export function cariMenu(kunci: string): MenuAplikasi | undefined {
+  return MENU.find((m) => m.kunci === kunci);
+}

@@ -46,6 +46,7 @@ pnpm db:deploy                   # menjalankan migrasi Prisma
 pnpm db:seed                     # data awal: tujuh peran + pengguna Admin
 pnpm seed:jurnal                 # data uji dari berkas Jurnal nyata di DOCS/data/ (US-68)
 pnpm dev                         # API (http://localhost:3000) dan web (http://localhost:5173)
+#                                  layar: http://localhost:5173/#/dasbor · galeri komponen: #/galeri
 ```
 
 `pnpm dev` menjalankan kedua aplikasi sekaligus. Untuk menjalankan salah satu saja:

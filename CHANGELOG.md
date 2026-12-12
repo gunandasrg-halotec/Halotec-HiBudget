@@ -5,6 +5,18 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-05 — Kerangka tata letak aplikasi
+
+- `apps/web/src/tataletak/`: menu samping (kelompok dan 15 menu dari mockup, lengkap dengan
+  peran yang boleh melihatnya), kepala halaman dengan cip tahun anggaran, remah jalur,
+  lencana status Jurnal, dan identitas pengguna.
+- Rute berbasis tanda pagar (`#/dasbor`) tanpa pustaka perute; jalur yang tidak dikenali atau
+  yang di luar hak lihat dialihkan ke menu pertama peran tersebut.
+- Layar yang belum dibangun menampilkan penanda cerita pembangunnya; galeri komponen US-04
+  pindah ke `#/galeri`.
+- Sesi pengguna sementara dengan pemilih peran di kepala halaman, sampai US-06 tersedia.
+- 14 uji baru: hak lihat tiap peran, jalur aktif, pengalihan, dan pergantian peran.
+
 ### US-04 — Token desain dan komponen dasar
 
 - `apps/web/src/index.css`: token HALOTEC dari mockup v1.0 sebagai `@theme` Tailwind 4
