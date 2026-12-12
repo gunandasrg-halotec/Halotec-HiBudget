@@ -5,6 +5,20 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-14 — Daftar akun (COA) dan lokasi akun
+
+- API-06 `GET /accounts?section=&unbudgeted=&q=` — akun laba rugi (pendapatan, HPP, beban
+  operasional, lain-lain) beserta kelompok, lokasi, dan penanda **belum dianggarkan** (FR-06a).
+  Penanda baru hidup setelah tahun aktif punya dokumen anggaran (US-19/US-20).
+- `PATCH /accounts/:id/location` — satu-satunya perubahan akun di HiBudget (FR-05a, BR-04);
+  Admin dan Asisten Manajer Finance (kemampuan `kelola_lokasi_akun`), bercakupan (SRS-S05),
+  dengan audit sebelum/sesudah.
+- **Menutup uji negatif cakupan US-10 lewat HTTP**: staf Medan dan AMF bercakupan Medan
+  ditolak pada akun Jakarta dan akun bersama.
+- Web: layar **Daftar Akun (COA)** sesuai `P.akun`; pilihan lokasi hanya bagi yang berhak
+  dan hanya pada akun di dalam cakupannya.
+- Tanpa migrasi Prisma: ENT-05 dan ENT-06 sudah ada sejak US-68.
+
 ### US-13 — Tahun anggaran
 
 - API-05 `GET /fiscal-years` (seluruh peran), `POST /fiscal-years` (GAF Manajer, Admin,

@@ -28,6 +28,7 @@ export const KEMAMPUAN = [
   'kelola_pengguna',
   'lihat_log_audit',
   'kelola_tahun_anggaran',
+  'kelola_lokasi_akun',
 ] as const;
 
 export type Kemampuan = (typeof KEMAMPUAN)[number];
@@ -57,6 +58,8 @@ export const PERAN_BERKEMAMPUAN: Record<Kemampuan, readonly KodePeran[]> = {
   // Tidak ada di SRS §6.2; diambil dari mockup v1.0 `P.tahun` (GAF Manajer, Admin, Super User)
   // dan teks hak GAF Manajer pada `P.user` (K-01). Lihat DOCS/issues/2026-12-12_hak-tahun-anggaran.md.
   kelola_tahun_anggaran: ['gaf', 'admin'],
+  // Backlog US-14: "kolom lokasi dapat disunting Admin/AMF". Tidak ada di SRS §6.2.
+  kelola_lokasi_akun: ['amf', 'admin'],
 };
 
 /**
