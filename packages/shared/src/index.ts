@@ -3,3 +3,4 @@ export * from './hak.js';
 export * from './persetujuan.js';
 export * from './uang.js';
 export * from './tahun.js';
+export * from './akun.js';

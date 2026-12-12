@@ -280,3 +280,43 @@ export function ubahSaldoKasAwal(year: number, openingCash: string): Promise<Rin
     body: JSON.stringify({ openingCash }),
   });
 }
+
+// ───────────────────────────────────────────────────────────────────────────────
+// US-14 — daftar akun (API-06, FR-02, FR-05a).
+// ───────────────────────────────────────────────────────────────────────────────
+
+export interface RingkasanAkun {
+  id: string;
+  code: string;
+  name: string;
+  type: 'revenue' | 'cogs' | 'opex' | 'other_income' | 'other_expense';
+  kelompok: { code: string; name: string } | null;
+  location: 'medan' | 'jakarta' | 'bersama';
+  isActive: boolean;
+  belumDianggarkan: boolean;
+}
+
+export interface DaftarAkun {
+  sinkronTerakhir: string | null;
+  akun: RingkasanAkun[];
+}
+
+export function ambilAkun(
+  saringan: { section?: string; unbudgeted?: boolean } = {},
+): Promise<DaftarAkun> {
+  const q = new URLSearchParams();
+  if (saringan.section) q.set('section', saringan.section);
+  if (saringan.unbudgeted !== undefined) q.set('unbudgeted', String(saringan.unbudgeted));
+  const s = q.toString();
+  return panggil<DaftarAkun>(`/accounts${s ? `?${s}` : ''}`);
+}
+
+export function ubahLokasiAkun(
+  id: string,
+  location: RingkasanAkun['location'],
+): Promise<RingkasanAkun> {
+  return panggil<RingkasanAkun>(`/accounts/${id}/location`, {
+    method: 'PATCH',
+    body: JSON.stringify({ location }),
+  });
+}

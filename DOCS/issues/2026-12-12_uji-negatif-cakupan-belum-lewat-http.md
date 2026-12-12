@@ -3,7 +3,7 @@
 **Untuk** : Arsitek / Pemilik Produk · **Dari** : sesi coding (Claude Code)
 **Tanggal** : 2026-12-12
 **Acuan** : Backlog US-10 (kriteria penerimaan) · SRS v1.0 SRS-S05, SRS-S06 · K-29, K-30
-**Status** : Terbuka
+**Status** : Ditutup (US-14, `apps/api/test/akun.e2e-spec.ts`)
 **Memblokir** : Tidak — US-10 selesai; yang tertunda hanya bentuk ujinya.
 
 ## Kondisi sekarang
@@ -43,3 +43,11 @@ Dibaca apa adanya, DoD ini menuntut uji API, bukan uji penjaga.
 ## Keputusan
 
 <diisi arsitek/pemilik produk>
+
+## Penutupan (US-14)
+
+`PATCH /accounts/:id/location` memakai `@ButuhCakupanAkun`. `apps/api/test/akun.e2e-spec.ts`
+membuktikan lewat HTTP: staf Medan pada akun Jakarta → 403; Asisten Manajer Finance
+bercakupan Medan pada akun Jakarta → 403 dan pada akun bersama → 403 (cakupan melekat pada
+pengguna, K-30); akun Medan tetap boleh → 200.
+

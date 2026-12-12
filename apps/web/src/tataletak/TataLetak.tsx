@@ -8,6 +8,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ambilKesehatan, ambilTahunAnggaran } from '../api';
 import { Catatan, Kartu, IsiKartu, KepalaKartu, PenyediaToast } from '../komponen';
 import { GaleriKomponen } from '../halaman/GaleriKomponen';
+import { HalamanAkun } from '../halaman/HalamanAkun';
 import { HalamanAudit } from '../halaman/HalamanAudit';
 import { HalamanPengguna } from '../halaman/HalamanPengguna';
 import { HalamanTahunAnggaran } from '../halaman/HalamanTahunAnggaran';
@@ -37,6 +38,7 @@ function Isi({ kunci }: { kunci: string }) {
   if (kunci === 'user') return <HalamanPengguna />;
   if (kunci === 'audit') return <HalamanAudit />;
   if (kunci === 'tahun') return <HalamanTahunAnggaran />;
+  if (kunci === 'akun') return <HalamanAkun />;
 
   const menu = cariMenu(kunci);
   if (!menu) return null;
