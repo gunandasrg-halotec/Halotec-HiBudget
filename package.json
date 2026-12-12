@@ -20,6 +20,7 @@
     "db:down": "docker compose -f infra/docker/docker-compose.yml down",
     "db:deploy": "pnpm --filter @hibudget/api db:deploy",
     "db:seed": "pnpm --filter @hibudget/api db:seed",
+    "seed:jurnal": "pnpm --filter @hibudget/api seed:jurnal",
     "db:migrate": "pnpm --filter @hibudget/api db:migrate"
   },
   "devDependencies": {

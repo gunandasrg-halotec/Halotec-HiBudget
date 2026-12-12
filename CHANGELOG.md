@@ -5,6 +5,23 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-68 — Perkakas data uji dari berkas Jurnal nyata
+
+- `apps/api/src/jurnal/`: pengurai buku besar Jurnal (`pengurai-buku-besar.ts`) serta pembaca
+  daftar akun XLSX, neraca, dan umur piutang. Seluruh uang dihitung dengan Decimal (SRS-A06).
+- `pnpm seed:jurnal`: mengisi basis data pengembangan dari berkas di `DOCS/data/` — 197 akun,
+  tahun anggaran 2026 beserta kas awal, realisasi per akun per bulan, invoice, penerimaan,
+  saldo kas/bank akhir bulan, dan piutang terbuka per pelanggan. Dapat dijalankan berulang.
+- Rekonsiliasi dijalankan sebelum menulis dan gagal nyaring bila meleset: total debit = total
+  kredit (Rp 100.628.743.657,65), saldo 37 akun cocok dengan neraca 30/11/2026, dan umur
+  piutang cocok dengan saldo piutang usaha (toleransi Rp 5). Diuji di
+  `src/jurnal/rekonsiliasi.test.ts` dan `test/seed-jurnal.e2e-spec.ts` (SRS-T04).
+- Migrasi `US-68_data_jurnal`: `fiscal_year` (ENT-04), `account_group` (ENT-06), `account`
+  (ENT-05), `sync_run` (ENT-25), `real_account_month` (ENT-27), `real_invoice` (ENT-28),
+  `real_payment` (ENT-29), `real_bank_balance` (ENT-30), `ar_open` (ENT-32).
+- Temuan atas berkas ekspor dicatat di
+  `DOCS/issues/2026-12-12_temuan-berkas-ekspor-jurnal.md`.
+
 ### US-03 — CI GitHub Actions
 
 - `.github/workflows/ci.yml`: dijalankan pada setiap PR dan dorongan ke `main`. Pekerjaan
