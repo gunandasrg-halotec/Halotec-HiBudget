@@ -1,30 +1,84 @@
 # hibudget — Aplikasi HiBudget (HALOTEC)
 
-Aplikasi penganggaran (budget) yang dirancang dan dikembangkan oleh HALOTEC.
+Aplikasi penganggaran (budget) internal PT Halotec Indonesia, dirancang dan dikembangkan oleh HALOTEC.
 
 ```
 hibudget/
 ├── DOCS/              Dokumen lintas tim — sumber kebenaran (mulai dari DOCS/CURRENT.md)
 ├── apps/
-│   ├── api/           Backend (teknologi belum ditetapkan)
-│   └── web/           Frontend (teknologi belum ditetapkan)
+│   ├── api/           Backend — NestJS 11 + Fastify (TypeScript)
+│   └── web/           Frontend — React 19 + Vite + Tailwind 4
+├── packages/
+│   └── shared/        Tipe, skema Zod, dan konstanta bersama api & web
 ├── infra/docker/      docker-compose pengembangan & deploy
 ├── .github/workflows/ CI
 └── AGENTS.md          Aturan untuk agen pengkodean
 ```
 
-| Dokumen | Berkas |
-| :--- | :--- |
-| Versi berlaku | `DOCS/CURRENT.md` |
-| PRD | `DOCS/product/` (belum ada) |
-| SRS | `DOCS/specs/` (belum ada) |
-| Mockup | `DOCS/design/mockup/index.html` (belum ada) |
-| Keputusan | `DOCS/decisions/Catatan_Keputusan_Arah_Produk_HiBudget.md` |
+| Dokumen          | Berkas                                                     |
+| :--------------- | :--------------------------------------------------------- |
+| Versi berlaku    | `DOCS/CURRENT.md`                                          |
+| PRD              | `DOCS/product/PRD_HiBudget_v1.0.md`                        |
+| SRS              | `DOCS/specs/SRS_HiBudget_v1.0.md`                          |
+| Backlog & sprint | `DOCS/planning/Backlog_dan_Sprint_HiBudget_v1.0.md`        |
+| Mockup           | `DOCS/design/mockup/index.html`                            |
+| Keputusan        | `DOCS/decisions/Catatan_Keputusan_Arah_Produk_HiBudget.md` |
 
 Aturan keselarasan (K-01): mockup acuan utama — setiap perubahan perilaku dimulai dari `DOCS/issues/`/backlog →
 revisi **mockup → PRD & SRS menyesuaikan** → kode oleh Claude Code. Sesi perencanaan (arsitek) tidak mengubah kode aplikasi.
 
+## Syarat
+
+| Perkakas | Versi                             |
+| :------- | :-------------------------------- |
+| Node.js  | 22 atau lebih baru                |
+| pnpm     | 12 atau lebih baru                |
+| Docker   | untuk PostgreSQL 17 (mulai US-02) |
+
 ## Menjalankan
 
-Belum ada. Petunjuk akan ditambahkan di `apps/api/README.md`, `apps/web/README.md`, dan `infra/docker/README.md`
-setelah teknologi ditetapkan.
+```bash
+pnpm install          # pasang seluruh dependensi workspace
+cp .env.example .env  # isi nilainya; .env tidak pernah dikomit
+pnpm dev              # menjalankan API (http://localhost:3000) dan web (http://localhost:5173)
+```
+
+`pnpm dev` menjalankan kedua aplikasi sekaligus. Untuk menjalankan salah satu saja:
+
+```bash
+pnpm -F api dev
+pnpm -F web dev
+```
+
+Pemeriksaan cepat bahwa API hidup:
+
+```bash
+curl http://localhost:3000/api/v1/health
+```
+
+## Perintah lain
+
+| Perintah               | Kegunaan                                      |
+| :--------------------- | :-------------------------------------------- |
+| `pnpm build`           | Membangun `packages/shared`, lalu API dan web |
+| `pnpm lint`            | ESLint untuk seluruh workspace                |
+| `pnpm test`            | Uji satuan seluruh paket (Vitest)             |
+| `pnpm -F api test:e2e` | Uji API ujung ke ujung (Vitest + Supertest)   |
+| `pnpm typecheck`       | Pemeriksaan tipe tanpa membangun              |
+| `pnpm format`          | Merapikan berkas dengan Prettier              |
+
+Sebelum membuka PR, keempat perintah ini wajib hijau:
+
+```bash
+pnpm lint && pnpm test && pnpm -F api test:e2e && pnpm -F web build
+```
+
+## Variabel lingkungan
+
+Seluruh variabel didaftarkan di `.env.example` (akar) dan `apps/api/.env.example`.
+**Tidak ada rahasia yang disimpan di repositori** (NFR-04, SRS-O02).
+
+## Cara kerja
+
+Satu cerita (US-xx) = satu cabang `feat/US-xx-<ringkas>` dari `main` = satu PR. Pesan commit diawali
+`US-xx:`. Rinciannya ada di `DOCS/planning/Backlog_dan_Sprint_HiBudget_v1.0.md` §1 dan `AGENTS.md`.
