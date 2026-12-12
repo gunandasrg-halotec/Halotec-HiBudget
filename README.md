@@ -44,6 +44,7 @@ cp apps/api/.env.example apps/api/.env   # dibaca Prisma CLI saat migrasi dan se
 pnpm db:up                       # menyalakan PostgreSQL 17 (Docker)
 pnpm db:deploy                   # menjalankan migrasi Prisma
 pnpm db:seed                     # data awal: tujuh peran + pengguna Admin
+pnpm seed:jurnal                 # data uji dari berkas Jurnal nyata di DOCS/data/ (US-68)
 pnpm dev                         # API (http://localhost:3000) dan web (http://localhost:5173)
 ```
 
@@ -74,6 +75,7 @@ curl http://localhost:3000/api/v1/health
 | `pnpm db:deploy`              | `prisma migrate deploy` — menerapkan migrasi                 |
 | `pnpm db:migrate`             | `prisma migrate dev` — membuat migrasi baru                  |
 | `pnpm db:seed`                | Data awal (SRS-O04); dapat dijalankan berulang               |
+| `pnpm seed:jurnal`            | Data uji dari ekspor Jurnal nyata, dengan rekonsiliasi       |
 
 Uji API memakai Testcontainers, sehingga **Docker harus hidup** saat menjalankannya.
 

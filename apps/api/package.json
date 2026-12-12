@@ -20,6 +20,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
+    "seed:jurnal": "tsx prisma/seed-jurnal.ts",
     "db:reset": "prisma migrate reset --force"
   },
   "dependencies": {
@@ -40,6 +41,8 @@
     "@testcontainers/postgresql": "^10.16.0",
     "@types/node": "^22.10.5",
     "@types/supertest": "^6.0.2",
+    "csv-parse": "^7.0.3",
+    "exceljs": "^4.4.0",
     "prisma": "^6.2.1",
     "supertest": "^7.0.0",
     "testcontainers": "^10.16.0",

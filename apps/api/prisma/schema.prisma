@@ -100,3 +100,240 @@ model Undangan {
   @@index([penggunaId])
   @@map("user_invitation")
 }
+
+// ───────────────────────────────────────────────────────────────────────────────
+// US-68 — master akun dan salinan realisasi dari Mekari Jurnal.
+// Tabel `real_*` dan `ar_open` hanya ditulis proses sinkronisasi/impor, tidak pernah
+// oleh pengguna (BR-14, SRS §4.7). Pada cerita ini pengisinya adalah perkakas data uji
+// `pnpm seed:jurnal` yang membaca berkas ekspor nyata di DOCS/data/.
+// ───────────────────────────────────────────────────────────────────────────────
+
+/// Jenis akun menurut kelompok kode COA Jurnal (ENT-05).
+enum JenisAkun {
+  revenue
+  cogs
+  opex
+  other_income
+  other_expense
+  asset
+  liability
+  equity
+
+  @@map("jenis_akun")
+}
+
+/// Lokasi akun, dipelihara di HiBudget untuk menegakkan cakupan (ENT-05, K-29).
+enum LokasiAkun {
+  medan
+  jakarta
+  bersama
+
+  @@map("lokasi_akun")
+}
+
+/// Status tahun anggaran (ENT-04, FR-01).
+enum StatusTahunAnggaran {
+  penyusunan
+  diajukan
+  berlaku
+  ditutup
+
+  @@map("status_tahun_anggaran")
+}
+
+/// Sumber data realisasi (SRS §4.7): MCP Jurnal atau impor CSV [R2].
+enum SumberData {
+  mcp
+  csv
+
+  @@map("sumber_data")
+}
+
+enum StatusSinkronisasi {
+  berjalan
+  selesai
+  gagal
+
+  @@map("status_sinkronisasi")
+}
+
+/// Tingkat rincian piutang terbuka (ENT-32). Ekspor saat ini baru per pelanggan.
+enum RincianPiutang {
+  invoice
+  customer
+
+  @@map("rincian_piutang")
+}
+
+/// ENT-04 — tahun anggaran beserta saldo kas awal Januari.
+model TahunAnggaran {
+  id          String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  year        Int                 @unique
+  status      StatusTahunAnggaran @default(penyusunan)
+  openingCash Decimal             @default(0) @map("opening_cash") @db.Decimal(18, 2)
+  createdAt   DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy   String?             @map("created_by") @db.Uuid
+  updatedBy   String?             @map("updated_by") @db.Uuid
+
+  realisasiAkun RealisasiAkunBulan[]
+  piutangAwal   PiutangTerbuka[]
+
+  @@map("fiscal_year")
+}
+
+/// ENT-06 — kelompok akun untuk tampilan laba rugi dan dasbor.
+model KelompokAkun {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code         String   @unique
+  name         String
+  categoryNo   Int?     @map("category_no")
+  categoryName String?  @map("category_name")
+  sort         Int
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  akun Akun[]
+
+  @@map("account_group")
+}
+
+/// ENT-05 — salinan COA Jurnal; hanya-baca di HiBudget (BR-04), kecuali `location`.
+model Akun {
+  id        String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code      String     @unique
+  name      String
+  type      JenisAkun
+  groupCode String?    @map("group_code")
+  isActive  Boolean    @default(true) @map("is_active")
+  isGroup   Boolean    @default(false) @map("is_group")
+  jurnalId  String?    @map("jurnal_id")
+  syncedAt  DateTime?  @map("synced_at") @db.Timestamptz(3)
+  location  LokasiAkun @default(bersama)
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedBy String?    @map("updated_by") @db.Uuid
+
+  kelompok  KelompokAkun?        @relation(fields: [groupCode], references: [code])
+  realisasi RealisasiAkunBulan[]
+  saldoBank RealisasiSaldoBank[]
+
+  @@index([groupCode])
+  @@index([type])
+  @@map("account")
+}
+
+/// ENT-25 — satu kali jalannya sinkronisasi atau impor.
+model SinkronisasiRun {
+  id         String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  source     SumberData
+  startedAt  DateTime           @default(now()) @map("started_at") @db.Timestamptz(3)
+  finishedAt DateTime?          @map("finished_at") @db.Timestamptz(3)
+  status     StatusSinkronisasi @default(berjalan)
+  periodFrom DateTime?          @map("period_from") @db.Date
+  periodTo   DateTime?          @map("period_to") @db.Date
+  counts     Json?
+  error      String?
+  note       String?
+
+  realisasiAkun RealisasiAkunBulan[]
+  invoice       RealisasiInvoice[]
+  penerimaan    RealisasiPenerimaan[]
+  saldoBank     RealisasiSaldoBank[]
+  piutangAwal   PiutangTerbuka[]
+
+  @@map("sync_run")
+}
+
+/// ENT-27 — realisasi akrual per akun per bulan.
+model RealisasiAkunBulan {
+  id           String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  fiscalYearId String     @map("fiscal_year_id") @db.Uuid
+  accountId    String     @map("account_id") @db.Uuid
+  month        Int        @db.SmallInt
+  amount       Decimal    @db.Decimal(18, 2)
+  source       SumberData
+  syncRunId    String     @map("sync_run_id") @db.Uuid
+
+  tahun   TahunAnggaran   @relation(fields: [fiscalYearId], references: [id], onDelete: Cascade)
+  akun    Akun            @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  sinkron SinkronisasiRun @relation(fields: [syncRunId], references: [id], onDelete: Cascade)
+
+  @@unique([fiscalYearId, accountId, month])
+  @@index([fiscalYearId, accountId, month])
+  @@map("real_account_month")
+}
+
+/// ENT-28 — invoice penjualan. Ekspor buku besar tidak memuat pelanggan maupun
+/// produk/proyek, sehingga kolom itu kosong sampai ekspor daftar invoice tersedia (RSK-02).
+model RealisasiInvoice {
+  id        String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  number    String
+  issueDate DateTime   @map("issue_date") @db.Date
+  customer  String?
+  amount    Decimal    @db.Decimal(18, 2)
+  source    SumberData
+  syncRunId String     @map("sync_run_id") @db.Uuid
+
+  sinkron SinkronisasiRun @relation(fields: [syncRunId], references: [id], onDelete: Cascade)
+
+  @@unique([number, issueDate])
+  @@index([issueDate])
+  @@map("real_invoice")
+}
+
+/// ENT-29 — penerimaan pembayaran; menyimpan nomor invoice agar pemisahan omzet
+/// (RUL-27, K-35) dapat dihitung.
+model RealisasiPenerimaan {
+  id            String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  paidDate      DateTime   @map("paid_date") @db.Date
+  invoiceNumber String     @map("invoice_number")
+  amount        Decimal    @db.Decimal(18, 2)
+  bankAccount   String     @map("bank_account")
+  source        SumberData
+  syncRunId     String     @map("sync_run_id") @db.Uuid
+
+  sinkron SinkronisasiRun @relation(fields: [syncRunId], references: [id], onDelete: Cascade)
+
+  @@index([paidDate])
+  @@index([invoiceNumber])
+  @@map("real_payment")
+}
+
+/// ENT-30 — saldo rekening kas/bank pada satu tanggal.
+model RealisasiSaldoBank {
+  id        String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  accountId String     @map("account_id") @db.Uuid
+  asOfDate  DateTime   @map("as_of_date") @db.Date
+  balance   Decimal    @db.Decimal(18, 2)
+  source    SumberData
+  syncRunId String     @map("sync_run_id") @db.Uuid
+
+  akun    Akun            @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  sinkron SinkronisasiRun @relation(fields: [syncRunId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, asOfDate])
+  @@map("real_bank_balance")
+}
+
+/// ENT-32 — piutang terbuka pada satu tanggal potret.
+model PiutangTerbuka {
+  id            String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  fiscalYearId  String?        @map("fiscal_year_id") @db.Uuid
+  snapshotDate  DateTime       @map("snapshot_date") @db.Date
+  granularity   RincianPiutang
+  invoiceNumber String?        @map("invoice_number")
+  invoiceDate   DateTime?      @map("invoice_date") @db.Date
+  dueDate       DateTime?      @map("due_date") @db.Date
+  customer      String
+  amount        Decimal        @db.Decimal(18, 2)
+  outstanding   Decimal        @db.Decimal(18, 2)
+  source        SumberData
+  syncRunId     String         @map("sync_run_id") @db.Uuid
+
+  tahun   TahunAnggaran?  @relation(fields: [fiscalYearId], references: [id], onDelete: SetNull)
+  sinkron SinkronisasiRun @relation(fields: [syncRunId], references: [id], onDelete: Cascade)
+
+  @@index([snapshotDate])
+  @@map("ar_open")
+}
