@@ -1,0 +1,37 @@
+/** DTO master proyek (US-15, API-07, FR-03, FR-04). */
+import { createZodDto } from 'nestjs-zod';
+import { z } from 'zod';
+import { TAHUN_MAKSIMUM, TAHUN_MINIMUM, skemaKategoriPendapatan } from '@hibudget/shared';
+
+const skemaTahun = z.coerce.number().int().min(TAHUN_MINIMUM).max(TAHUN_MAKSIMUM);
+const skemaProdukJurnal = z
+  .string()
+  .trim()
+  .max(200)
+  .transform((v) => (v === '' ? null : v))
+  .nullable()
+  .optional();
+
+export const skemaSaringanProyek = z.object({ year: skemaTahun.optional() });
+export class DtoSaringanProyek extends createZodDto(skemaSaringanProyek) {}
+
+export const skemaTambahProyek = z.object({
+  year: skemaTahun,
+  name: z.string().trim().min(2, 'Nama proyek wajib diisi.').max(200),
+  category: skemaKategoriPendapatan,
+  revenueAccountId: z.string().uuid('Akun pendapatan wajib dipilih.'),
+  jurnalProductName: skemaProdukJurnal,
+});
+export class DtoTambahProyek extends createZodDto(skemaTambahProyek) {}
+
+export const skemaUbahProyek = z
+  .object({
+    name: z.string().trim().min(2).max(200).optional(),
+    revenueAccountId: z.string().uuid().optional(),
+    jurnalProductName: skemaProdukJurnal,
+  })
+  .refine((v) => Object.keys(v).length > 0, 'Tidak ada yang diubah.');
+export class DtoUbahProyek extends createZodDto(skemaUbahProyek) {}
+
+export const skemaUbahKategori = z.object({ year: skemaTahun, category: skemaKategoriPendapatan });
+export class DtoUbahKategori extends createZodDto(skemaUbahKategori) {}

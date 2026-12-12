@@ -5,6 +5,19 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-15 — Master proyek & kategori pendapatan
+
+- Migrasi `us_15_master_proyek`: ENT-07 `project`, ENT-08 `project_year` (kategori unik per
+  proyek × tahun anggaran), enum `kategori_pendapatan` dengan empat kategori (FR-04, K-26).
+- API-07 `GET /projects?year=` (seluruh peran), `POST /projects`, `PATCH /projects/:id`
+  (menautkan produk Jurnal, BR-10), `PATCH /projects/:id/category` — Asisten Manajer Finance
+  (Direktur lewat Super User), hanya selama tahun anggarannya dapat disunting. Audit tiap
+  perubahan.
+- Proyek tanpa produk Jurnal diperbolehkan (K-16). Kode mengikuti mockup: `P-27-01`.
+- Akun proyek wajib akun pendapatan COA (ERR-04).
+- Web: layar **Proyek & Kategori** sesuai `P.proyek`; modal Tambah proyek diberi isian akun
+  pendapatan (`DOCS/issues/2026-12-12_tambah-proyek-butuh-akun.md`).
+
 ### US-14 — Daftar akun (COA) dan lokasi akun
 
 - API-06 `GET /accounts?section=&unbudgeted=&q=` — akun laba rugi (pendapatan, HPP, beban

@@ -11,6 +11,7 @@ import { GaleriKomponen } from '../halaman/GaleriKomponen';
 import { HalamanAkun } from '../halaman/HalamanAkun';
 import { HalamanAudit } from '../halaman/HalamanAudit';
 import { HalamanPengguna } from '../halaman/HalamanPengguna';
+import { HalamanProyek } from '../halaman/HalamanProyek';
 import { HalamanTahunAnggaran } from '../halaman/HalamanTahunAnggaran';
 import { KepalaHalaman, type StatusJurnal } from './KepalaHalaman';
 import { MenuSamping } from './MenuSamping';
@@ -39,6 +40,7 @@ function Isi({ kunci }: { kunci: string }) {
   if (kunci === 'audit') return <HalamanAudit />;
   if (kunci === 'tahun') return <HalamanTahunAnggaran />;
   if (kunci === 'akun') return <HalamanAkun />;
+  if (kunci === 'proyek') return <HalamanProyek />;
 
   const menu = cariMenu(kunci);
   if (!menu) return null;

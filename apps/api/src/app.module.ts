@@ -10,6 +10,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
 import { UndanganModule } from './undangan/undangan.module.js';
 import { TahunAnggaranModule } from './tahun-anggaran/tahun-anggaran.module.js';
 import { AkunModule } from './akun/akun.module.js';
+import { ProyekModule } from './proyek/proyek.module.js';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { AkunModule } from './akun/akun.module.js';
     PenggunaModule,
     TahunAnggaranModule,
     AkunModule,
+    ProyekModule,
     KesehatanModule,
   ],
 })
