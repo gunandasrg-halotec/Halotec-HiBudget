@@ -9,6 +9,7 @@ import { UndanganService, type KeadaanUndangan } from './undangan.service.js';
 import { DtoAktivasi, DtoLupa } from './dto.js';
 import { PenggunaSaatIni, Publik } from '../auth/publik.decorator.js';
 import { Butuh } from '../akses/dekorator.js';
+import { peranAktor, type KodePeran } from '@hibudget/shared';
 import type { MuatanAkses } from '../auth/auth.service.js';
 import type { PermintaanBersesi } from '../auth/penjaga-sesi.js';
 
@@ -22,7 +23,7 @@ export class UndanganController {
   async kirim(@Param('id', new ParseUUIDPipe()) id: string, @PenggunaSaatIni() aktor: MuatanAkses) {
     const hasil = await this.undangan.kirim(id, 'undangan', {
       id: aktor.sub,
-      peran: aktor.peran[0] ?? 'admin',
+      peran: peranAktor(aktor.peran as KodePeran[], aktor.super),
     });
     return { kedaluwarsa: hasil.kedaluwarsa.toISOString(), tautan: hasil.tautan };
   }

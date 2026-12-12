@@ -25,7 +25,8 @@ import { galat } from '../galat.js';
 /** Pelaku perubahan; diambil dari sesi pemanggil. */
 export interface Aktor {
   id: string;
-  peran: string;
+  /** Peran yang dicatat di `audit_log`; `null` bila pelaku tidak memegang peran. */
+  peran: string | null;
 }
 
 export interface RingkasanPengguna {

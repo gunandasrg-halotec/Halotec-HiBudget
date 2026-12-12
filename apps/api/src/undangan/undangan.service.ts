@@ -47,7 +47,7 @@ export class UndanganService {
   async kirim(
     penggunaId: string,
     tujuan: TujuanUndangan,
-    aktor: { id: string; peran: string } | null,
+    aktor: { id: string; peran: string | null } | null,
   ): Promise<HasilUndangan> {
     const pengguna = await this.prisma.pengguna.findUnique({ where: { id: penggunaId } });
     if (!pengguna) throw new NotFoundException(galat('ERR-04', 'Pengguna tidak ditemukan.'));

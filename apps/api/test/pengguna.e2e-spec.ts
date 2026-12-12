@@ -196,6 +196,22 @@ describe('Menambah pengguna (FR-44b, FR-44d)', () => {
     });
     expect(audit).toHaveLength(1);
     expect(audit[0]!.actorUserId).toBe(idAdmin);
+    expect(audit[0]!.actorRole).toBe('admin');
+  });
+
+  it('tindakan Super User dicatat dengan penanda peran Direktur (SRS-S08)', async () => {
+    const kukiDir = await masukSebagai(SUREL_DIR);
+
+    const res = await request(app.getHttpServer())
+      .post(JALUR('users'))
+      .set('Cookie', kukiDir)
+      .send({ nama: 'Dibuat Direktur', email: SUREL_BARU, peran: ['ama'], cakupan: 'all' });
+    expect(res.status).toBe(201);
+
+    const audit = await prisma.logAudit.findFirst({
+      where: { entityId: res.body.pengguna.id as string, action: 'pengguna.ditambahkan' },
+    });
+    expect(audit!.actorRole).toBe('dir');
   });
 
   it('menolak surel yang sudah terdaftar', async () => {
