@@ -3,7 +3,7 @@
 **Untuk** : Tim Web · Pemilik produk · **Dari** : sesi Claude Code (penutupan handover Sprint 1)
 **Tanggal** : 2026-12-12
 **Acuan** : Mockup v1.0 `DOCS/design/mockup/index.html` (`P.user`, `P.audit`, `renderSide`, modal `addUser`) · Handover Sprint 1 rev. 2 butir 2.3 · K-01
-**Status** : Sebagian ditutup (perbaikan di cabang `claude/project-thread-9957zm`); tiga butir menunggu keputusan
+**Status** : Ditutup (perbaikan di cabang `claude/project-thread-9957zm`; tiga butir diputuskan pemilik produk 2026-12-12)
 **Memblokir** : Tidak
 
 ## Cara memeriksa
@@ -52,4 +52,10 @@ untuk Admin).
 
 ## Keputusan
 
-<diisi pemilik produk>
+Diputuskan pemilik produk (Gunanda), 2026-12-12:
+
+1. **Layar Masuk dan Aktivasi diterima apa adanya.** Mockup tidak perlu ditambah.
+2. **Kode pengguna tetap potongan ID** (delapan karakter pertama UUID). Tidak ada kolom kode
+   baru di ENT-03.
+3. **Log Audit tetap terbaru di atas, menyebut nama orang + peran.** Tidak mengikuti urutan
+   dan isi mockup.

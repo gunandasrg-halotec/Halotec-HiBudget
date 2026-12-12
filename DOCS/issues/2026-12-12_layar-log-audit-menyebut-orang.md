@@ -4,7 +4,7 @@
 **Tanggal** : 2026-12-12
 **Acuan** : Mockup v1.0 layar Log Audit (`P.audit`, `addLog`) · PRD v1.0 FR-45 · NFR-03 ·
 SRS v1.0 ENT-24, API-36, SRS-A05, SRS-S08
-**Status** : Terbuka
+**Status** : Ditutup (keputusan pemilik produk 2026-12-12)
 **Memblokir** : Tidak — US-12 selesai dengan asumsi di bawah.
 
 ## Kondisi sekarang
@@ -47,4 +47,6 @@ utama (K-01).
 
 ## Keputusan
 
-<diisi arsitek/pemilik produk>
+Diputuskan pemilik produk (Gunanda), 2026-12-12: kolom Pelaku tetap menyebut **nama orang
++ peran**, dan log tetap diurutkan dari yang terbaru. Lihat
+`2026-12-12_perbandingan-visual-mockup-sprint-1.md`.
