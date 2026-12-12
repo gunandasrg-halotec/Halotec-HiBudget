@@ -208,3 +208,39 @@ export function ubahStatusPengguna(
 export function kirimSetelUlang(id: string): Promise<{ kedaluwarsa: string; tautan?: string }> {
   return panggil(`/users/${id}/reset-password`, { method: 'POST' });
 }
+
+// ───────────────────────────────────────────────────────────────────────────────
+// US-12 — log audit (API-36, FR-45).
+// ───────────────────────────────────────────────────────────────────────────────
+
+export interface PelakuLog {
+  id: string | null;
+  nama: string | null;
+  peran: string | null;
+}
+
+export interface BarisLog {
+  id: string;
+  waktu: string;
+  pelaku: PelakuLog | null;
+  aksi: string;
+  entitas: string;
+  entitasId: string | null;
+  ringkasan: string;
+}
+
+export interface HalamanLog {
+  baris: BarisLog[];
+  berikutnya: string | null;
+}
+
+/** API-36 `GET /audit` — log audit dari yang terbaru. */
+export function ambilLogAudit(
+  pilihan: { cursor?: string; limit?: number } = {},
+): Promise<HalamanLog> {
+  const kueri = new URLSearchParams();
+  if (pilihan.cursor) kueri.set('cursor', pilihan.cursor);
+  if (pilihan.limit) kueri.set('limit', String(pilihan.limit));
+  const sisa = kueri.toString();
+  return panggil<HalamanLog>(`/audit${sisa ? `?${sisa}` : ''}`);
+}
