@@ -10,17 +10,17 @@ import { GalatApi, ambilLogAudit } from '../api';
 import type { HalamanLog } from '../api';
 import { BungkusTabel, Catatan, Tabel, Tombol } from '../komponen';
 
-/** Waktu setempat, seperti kolom `mono` pada mockup. */
+/**
+ * Waktu setempat berbentuk `2027-03-30 11:02`, seperti kolom `mono` pada mockup v1.0.
+ */
 export function waktuLog(iso: string): string {
   const waktu = new Date(iso);
   if (Number.isNaN(waktu.getTime())) return iso;
-  return waktu.toLocaleString('id-ID', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  const d = (n: number) => String(n).padStart(2, '0');
+  return (
+    `${waktu.getFullYear()}-${d(waktu.getMonth() + 1)}-${d(waktu.getDate())} ` +
+    `${d(waktu.getHours())}:${d(waktu.getMinutes())}`
+  );
 }
 
 function pesanGalat(e: unknown): string {

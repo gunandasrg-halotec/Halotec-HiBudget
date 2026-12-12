@@ -7,6 +7,7 @@
  * Tidak ada kolom kata sandi di mana pun (FR-44d, K-37).
  */
 import { useMemo, useState } from 'react';
+import type { ButtonHTMLAttributes } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   KODE_CAKUPAN,
@@ -72,6 +73,31 @@ const CAKUPAN_KHAS: Record<KodePeran, string> = {
   staff_jkt: 'Akun/lokasi Jakarta',
   admin: 'Semua unit',
 };
+
+/**
+ * Tindakan baris berupa tautan teks yang dipisah titik tengah, seperti kolom terakhir
+ * tabel pengguna pada mockup v1.0. Tetap `<button>` agar dapat dinonaktifkan dan terbaca
+ * pembaca layar sebagai tindakan, bukan perpindahan halaman.
+ */
+function TombolTautan({
+  warna = 'biasa',
+  className,
+  ...sisa
+}: ButtonHTMLAttributes<HTMLButtonElement> & { warna?: 'biasa' | 'ok' | 'bahaya' }) {
+  const KELAS_WARNA = { biasa: 'text-merek-tua', ok: 'text-ok', bahaya: 'text-bahaya' };
+  return (
+    <button
+      type="button"
+      {...sisa}
+      className={[
+        'cursor-pointer bg-transparent p-0 underline underline-offset-2',
+        'disabled:cursor-not-allowed disabled:no-underline disabled:opacity-45',
+        KELAS_WARNA[warna],
+        className ?? '',
+      ].join(' ')}
+    />
+  );
+}
 
 function CipStatus({ pengguna }: { pengguna: RingkasanPengguna }) {
   if (pengguna.status === 'menunggu_aktivasi') return <Cip ragam="ingat">Menunggu aktivasi</Cip>;
@@ -332,27 +358,25 @@ export function HalamanPengguna() {
                     </td>
                     <td>
                       {bolehUbah ? (
-                        <div className="flex flex-wrap items-center gap-2 text-[13px]">
+                        <div className="text-[13px] whitespace-nowrap">
                           {p.status === 'menunggu_aktivasi' ? (
-                            <Tombol
-                              ukuran="kecil"
+                            <TombolTautan
                               disabled={sibuk}
                               onClick={() => mutasiUndangan.mutate({ id: p.id, email: p.email })}
                             >
                               Kirim ulang undangan
-                            </Tombol>
+                            </TombolTautan>
                           ) : (
-                            <Tombol
-                              ukuran="kecil"
+                            <TombolTautan
                               disabled={sibuk || nonaktif}
                               onClick={() => mutasiSetelUlang.mutate({ id: p.id, email: p.email })}
                             >
                               Setel ulang kata sandi
-                            </Tombol>
+                            </TombolTautan>
                           )}
-                          <Tombol
-                            ukuran="kecil"
-                            ragam={nonaktif ? 'ok' : 'bahaya'}
+                          <span className="text-redup"> · </span>
+                          <TombolTautan
+                            warna={nonaktif ? 'ok' : 'bahaya'}
                             disabled={sibuk || p.id === saya.id}
                             title={
                               p.id === saya.id
@@ -367,7 +391,7 @@ export function HalamanPengguna() {
                             }
                           >
                             {nonaktif ? 'Aktifkan' : 'Nonaktifkan'}
-                          </Tombol>
+                          </TombolTautan>
                         </div>
                       ) : null}
                     </td>

@@ -142,6 +142,10 @@ describe('waktuLog', () => {
     expect(waktuLog('2026-12-12T08:30:00.000Z')).toMatch(/2026/);
   });
 
+  it('memakai bentuk `YYYY-MM-DD HH:mm` seperti mockup v1.0', () => {
+    expect(waktuLog('2026-12-12T08:30:00.000Z')).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
+  });
+
   it('mengembalikan nilai apa adanya bila bukan waktu yang sah', () => {
     expect(waktuLog('bukan-waktu')).toBe('bukan-waktu');
   });

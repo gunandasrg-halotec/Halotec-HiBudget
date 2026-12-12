@@ -1,5 +1,6 @@
 /** Menu samping — mengikuti `#side` dan `.nav` pada mockup v1.0. */
 import type { KodePeran } from '@hibudget/shared';
+import logoHalotec from '../aset/logo-halotec.jpg';
 import { gabung } from '../komponen';
 import { KELOMPOK_MENU, menuUntuk } from './navigasi';
 import { usePenggunaMasuk } from './sesi';
@@ -17,11 +18,12 @@ export function MenuSamping({ jalurAktif, onPilih, jumlahMenunggu = 0 }: PropMen
 
   return (
     <aside className="sticky top-0 h-screen self-start overflow-auto border-r border-garis bg-kartu px-2.5 py-3.5">
+      {/* `.logo` pada mockup v1.0: logo HALOTEC Indonesia di atas nama aplikasi. */}
       <div className="flex flex-col items-start gap-1 px-2.5 pt-1.5 pb-3.5">
+        <img src={logoHalotec} alt="HALOTEC Indonesia" className="block h-auto w-[104px]" />
         <span className="text-[17px] font-bold tracking-[-0.01em] text-arang">
           Hi<b className="font-bold text-merek">Budget</b>
         </span>
-        <span className="text-[11px] text-redup">PT Halotec Indonesia</span>
       </div>
 
       <nav aria-label="Menu utama">
