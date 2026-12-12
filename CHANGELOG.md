@@ -5,6 +5,22 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-13 — Tahun anggaran
+
+- API-05 `GET /fiscal-years` (seluruh peran), `POST /fiscal-years` (GAF Manajer, Admin,
+  Direktur lewat Super User), `PATCH /fiscal-years/:year` untuk saldo kas awal (juga Asisten
+  Manajer Finance). Setiap perubahan menulis satu baris audit dalam transaksi yang sama.
+- **Satu tahun aktif**: tahun terbaru yang belum ditutup, dihitung (`tahunAktif` di
+  `@hibudget/shared`), tidak disimpan. Bilah atas kini memakai tahun aktif dari API, bukan
+  angka 2027 yang ditulis tetap.
+- Tahun baru selalu berstatus `penyusunan`; perubahan saldo kas awal ditolak bila tahunnya
+  `diajukan` atau `ditutup` (ERR-03), Super User pun.
+- Kemampuan baru `kelola_tahun_anggaran` mengikuti mockup; dicatat di
+  `DOCS/issues/2026-12-12_hak-tahun-anggaran.md`.
+- Web: layar **Tahun Anggaran** sesuai `P.tahun` (Tahun · Status · Versi Berlaku · Catatan).
+- Pembantu uji e2e bersama `apps/api/test/bantu-e2e.ts` untuk cerita Sprint 2.
+- Tanpa migrasi Prisma: ENT-04 sudah ada sejak US-02.
+
 ### US-12 — Log audit hanya-tambah dan layarnya
 
 - API-36 `GET /audit?entity=&entityId=&from=&to=&limit=&cursor=` — hanya GAF Manajer dan Admin

@@ -30,6 +30,10 @@ async function gambar(pengguna: ProfilSaya) {
     basisData: 'ok',
     waktu: new Date().toISOString(),
   });
+  vi.spyOn(api, 'ambilTahunAnggaran').mockResolvedValue({
+    aktif: 2027,
+    daftar: [{ id: 't-2027', year: 2027, status: 'penyusunan', openingCash: '0.00', aktif: true }],
+  });
 
   const klien = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const hasil = render(
@@ -111,9 +115,9 @@ describe('TataLetak', () => {
     await gambar(profil({ peran: ['dir'], super: true }));
     // Layar yang belum dibangun menyebut cerita pembangunnya; Log Audit sendiri
     // sudah jadi sejak US-12 dan diuji di `halaman/audit.test.tsx`.
-    await userEvent.click(screen.getByRole('link', { name: 'Tahun Anggaran' }));
-    expect(screen.getByRole('heading', { name: 'Tahun Anggaran' })).toBeInTheDocument();
-    expect(screen.getByText(/US-13/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'Kotak Persetujuan' }));
+    expect(screen.getByRole('heading', { name: 'Kotak Persetujuan' })).toBeInTheDocument();
+    expect(screen.getByText(/US-33/)).toBeInTheDocument();
   });
 
   it('mengalihkan jalur yang tidak boleh dilihat ke menu pertama pengguna', async () => {
@@ -124,7 +128,7 @@ describe('TataLetak', () => {
 
   it('menampilkan nama, peran, cakupan, dan tahun anggaran', async () => {
     await gambar(profil());
-    expect(screen.getByText('Tahun anggaran 2027')).toBeInTheDocument();
+    expect(await screen.findByText('Tahun anggaran 2027')).toBeInTheDocument();
     expect(screen.getByText('Asisten Manajer Finance')).toBeInTheDocument();
     expect(screen.getByText(/Semua unit/)).toBeInTheDocument();
     expect(screen.getByText(/^Jurnal:/)).toBeInTheDocument();

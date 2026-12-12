@@ -5,18 +5,17 @@
 import { useEffect } from 'react';
 import type { KodePeran } from '@hibudget/shared';
 import { useQuery } from '@tanstack/react-query';
-import { ambilKesehatan } from '../api';
+import { ambilKesehatan, ambilTahunAnggaran } from '../api';
 import { Catatan, Kartu, IsiKartu, KepalaKartu, PenyediaToast } from '../komponen';
 import { GaleriKomponen } from '../halaman/GaleriKomponen';
 import { HalamanAudit } from '../halaman/HalamanAudit';
 import { HalamanPengguna } from '../halaman/HalamanPengguna';
+import { HalamanTahunAnggaran } from '../halaman/HalamanTahunAnggaran';
 import { KepalaHalaman, type StatusJurnal } from './KepalaHalaman';
 import { MenuSamping } from './MenuSamping';
 import { cariMenu, menuAwal, menuUntuk } from './navigasi';
 import { useRute } from './rute';
 import { usePenggunaMasuk } from './sesi';
-
-const TAHUN_ANGGARAN = 2027;
 
 function HalamanBelumDibangun({ judul, cerita }: { judul: string; cerita: string }) {
   return (
@@ -37,6 +36,7 @@ function Isi({ kunci }: { kunci: string }) {
   // Layar yang sudah dibangun menggambar kepala halamannya sendiri (pola `head()` mockup).
   if (kunci === 'user') return <HalamanPengguna />;
   if (kunci === 'audit') return <HalamanAudit />;
+  if (kunci === 'tahun') return <HalamanTahunAnggaran />;
 
   const menu = cariMenu(kunci);
   if (!menu) return null;
@@ -67,6 +67,8 @@ export function TataLetak() {
   }, [bolehDilihat, tujuan, pergiKe]);
 
   const { data } = useQuery({ queryKey: ['kesehatan'], queryFn: ambilKesehatan });
+  // "Satu tahun aktif" (US-13): tahun terbaru yang belum ditutup, ditetapkan API.
+  const { data: tahun } = useQuery({ queryKey: ['tahun-anggaran'], queryFn: ambilTahunAnggaran });
 
   // Status Jurnal yang sesungguhnya berasal dari US-33; sementara ini diambil dari
   // kesiapan API dan basis data agar lencananya hidup.
@@ -82,7 +84,11 @@ export function TataLetak() {
       <div className="grid min-h-screen grid-cols-[244px_1fr]">
         <MenuSamping jalurAktif={tujuan} onPilih={pergiKe} />
         <section className="min-w-0">
-          <KepalaHalaman judul={judul} tahunAnggaran={TAHUN_ANGGARAN} statusJurnal={statusJurnal} />
+          <KepalaHalaman
+            judul={judul}
+            tahunAnggaran={tahun?.aktif ?? null}
+            statusJurnal={statusJurnal}
+          />
           <Isi kunci={tujuan} />
         </section>
       </div>
