@@ -5,6 +5,25 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-06 — Masuk dengan akun lokal
+
+- API-01 `POST /auth/login`, API-02 `POST /auth/refresh` dan `/auth/logout`, API-03 `GET /me`.
+- Kata sandi Argon2id dengan parameter SRS-S01 (m=64MB, t=3, p=4), minimal 12 karakter.
+- Sesi memakai JWT akses 15 menit dan token penyegar 7 hari pada cookie `httpOnly`,
+  `SameSite=Lax`, `Secure` di produksi (SRS-S02). Token penyegar diputar setiap pembaruan;
+  hanya hash SHA-256-nya yang disimpan di tabel `session`, sehingga sesi dapat dicabut.
+- Lima percobaan gagal berturut-turut mengunci akun 15 menit; setiap percobaan, penguncian,
+  masuk, dan keluar tercatat di `audit_log` (SRS-S04).
+- Penyedia autentikasi berada di balik antarmuka `PenyediaAuth` (SRS-S03), sehingga penyedia
+  lain dapat ditambahkan tanpa mengubah pengendali maupun penjaga.
+- Seluruh titik akhir tertutup secara bawaan; `@Publik()` membuka yang perlu terbuka.
+- Validasi masukan memakai Zod lewat `nestjs-zod`; galat mengikuti bentuk baku `ERR-01`.
+- Migrasi `US-06_sesi_dan_audit`: tabel `session`, tabel `audit_log` (ENT-24) beserta pemicu
+  yang menolak `UPDATE` dan `DELETE` (SRS-D05), serta kolom penguncian pada `user`.
+- Web: layar masuk, gerbang sesi yang mencoba `refresh` sekali sebelum meminta masuk ulang,
+  identitas dan tombol keluar di kepala halaman; pemilih peran sementara US-05 dicabut.
+- `pnpm seed:dev` membuat tujuh pengguna contoh untuk pengembangan.
+
 ### US-05 — Kerangka tata letak aplikasi
 
 - `apps/web/src/tataletak/`: menu samping (kelompok dan 15 menu dari mockup, lengkap dengan

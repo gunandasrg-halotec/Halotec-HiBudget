@@ -1,7 +1,8 @@
 /** Menu samping — mengikuti `#side` dan `.nav` pada mockup v1.0. */
+import type { KodePeran } from '@hibudget/shared';
 import { gabung } from '../komponen';
 import { KELOMPOK_MENU, menuUntuk } from './navigasi';
-import { useSesi } from './sesi';
+import { usePenggunaMasuk } from './sesi';
 
 export interface PropMenuSamping {
   jalurAktif: string;
@@ -11,8 +12,8 @@ export interface PropMenuSamping {
 }
 
 export function MenuSamping({ jalurAktif, onPilih, jumlahMenunggu = 0 }: PropMenuSamping) {
-  const { pengguna } = useSesi();
-  const menu = menuUntuk(pengguna.peran);
+  const pengguna = usePenggunaMasuk();
+  const menu = menuUntuk(pengguna.peran as KodePeran[], pengguna.super);
 
   return (
     <aside className="sticky top-0 h-screen self-start overflow-auto border-r border-garis bg-kartu px-2.5 py-3.5">

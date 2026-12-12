@@ -5,6 +5,7 @@ packages:
 # Hanya dependensi di bawah ini yang boleh menjalankan skrip pemasangan (build).
 # `false` berarti skripnya sengaja dilewati.
 allowBuilds:
+  argon2: true
   '@prisma/client': true
   '@prisma/engines': true
   '@swc/core': true

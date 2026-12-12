@@ -12,6 +12,9 @@ concurrency:
 
 env:
   TZ: Asia/Jakarta
+  # Nilai uji saja; rahasia sesungguhnya tidak pernah ada di repositori (SRS-O02).
+  JWT_SECRET: rahasia-integrasi-berkesinambungan-yang-panjang
+  APP_BASE_URL: http://localhost:5173
 
 jobs:
   pemeriksaan:

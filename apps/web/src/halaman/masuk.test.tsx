@@ -1,0 +1,134 @@
+/** Uji layar masuk dan gerbang sesi (US-06, FR-44). */
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { App } from '../App';
+import * as api from '../api';
+import { GalatApi } from '../api';
+
+function gambar() {
+  const klien = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={klien}>
+      <App />
+    </QueryClientProvider>,
+  );
+}
+
+function tanpaSesi() {
+  vi.spyOn(api, 'ambilSaya').mockRejectedValue(new GalatApi(401, 'ERR-01', 'Belum masuk.'));
+  vi.spyOn(api, 'perbaruiSesi').mockRejectedValue(new GalatApi(401, 'ERR-01', 'Sesi berakhir.'));
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('Gerbang sesi', () => {
+  it('menampilkan layar masuk saat belum ada sesi', async () => {
+    tanpaSesi();
+    gambar();
+    expect(await screen.findByRole('button', { name: 'Masuk' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Surel')).toBeInTheDocument();
+    expect(screen.getByLabelText('Kata sandi')).toHaveAttribute('type', 'password');
+  });
+
+  it('mencoba memperbarui sesi sebelum meminta masuk kembali (SRS-S02)', async () => {
+    vi.spyOn(api, 'ambilSaya').mockRejectedValue(new GalatApi(401, 'ERR-01', 'Sesi berakhir.'));
+    const perbarui = vi.spyOn(api, 'perbaruiSesi').mockResolvedValue({
+      id: 'p-1',
+      email: 'amf@halotec.co.id',
+      nama: 'Asisten Manajer Finance',
+      peran: ['amf'],
+      cakupan: 'all',
+      super: false,
+    });
+    vi.spyOn(api, 'ambilKesehatan').mockResolvedValue({
+      status: 'ok',
+      layanan: 'hibudget-api',
+      versi: '0.1.0',
+      basisData: 'ok',
+      waktu: new Date().toISOString(),
+    });
+
+    gambar();
+
+    expect(await screen.findByRole('navigation', { name: 'Menu utama' })).toBeInTheDocument();
+    expect(perbarui).toHaveBeenCalledOnce();
+  });
+});
+
+describe('HalamanMasuk', () => {
+  it('mengirim surel dan kata sandi ke API', async () => {
+    tanpaSesi();
+    const masuk = vi.spyOn(api, 'masuk').mockResolvedValue({
+      id: 'p-1',
+      email: 'amf@halotec.co.id',
+      nama: 'Asisten Manajer Finance',
+      peran: ['amf'],
+      cakupan: 'all',
+      super: false,
+    });
+    vi.spyOn(api, 'ambilKesehatan').mockResolvedValue({
+      status: 'ok',
+      layanan: 'hibudget-api',
+      versi: '0.1.0',
+      basisData: 'ok',
+      waktu: new Date().toISOString(),
+    });
+
+    gambar();
+    await userEvent.type(await screen.findByLabelText('Surel'), 'amf@halotec.co.id');
+    await userEvent.type(screen.getByLabelText('Kata sandi'), 'KataSandiUjiCoba2026');
+    await userEvent.click(screen.getByRole('button', { name: 'Masuk' }));
+
+    expect(masuk).toHaveBeenCalledWith('amf@halotec.co.id', 'KataSandiUjiCoba2026');
+    expect(await screen.findByRole('navigation', { name: 'Menu utama' })).toBeInTheDocument();
+  });
+
+  it('menampilkan pesan galat dari API tanpa membocorkan sebabnya', async () => {
+    tanpaSesi();
+    vi.spyOn(api, 'masuk').mockRejectedValue(
+      new GalatApi(401, 'ERR-01', 'Surel atau kata sandi salah.'),
+    );
+
+    gambar();
+    await userEvent.type(await screen.findByLabelText('Surel'), 'amf@halotec.co.id');
+    await userEvent.type(screen.getByLabelText('Kata sandi'), 'SalahSekaliIni2026');
+    await userEvent.click(screen.getByRole('button', { name: 'Masuk' }));
+
+    expect(await screen.findByRole('note')).toHaveTextContent('Surel atau kata sandi salah.');
+    expect(screen.getByRole('button', { name: 'Masuk' })).toBeEnabled();
+  });
+
+  it('menampilkan pesan akun terkunci apa adanya (SRS-S04)', async () => {
+    tanpaSesi();
+    vi.spyOn(api, 'masuk').mockRejectedValue(
+      new GalatApi(
+        401,
+        'ERR-01',
+        'Akun terkunci sampai 21.30.00 setelah beberapa percobaan gagal.',
+      ),
+    );
+
+    gambar();
+    await userEvent.type(await screen.findByLabelText('Surel'), 'amf@halotec.co.id');
+    await userEvent.type(screen.getByLabelText('Kata sandi'), 'SalahSekaliIni2026');
+    await userEvent.click(screen.getByRole('button', { name: 'Masuk' }));
+
+    expect(await screen.findByRole('note')).toHaveTextContent('Akun terkunci');
+  });
+
+  it('memberi pesan ramah saat server tidak terjangkau', async () => {
+    tanpaSesi();
+    vi.spyOn(api, 'masuk').mockRejectedValue(new TypeError('Failed to fetch'));
+
+    gambar();
+    await userEvent.type(await screen.findByLabelText('Surel'), 'amf@halotec.co.id');
+    await userEvent.type(screen.getByLabelText('Kata sandi'), 'KataSandiUjiCoba2026');
+    await userEvent.click(screen.getByRole('button', { name: 'Masuk' }));
+
+    expect(await screen.findByRole('note')).toHaveTextContent('Tidak dapat menghubungi server');
+  });
+});

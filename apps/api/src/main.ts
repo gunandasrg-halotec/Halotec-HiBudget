@@ -2,6 +2,8 @@ import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
 import { Logger } from '@nestjs/common';
+import fastifyCookie from '@fastify/cookie';
+import { ZodValidationPipe } from 'nestjs-zod';
 import { AppModule } from './app.module.js';
 import { AWALAN_API } from './konstanta.js';
 
@@ -9,7 +11,14 @@ async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, new FastifyAdapter());
 
   app.setGlobalPrefix(AWALAN_API);
-  // Validasi masukan memakai Zod lewat nestjs-zod, dipasang bersama DTO pertama (SRS §3).
+
+  // Sesi memakai cookie httpOnly (SRS-S02).
+  // Tipe pengaya @fastify/cookie tidak sejalan dengan pembungkus Nest; perilakunya tepat.
+  await app.register(fastifyCookie as never);
+
+  // Validasi masukan memakai Zod lewat nestjs-zod (SRS §3).
+  app.useGlobalPipes(new ZodValidationPipe());
+
   app.enableCors({
     origin: process.env.API_CORS_ORIGIN ?? 'http://localhost:5173',
     credentials: true,

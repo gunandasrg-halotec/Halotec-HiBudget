@@ -150,15 +150,19 @@ export const KELOMPOK_MENU = [
   'Sistem',
 ] as const;
 
-/** Menu yang boleh dilihat satu peran. */
-export function menuUntuk(peran: KodePeran): MenuAplikasi[] {
-  return MENU.filter((m) => m.peran.includes(peran));
+/**
+ * Menu yang boleh dilihat pengguna. Seorang pengguna dapat memegang lebih dari satu
+ * peran (ENT-03); Super User melihat seluruh menu (K-31, SRS-S08).
+ */
+export function menuUntuk(peran: KodePeran[], superUser = false): MenuAplikasi[] {
+  if (superUser) return MENU;
+  return MENU.filter((m) => m.peran.some((p) => peran.includes(p)));
 }
 
-/** Menu pertama yang boleh dibuka peran ini — tujuan saat jalur tidak dikenali. */
-export function menuAwal(peran: KodePeran): MenuAplikasi {
-  const pertama = menuUntuk(peran)[0];
-  if (!pertama) throw new Error(`Peran ${peran} tidak memiliki menu apa pun.`);
+/** Menu pertama yang boleh dibuka pengguna — tujuan saat jalur tidak dikenali. */
+export function menuAwal(peran: KodePeran[], superUser = false): MenuAplikasi {
+  const pertama = menuUntuk(peran, superUser)[0];
+  if (!pertama) throw new Error('Pengguna ini tidak memiliki menu apa pun.');
   return pertama;
 }
 

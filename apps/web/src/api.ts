@@ -9,8 +9,78 @@ export interface StatusKesehatan {
   waktu: string;
 }
 
-export async function ambilKesehatan(): Promise<StatusKesehatan> {
-  const res = await fetch(`${ALAMAT_API}/health`, { credentials: 'include' });
-  if (!res.ok) throw new Error(`API menjawab ${res.status}`);
-  return (await res.json()) as StatusKesehatan;
+/** Profil dari `GET /me` (API-03). */
+export interface ProfilSaya {
+  id: string;
+  email: string;
+  nama: string;
+  peran: string[];
+  cakupan: 'all' | 'medan' | 'jakarta';
+  super: boolean;
+}
+
+export class GalatApi extends Error {
+  constructor(
+    readonly status: number,
+    readonly kode: string | null,
+    pesan: string,
+  ) {
+    super(pesan);
+    this.name = 'GalatApi';
+  }
+}
+
+/**
+ * Pemanggil API tunggal. Seluruh permintaan membawa cookie sesi (`credentials: 'include'`);
+ * token tidak pernah disentuh JavaScript karena cookienya `httpOnly` (SRS-S02).
+ */
+async function panggil<T>(jalur: string, pilihan: RequestInit = {}): Promise<T> {
+  const res = await fetch(`${ALAMAT_API}${jalur}`, {
+    credentials: 'include',
+    headers: pilihan.body ? { 'content-type': 'application/json' } : undefined,
+    ...pilihan,
+  });
+
+  if (!res.ok) {
+    let kode: string | null = null;
+    let pesan = `API menjawab ${res.status}`;
+    try {
+      const badan = (await res.json()) as { kode?: string; pesan?: string; message?: string };
+      kode = badan.kode ?? null;
+      pesan = badan.pesan ?? badan.message ?? pesan;
+    } catch {
+      // Jawaban tanpa JSON — pesan baku dipakai.
+    }
+    throw new GalatApi(res.status, kode, pesan);
+  }
+
+  if (res.status === 204) return undefined as T;
+  return (await res.json()) as T;
+}
+
+export function ambilKesehatan(): Promise<StatusKesehatan> {
+  return panggil<StatusKesehatan>('/health');
+}
+
+/** API-01 — masuk; cookie sesi ditetapkan server. */
+export function masuk(email: string, kataSandi: string): Promise<ProfilSaya> {
+  return panggil<ProfilSaya>('/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ email, kataSandi }),
+  });
+}
+
+/** API-02 — keluar. */
+export function keluar(): Promise<{ keluar: true }> {
+  return panggil<{ keluar: true }>('/auth/logout', { method: 'POST' });
+}
+
+/** API-02 — memperbarui sesi yang hampir berakhir. */
+export function perbaruiSesi(): Promise<ProfilSaya> {
+  return panggil<ProfilSaya>('/auth/refresh', { method: 'POST' });
+}
+
+/** API-03 — profil pengguna yang sedang masuk. */
+export function ambilSaya(): Promise<ProfilSaya> {
+  return panggil<ProfilSaya>('/me');
 }
