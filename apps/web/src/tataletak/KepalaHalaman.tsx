@@ -1,11 +1,10 @@
 /**
  * Kepala halaman — mengikuti `#top` pada mockup v1.0: cip tahun anggaran, remah jalur,
- * lencana status Jurnal, lalu pengguna yang sedang masuk.
+ * lencana status Jurnal, lalu pengguna yang sedang masuk beserta tombol keluar.
  */
-import { KODE_PERAN, NAMA_PERAN, NAMA_CAKUPAN } from '@hibudget/shared';
-import type { KodePeran } from '@hibudget/shared';
-import { Cip } from '../komponen';
-import { inisial, useSesi } from './sesi';
+import { NAMA_CAKUPAN, NAMA_PERAN, type KodeCakupan, type KodePeran } from '@hibudget/shared';
+import { Cip, Tombol } from '../komponen';
+import { inisial, usePenggunaMasuk, useSesi } from './sesi';
 
 export type StatusJurnal =
   | { keadaan: 'sinkron'; waktu: string }
@@ -28,8 +27,13 @@ function lencanaJurnal(status: StatusJurnal) {
   return <Cip ragam="bahaya">Jurnal: tidak tersedia</Cip>;
 }
 
+function namaPeran(peran: string[]): string {
+  return peran.map((p) => NAMA_PERAN[p as KodePeran] ?? p).join(' · ');
+}
+
 export function KepalaHalaman({ judul, tahunAnggaran, statusJurnal }: PropKepalaHalaman) {
-  const { pengguna, gantiPeran } = useSesi();
+  const pengguna = usePenggunaMasuk();
+  const { keluar } = useSesi();
 
   return (
     <header className="sticky top-0 z-5 flex items-center gap-3.5 border-b-[3px] border-merek bg-kartu px-6 py-2.5">
@@ -39,27 +43,21 @@ export function KepalaHalaman({ judul, tahunAnggaran, statusJurnal }: PropKepala
       {lencanaJurnal(statusJurnal)}
 
       <div className="flex items-center gap-2">
-        <div className="grid h-[30px] w-[30px] place-items-center rounded-full bg-arang text-xs font-bold text-white">
+        <div
+          aria-hidden="true"
+          className="grid h-[30px] w-[30px] place-items-center rounded-full bg-arang text-xs font-bold text-white"
+        >
           {inisial(pengguna.nama)}
         </div>
         <div>
-          {/* Sementara sampai US-06: peran dapat diganti untuk memperagakan hak akses. */}
-          <label className="block text-xs font-semibold">
-            <span className="sr-only">Peran yang diperagakan</span>
-            <select
-              value={pengguna.peran}
-              onChange={(e) => gantiPeran(e.target.value as KodePeran)}
-              className="rounded-md border border-garis bg-kartu px-1.5 py-0.5 text-xs font-semibold"
-            >
-              {KODE_PERAN.map((p) => (
-                <option key={p} value={p}>
-                  {NAMA_PERAN[p]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="text-xs text-redup">{NAMA_CAKUPAN[pengguna.cakupan]}</div>
+          <b className="block text-xs">{pengguna.nama}</b>
+          <div className="text-xs text-redup">
+            {namaPeran(pengguna.peran)} · {NAMA_CAKUPAN[pengguna.cakupan as KodeCakupan]}
+          </div>
         </div>
+        <Tombol ukuran="kecil" onClick={() => void keluar()}>
+          Keluar
+        </Tombol>
       </div>
     </header>
   );

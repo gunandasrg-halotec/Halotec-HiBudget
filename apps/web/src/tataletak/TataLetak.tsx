@@ -3,6 +3,7 @@
  * pada mockup v1.0. Layar yang belum dibangun menampilkan penanda cerita pembangunnya.
  */
 import { useEffect } from 'react';
+import type { KodePeran } from '@hibudget/shared';
 import { useQuery } from '@tanstack/react-query';
 import { ambilKesehatan } from '../api';
 import { Catatan, Kartu, IsiKartu, KepalaKartu, PenyediaToast } from '../komponen';
@@ -11,7 +12,7 @@ import { KepalaHalaman, type StatusJurnal } from './KepalaHalaman';
 import { MenuSamping } from './MenuSamping';
 import { cariMenu, menuAwal, menuUntuk } from './navigasi';
 import { useRute } from './rute';
-import { useSesi } from './sesi';
+import { usePenggunaMasuk } from './sesi';
 
 const TAHUN_ANGGARAN = 2027;
 
@@ -46,14 +47,15 @@ function Isi({ kunci }: { kunci: string }) {
 }
 
 export function TataLetak() {
-  const { pengguna } = useSesi();
+  const pengguna = usePenggunaMasuk();
+  const peran = pengguna.peran as KodePeran[];
   const { jalur, pergiKe } = useRute();
 
   // Jalur yang tidak dikenali, atau yang tidak boleh dilihat peran ini, dialihkan
   // ke menu pertama yang tersedia (pola `allowed()` pada mockup).
   const bolehDilihat =
-    jalur === 'galeri' || menuUntuk(pengguna.peran).some((m) => m.kunci === jalur);
-  const tujuan = bolehDilihat ? jalur : menuAwal(pengguna.peran).kunci;
+    jalur === 'galeri' || menuUntuk(peran, pengguna.super).some((m) => m.kunci === jalur);
+  const tujuan = bolehDilihat ? jalur : menuAwal(peran, pengguna.super).kunci;
 
   useEffect(() => {
     if (!bolehDilihat) pergiKe(tujuan);

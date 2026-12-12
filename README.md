@@ -45,6 +45,7 @@ pnpm db:up                       # menyalakan PostgreSQL 17 (Docker)
 pnpm db:deploy                   # menjalankan migrasi Prisma
 pnpm db:seed                     # data awal: tujuh peran + pengguna Admin
 pnpm seed:jurnal                 # data uji dari berkas Jurnal nyata di DOCS/data/ (US-68)
+pnpm seed:dev                    # tujuh pengguna contoh untuk mencoba layar masuk (US-06)
 pnpm dev                         # API (http://localhost:3000) dan web (http://localhost:5173)
 #                                  layar: http://localhost:5173/#/dasbor · galeri komponen: #/galeri
 ```
@@ -77,6 +78,7 @@ curl http://localhost:3000/api/v1/health
 | `pnpm db:migrate`             | `prisma migrate dev` — membuat migrasi baru                  |
 | `pnpm db:seed`                | Data awal (SRS-O04); dapat dijalankan berulang               |
 | `pnpm seed:jurnal`            | Data uji dari ekspor Jurnal nyata, dengan rekonsiliasi       |
+| `pnpm seed:dev`               | Tujuh pengguna contoh (pengembangan saja); kata sandi dari `SEED_DEV_PASSWORD` |
 
 Uji API memakai Testcontainers, sehingga **Docker harus hidup** saat menjalankannya.
 

@@ -1,48 +1,79 @@
 /**
- * Sesi pengguna sementara (US-05).
+ * Sesi pengguna (US-06). Sumbernya `GET /me` (API-03); token tidak pernah disentuh
+ * JavaScript karena cookienya `httpOnly` (SRS-S02).
  *
- * Masuk yang sesungguhnya dibangun pada US-06; sampai itu ada, kerangka memakai
- * pengguna contoh yang perannya dapat diganti dari kepala halaman, agar
- * "menu mengikuti hak akses" dapat diperlihatkan dan diuji. Begitu US-06 selesai,
- * penyedia ini diisi dari `GET /api/v1/saya`.
+ * Saat sesi akses berakhir, satu kali `POST /auth/refresh` dicoba sebelum pengguna
+ * diminta masuk kembali.
  */
-import { createContext, useContext, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useMemo } from 'react';
 import type { ReactNode } from 'react';
-import { NAMA_PERAN, type KodeCakupan, type KodePeran } from '@hibudget/shared';
-
-export interface PenggunaSesi {
-  nama: string;
-  peran: KodePeran;
-  cakupan: KodeCakupan;
-}
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { GalatApi, ambilSaya, keluar as keluarApi, masuk as masukApi, perbaruiSesi } from '../api';
+import type { ProfilSaya } from '../api';
 
 interface IsiSesi {
-  pengguna: PenggunaSesi;
-  /** Sementara, sampai US-06: mengganti peran yang sedang diperagakan. */
-  gantiPeran: (peran: KodePeran) => void;
+  pengguna: ProfilSaya | null;
+  memuat: boolean;
+  masuk: (email: string, kataSandi: string) => Promise<void>;
+  keluar: () => Promise<void>;
 }
 
 const KonteksSesi = createContext<IsiSesi | null>(null);
 
-export function PenyediaSesi({
-  children,
-  peranAwal = 'dir',
-}: {
-  children: ReactNode;
-  peranAwal?: KodePeran;
-}) {
-  const [peran, setPeran] = useState<KodePeran>(peranAwal);
+async function ambilSesi(): Promise<ProfilSaya | null> {
+  try {
+    return await ambilSaya();
+  } catch (galat) {
+    if (galat instanceof GalatApi && galat.status === 401) {
+      // Sesi akses mungkin hanya kedaluwarsa; coba perbarui sekali (SRS-S02).
+      try {
+        return await perbaruiSesi();
+      } catch {
+        return null;
+      }
+    }
+    throw galat;
+  }
+}
+
+export function PenyediaSesi({ children }: { children: ReactNode }) {
+  const klien = useQueryClient();
+
+  const { data, isPending } = useQuery({
+    queryKey: ['saya'],
+    queryFn: ambilSesi,
+    retry: false,
+    staleTime: 5 * 60_000,
+  });
+
+  const mutasiMasuk = useMutation({
+    mutationFn: ({ email, kataSandi }: { email: string; kataSandi: string }) =>
+      masukApi(email, kataSandi),
+    onSuccess: (profil) => klien.setQueryData(['saya'], profil),
+  });
+
+  const mutasiKeluar = useMutation({
+    mutationFn: keluarApi,
+    onSuccess: () => {
+      klien.setQueryData(['saya'], null);
+      void klien.invalidateQueries();
+    },
+  });
+
+  const masuk = useCallback(
+    async (email: string, kataSandi: string) => {
+      await mutasiMasuk.mutateAsync({ email, kataSandi });
+    },
+    [mutasiMasuk],
+  );
+
+  const keluar = useCallback(async () => {
+    await mutasiKeluar.mutateAsync();
+  }, [mutasiKeluar]);
 
   const nilai = useMemo<IsiSesi>(
-    () => ({
-      pengguna: {
-        nama: `${NAMA_PERAN[peran]} (contoh)`,
-        peran,
-        cakupan: peran === 'staff_mdn' ? 'medan' : peran === 'staff_jkt' ? 'jakarta' : 'all',
-      },
-      gantiPeran: setPeran,
-    }),
-    [peran],
+    () => ({ pengguna: data ?? null, memuat: isPending, masuk, keluar }),
+    [data, isPending, masuk, keluar],
   );
 
   return <KonteksSesi.Provider value={nilai}>{children}</KonteksSesi.Provider>;
@@ -54,11 +85,19 @@ export function useSesi(): IsiSesi {
   return isi;
 }
 
-/** Inisial untuk avatar, contoh: "Asisten Manajer Finance" → "AM". */
+/** Sesi pengguna yang pasti ada; dipakai di dalam kerangka setelah masuk. */
+export function usePenggunaMasuk(): ProfilSaya {
+  const { pengguna } = useSesi();
+  if (!pengguna) throw new Error('Kerangka hanya digambar setelah pengguna masuk.');
+  return pengguna;
+}
+
+/** Inisial untuk avatar, contoh: "Rina Sari" → "RS". */
 export function inisial(nama: string): string {
   return nama
-    .replace(/\s*\(contoh\)\s*/, '')
-    .split(' ')
+    .replace(/\s*\([^)]*\)\s*/g, ' ')
+    .trim()
+    .split(/\s+/)
     .map((kata) => kata[0] ?? '')
     .slice(0, 2)
     .join('')

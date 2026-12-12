@@ -21,6 +21,7 @@
     "db:deploy": "pnpm --filter @hibudget/api db:deploy",
     "db:seed": "pnpm --filter @hibudget/api db:seed",
     "seed:jurnal": "pnpm --filter @hibudget/api seed:jurnal",
+    "seed:dev": "pnpm --filter @hibudget/api seed:dev",
     "db:migrate": "pnpm --filter @hibudget/api db:migrate"
   },
   "devDependencies": {
