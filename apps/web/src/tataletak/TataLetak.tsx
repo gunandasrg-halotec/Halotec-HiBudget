@@ -1,0 +1,84 @@
+/**
+ * Kerangka aplikasi (US-05): menu samping 244px + isi halaman, mengikuti `#shell`
+ * pada mockup v1.0. Layar yang belum dibangun menampilkan penanda cerita pembangunnya.
+ */
+import { useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { ambilKesehatan } from '../api';
+import { Catatan, Kartu, IsiKartu, KepalaKartu, PenyediaToast } from '../komponen';
+import { GaleriKomponen } from '../halaman/GaleriKomponen';
+import { KepalaHalaman, type StatusJurnal } from './KepalaHalaman';
+import { MenuSamping } from './MenuSamping';
+import { cariMenu, menuAwal, menuUntuk } from './navigasi';
+import { useRute } from './rute';
+import { useSesi } from './sesi';
+
+const TAHUN_ANGGARAN = 2027;
+
+function HalamanBelumDibangun({ judul, cerita }: { judul: string; cerita: string }) {
+  return (
+    <Kartu>
+      <KepalaKartu judul={judul} />
+      <IsiKartu>
+        <Catatan>
+          Layar ini belum dibangun. Dijadwalkan pada <b>{cerita}</b>; kerangka, menu, dan hak
+          lihatnya sudah siap.
+        </Catatan>
+      </IsiKartu>
+    </Kartu>
+  );
+}
+
+function Isi({ kunci }: { kunci: string }) {
+  if (kunci === 'galeri') return <GaleriKomponen />;
+
+  const menu = cariMenu(kunci);
+  if (!menu) return null;
+
+  return (
+    <div className="mx-auto max-w-[1500px] px-6 pt-5.5 pb-14">
+      <div className="mb-4">
+        <h1 className="m-0 text-[22px] font-bold tracking-[-0.01em]">{menu.label}</h1>
+      </div>
+      <HalamanBelumDibangun judul={menu.label} cerita={menu.cerita} />
+    </div>
+  );
+}
+
+export function TataLetak() {
+  const { pengguna } = useSesi();
+  const { jalur, pergiKe } = useRute();
+
+  // Jalur yang tidak dikenali, atau yang tidak boleh dilihat peran ini, dialihkan
+  // ke menu pertama yang tersedia (pola `allowed()` pada mockup).
+  const bolehDilihat =
+    jalur === 'galeri' || menuUntuk(pengguna.peran).some((m) => m.kunci === jalur);
+  const tujuan = bolehDilihat ? jalur : menuAwal(pengguna.peran).kunci;
+
+  useEffect(() => {
+    if (!bolehDilihat) pergiKe(tujuan);
+  }, [bolehDilihat, tujuan, pergiKe]);
+
+  const { data } = useQuery({ queryKey: ['kesehatan'], queryFn: ambilKesehatan });
+
+  // Status Jurnal yang sesungguhnya berasal dari US-33; sementara ini diambil dari
+  // kesiapan API dan basis data agar lencananya hidup.
+  const statusJurnal: StatusJurnal =
+    data?.basisData === 'ok'
+      ? { keadaan: 'sinkron', waktu: new Date().toLocaleDateString('id-ID') }
+      : { keadaan: 'tidak-tersedia' };
+
+  const judul = tujuan === 'galeri' ? 'Galeri komponen' : (cariMenu(tujuan)?.label ?? '');
+
+  return (
+    <PenyediaToast>
+      <div className="grid min-h-screen grid-cols-[244px_1fr]">
+        <MenuSamping jalurAktif={tujuan} onPilih={pergiKe} />
+        <section className="min-w-0">
+          <KepalaHalaman judul={judul} tahunAnggaran={TAHUN_ANGGARAN} statusJurnal={statusJurnal} />
+          <Isi kunci={tujuan} />
+        </section>
+      </div>
+    </PenyediaToast>
+  );
+}
