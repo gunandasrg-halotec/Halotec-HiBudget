@@ -5,6 +5,23 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-12 — Log audit hanya-tambah dan layarnya
+
+- API-36 `GET /audit?entity=&entityId=&from=&to=&limit=&cursor=` — hanya GAF Manajer dan Admin
+  (Direktur lewat Super User). Dibaca dari yang terbaru, berhalaman dengan kursor 50 baris.
+- Log audit **tidak punya titik akhir tulis, ubah, maupun hapus**. Penulisannya selalu
+  menyertai tindakan yang dicatatnya, dalam transaksi yang sama (SRS-A05).
+- Nama pelaku diambil terpisah dari tabel pengguna; `audit_log` sengaja menyimpan
+  `actor_user_id` tanpa kunci asing agar baris audit tetap utuh walau penggunanya kelak dihapus.
+- Peristiwa tanpa sesi — percobaan masuk gagal, permintaan setel ulang untuk surel tak dikenal —
+  tetap tercatat dan terbaca, ditandai **Sistem**.
+- Web: layar **Log Audit** sesuai mockup (Waktu · Pelaku · Kegiatan) dengan muat lebih banyak.
+  Kolom Pelaku menyebut nama orang, bukan hanya peran; lihat
+  `DOCS/issues/2026-12-12_layar-log-audit-menyebut-orang.md`.
+- Uji e2e membuktikan `UPDATE` dan `DELETE` pada `audit_log` ditolak **basis data** (SRS-D05),
+  termasuk `DELETE` tanpa syarat, sehingga log tidak dapat dikosongkan.
+- Tanpa migrasi Prisma: tabel, pemicu, dan penulisannya sudah ada sejak US-06.
+
 ### US-11 — Super User (Direktur)
 
 - Urutan persetujuan ditulis sebagai kebijakan bersama (`persetujuan.ts`): tahap anggaran
