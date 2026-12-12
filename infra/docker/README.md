@@ -2,9 +2,27 @@
 
 Berkas penerapan dan basis data pengembangan (SRS-O01).
 
-| Berkas               | Isi                              |
-| :------------------- | :------------------------------- |
-| `docker-compose.yml` | PostgreSQL 17 untuk pengembangan |
+| Berkas               | Isi                                                |
+| :------------------- | :------------------------------------------------- |
+| `docker-compose.yml` | PostgreSQL 17 untuk pengembangan                   |
+| `api.Dockerfile`     | Citra API (NestJS) — dibangun dari akar repositori |
+| `web.Dockerfile`     | Citra web (berkas statis di belakang Caddy)        |
+| `Caddyfile`          | Konfigurasi Caddy: statis + teruskan `/api/*`      |
+
+## Membangun citra
+
+Dari akar repositori:
+
+```bash
+docker build -f infra/docker/api.Dockerfile -t hibudget-api .
+docker build -f infra/docker/web.Dockerfile -t hibudget-web .
+```
+
+Migrasi dijalankan sebagai langkah terpisah sebelum API dimulai (SRS-O03):
+
+```bash
+docker run --rm -e DATABASE_URL=... hibudget-api pnpm --filter @hibudget/api db:deploy
+```
 
 ## Menyalakan basis data
 

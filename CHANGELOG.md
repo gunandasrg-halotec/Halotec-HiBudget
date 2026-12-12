@@ -5,6 +5,19 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-03 — CI GitHub Actions
+
+- `.github/workflows/ci.yml`: dijalankan pada setiap PR dan dorongan ke `main`. Pekerjaan
+  **Lint, tipe, dan uji** menjalankan `pnpm lint`, `format:check`, `typecheck`, `test`,
+  uji API (Testcontainers), lalu `pnpm build`. PR gagal bila salah satu langkah gagal.
+- Pekerjaan **Bangun citra Docker** membangun citra API dan web (tanpa mendorong ke registry),
+  dengan cache GitHub Actions.
+- `infra/docker/api.Dockerfile`: Node 22 Alpine, dua tahap, menjalankan `node apps/api/dist/main.js`.
+- `infra/docker/web.Dockerfile` + `Caddyfile`: berkas statis disajikan Caddy, `/api/*`
+  diteruskan ke wadah API (SRS-O01).
+- `prisma generate` dipindahkan dari skrip akar ke `postinstall` `apps/api`, agar pemasangan
+  yang hanya mencakup web tidak ikut memerlukan Prisma.
+
 ### US-02 — PostgreSQL + Prisma + migrasi awal + seed peran
 
 - `infra/docker/docker-compose.yml`: PostgreSQL 17 untuk pengembangan, dengan healthcheck dan
