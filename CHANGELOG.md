@@ -5,6 +5,21 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-02 — PostgreSQL + Prisma + migrasi awal + seed peran
+
+- `infra/docker/docker-compose.yml`: PostgreSQL 17 untuk pengembangan, dengan healthcheck dan
+  volume data (SRS-O01); nama proyek compose `hibudget`.
+- Skema Prisma pertama (SRS §4): ENT-02 `role`, ENT-01 `user`, ENT-03 `user_role`, dan tabel
+  pendamping `user_invitation` (SRS-S09). Cap waktu `timestamptz`, kunci utama `uuid`.
+- Migrasi `US-02_identitas_awal`; selalu maju (SRS-O03).
+- `PrismaModule`/`PrismaService` global; kegagalan sambungan tidak mematikan API.
+- `GET /api/v1/health` kini melaporkan keadaan basis data (`ok` / `tidak tersedia`).
+- Seed idempotent (SRS-O04): tujuh peran dengan `dir` sebagai Super User (K-31) dan satu
+  pengguna Admin berstatus _menunggu aktivasi_, tanpa kata sandi (FR-44d, K-37).
+- Uji Testcontainers menjalankan `prisma migrate deploy` dan seed dua kali pada PostgreSQL
+  sungguhan, memeriksa jumlah baris dan penolakan surel ganda.
+- Perintah baru: `pnpm db:up`, `db:down`, `db:deploy`, `db:migrate`, `db:seed`.
+
 ### US-01 — Kerangka repositori monorepo
 
 - Workspace pnpm: `apps/api`, `apps/web`, `packages/shared`, `infra/docker` (SRS §3.1).

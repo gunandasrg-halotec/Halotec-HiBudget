@@ -3,7 +3,15 @@ packages:
   - 'packages/*'
 
 # Hanya dependensi di bawah ini yang boleh menjalankan skrip pemasangan (build).
+# `false` berarti skripnya sengaja dilewati.
 allowBuilds:
+  '@prisma/client': true
+  '@prisma/engines': true
   '@swc/core': true
   '@tailwindcss/oxide': true
   esbuild: true
+  prisma: true
+  # Hanya dipakai testcontainers; tidak perlu dibangun dari sumber.
+  cpu-features: false
+  protobufjs: false
+  ssh2: false

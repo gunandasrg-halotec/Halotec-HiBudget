@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { KesehatanModule } from './kesehatan/kesehatan.module.js';
+import { PrismaModule } from './prisma/prisma.module.js';
 
 @Module({
   imports: [
@@ -8,6 +9,7 @@ import { KesehatanModule } from './kesehatan/kesehatan.module.js';
       isGlobal: true,
       envFilePath: ['.env', '../../.env'],
     }),
+    PrismaModule,
     KesehatanModule,
   ],
 })
