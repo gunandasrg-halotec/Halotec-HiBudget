@@ -244,3 +244,39 @@ export function ambilLogAudit(
   const sisa = kueri.toString();
   return panggil<HalamanLog>(`/audit${sisa ? `?${sisa}` : ''}`);
 }
+
+// ───────────────────────────────────────────────────────────────────────────────
+// US-13 — tahun anggaran (API-05, FR-01).
+// ───────────────────────────────────────────────────────────────────────────────
+
+export interface RingkasanTahun {
+  id: string;
+  year: number;
+  status: 'penyusunan' | 'diajukan' | 'berlaku' | 'ditutup';
+  /** String desimal (SRS §7). */
+  openingCash: string;
+  aktif: boolean;
+}
+
+export interface DaftarTahun {
+  aktif: number | null;
+  daftar: RingkasanTahun[];
+}
+
+export function ambilTahunAnggaran(): Promise<DaftarTahun> {
+  return panggil<DaftarTahun>('/fiscal-years');
+}
+
+export function buatTahunAnggaran(year: number, openingCash: string): Promise<RingkasanTahun> {
+  return panggil<RingkasanTahun>('/fiscal-years', {
+    method: 'POST',
+    body: JSON.stringify({ year, openingCash }),
+  });
+}
+
+export function ubahSaldoKasAwal(year: number, openingCash: string): Promise<RingkasanTahun> {
+  return panggil<RingkasanTahun>(`/fiscal-years/${year}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ openingCash }),
+  });
+}

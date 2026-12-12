@@ -13,7 +13,8 @@ export type StatusJurnal =
 
 export interface PropKepalaHalaman {
   judul: string;
-  tahunAnggaran: number;
+  /** Tahun anggaran aktif (US-13); kosong bila belum ada satu pun. */
+  tahunAnggaran: number | null;
   statusJurnal: StatusJurnal;
 }
 
@@ -37,7 +38,7 @@ export function KepalaHalaman({ judul, tahunAnggaran, statusJurnal }: PropKepala
 
   return (
     <header className="sticky top-0 z-5 flex items-center gap-3.5 border-b-[3px] border-merek bg-kartu px-6 py-2.5">
-      <Cip ragam="merek">Tahun anggaran {tahunAnggaran}</Cip>
+      {tahunAnggaran === null ? null : <Cip ragam="merek">Tahun anggaran {tahunAnggaran}</Cip>}
       <span className="text-redup">{judul}</span>
       <span className="flex-1" />
       {lencanaJurnal(statusJurnal)}

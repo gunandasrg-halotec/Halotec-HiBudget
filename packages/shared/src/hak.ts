@@ -27,6 +27,7 @@ export const KEMAMPUAN = [
   'picu_sinkronisasi',
   'kelola_pengguna',
   'lihat_log_audit',
+  'kelola_tahun_anggaran',
 ] as const;
 
 export type Kemampuan = (typeof KEMAMPUAN)[number];
@@ -53,6 +54,9 @@ export const PERAN_BERKEMAMPUAN: Record<Kemampuan, readonly KodePeran[]> = {
   picu_sinkronisasi: ['gaf', 'amf', 'admin'],
   kelola_pengguna: ['dir', 'admin'],
   lihat_log_audit: ['gaf', 'admin'],
+  // Tidak ada di SRS §6.2; diambil dari mockup v1.0 `P.tahun` (GAF Manajer, Admin, Super User)
+  // dan teks hak GAF Manajer pada `P.user` (K-01). Lihat DOCS/issues/2026-12-12_hak-tahun-anggaran.md.
+  kelola_tahun_anggaran: ['gaf', 'admin'],
 };
 
 /**
