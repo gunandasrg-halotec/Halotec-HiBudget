@@ -84,3 +84,31 @@ export function perbaruiSesi(): Promise<ProfilSaya> {
 export function ambilSaya(): Promise<ProfilSaya> {
   return panggil<ProfilSaya>('/me');
 }
+
+/** Keadaan satu tautan undangan (US-07, SRS-S09). */
+export type KeadaanUndangan =
+  | { sah: true; nama: string; email: string; tujuan: 'undangan' | 'setel_ulang' }
+  | { sah: false; sebab: 'tidak-dikenal' | 'kedaluwarsa' | 'sudah-dipakai' | 'dibatalkan' };
+
+/** Memeriksa tautan undangan sebelum layar aktivasi digambar. */
+export function periksaUndangan(token: string): Promise<KeadaanUndangan> {
+  return panggil<KeadaanUndangan>(`/auth/invitation/${encodeURIComponent(token)}`);
+}
+
+/** Menetapkan kata sandi lewat tautan undangan. */
+export function aktifkanAkun(
+  token: string,
+  kataSandi: string,
+): Promise<{ aktif: true; email: string }> {
+  return panggil<{ aktif: true; email: string }>('/auth/activate', {
+    method: 'POST',
+    body: JSON.stringify({ token, kataSandi }),
+  });
+}
+
+/** Mengirim (atau mengirim ulang) undangan aktivasi — hanya Admin. */
+export function kirimUndangan(
+  penggunaId: string,
+): Promise<{ kedaluwarsa: string; tautan?: string }> {
+  return panggil(`/users/${penggunaId}/invite`, { method: 'POST' });
+}

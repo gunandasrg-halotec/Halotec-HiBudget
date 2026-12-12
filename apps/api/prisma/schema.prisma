@@ -91,14 +91,25 @@ model PenggunaPeran {
 
 /// Tabel pendamping ENT-01 — undangan dan setel ulang kata sandi (SRS-S09, API-04a).
 /// Hanya hash token yang disimpan; token asli tidak pernah tersimpan di basis data.
+/// Tujuan tautan sekali pakai (SRS-S09): undangan pengguna baru atau setel ulang kata sandi.
+enum TujuanUndangan {
+  undangan
+  setel_ulang
+
+  @@map("tujuan_undangan")
+}
+
 model Undangan {
-  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  penggunaId String    @map("user_id") @db.Uuid
-  tokenHash  String    @unique @map("token_hash")
-  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
-  usedAt     DateTime? @map("used_at") @db.Timestamptz(3)
-  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  createdBy  String?   @map("created_by") @db.Uuid
+  id         String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  penggunaId String         @map("user_id") @db.Uuid
+  tokenHash  String         @unique @map("token_hash")
+  purpose    TujuanUndangan @default(undangan)
+  expiresAt  DateTime       @map("expires_at") @db.Timestamptz(3)
+  usedAt     DateTime?      @map("used_at") @db.Timestamptz(3)
+  /// Diisi saat undangan lama dibatalkan karena ada undangan baru (SRS-S09).
+  revokedAt  DateTime?      @map("revoked_at") @db.Timestamptz(3)
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy  String?        @map("created_by") @db.Uuid
 
   pengguna Pengguna @relation(fields: [penggunaId], references: [id], onDelete: Cascade)
 
