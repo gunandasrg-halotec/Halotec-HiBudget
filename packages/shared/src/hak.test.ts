@@ -7,6 +7,7 @@ import {
   bolehKemampuan,
   bolehSuntingAkun,
   bolehSuntingPadaKeadaan,
+  peranAktor,
 } from './hak.js';
 import { KODE_PERAN } from './peran.js';
 
@@ -120,5 +121,27 @@ describe('keadaan dokumen (SRS-S06, K-24)', () => {
   it('daftar keadaan yang diizinkan dapat ditentukan per titik akhir', () => {
     expect(bolehSuntingPadaKeadaan('ditutup', ['ditutup'])).toBe(true);
     expect(bolehSuntingPadaKeadaan('berlaku', ['ditutup'])).toBe(false);
+  });
+});
+
+describe('peran pelaku di log audit (SRS-S08)', () => {
+  it('peran Super User selalu menang atas peran lain yang dipegang', () => {
+    expect(peranAktor(['admin', 'dir'], true)).toBe('dir');
+    expect(peranAktor(['dir'], true)).toBe('dir');
+  });
+
+  it('tanpa penanda super, diambil peran paling senior menurut urutan KODE_PERAN', () => {
+    expect(peranAktor(['admin', 'gaf'], false)).toBe('gaf');
+    expect(peranAktor(['staff_jkt', 'ama'], false)).toBe('ama');
+    expect(peranAktor(['admin'], false)).toBe('admin');
+  });
+
+  it('pengguna tanpa peran dicatat tanpa peran, bukan ditebak sebagai Admin', () => {
+    expect(peranAktor([], false)).toBeNull();
+    expect(peranAktor([], true)).toBeNull();
+  });
+
+  it('urutannya tidak bergantung pada urutan daftar yang diberikan', () => {
+    expect(peranAktor(['gaf', 'admin'], false)).toBe(peranAktor(['admin', 'gaf'], false));
   });
 });

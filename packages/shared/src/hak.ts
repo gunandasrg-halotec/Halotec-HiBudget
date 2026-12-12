@@ -4,7 +4,7 @@
 // menegakkannya lewat penjaga (`apps/api/src/akses/`), web memakainya untuk memilih
 // tombol yang ditampilkan. Menyembunyikan tombol **bukan** penegakan: keputusan yang
 // mengikat selalu diambil di API (SRS-S05).
-import { PERAN_SUPER, type KodeCakupan, type KodePeran } from './peran.js';
+import { KODE_PERAN, PERAN_SUPER, type KodeCakupan, type KodePeran } from './peran.js';
 import type { KodeLokasiAkun } from './peran.js';
 import { cakupanMencakupAkun } from './peran.js';
 
@@ -76,6 +76,23 @@ export function bolehKemampuan(
   // Pintasan Super User (K-31), kecuali tahap persetujuan milik peran lain (SRS-S08).
   const super_ = superUser || peran.includes(PERAN_SUPER);
   return super_ && !TANPA_PINTASAN_SUPER.includes(kemampuan);
+}
+
+/**
+ * Peran yang dicatat sebagai pelaku di `audit_log` (SRS-S08).
+ *
+ * Seorang pengguna dapat memegang lebih dari satu peran (ENT-03), sehingga pelakunya
+ * harus dipilih secara pasti, bukan diambil sembarang dari daftar. Peran Super User
+ * selalu menang — itulah "penanda peran" yang diminta SRS-S08; selebihnya diambil
+ * peran paling senior menurut urutan `KODE_PERAN`.
+ *
+ * Mengembalikan `null` bila pengguna tidak memegang peran apa pun; pelaku tanpa peran
+ * dicatat apa adanya, tidak ditebak.
+ */
+export function peranAktor(peran: readonly KodePeran[], superUser = false): KodePeran | null {
+  if (peran.length === 0) return null;
+  if (superUser && peran.includes(PERAN_SUPER)) return PERAN_SUPER;
+  return KODE_PERAN.find((kode) => peran.includes(kode)) ?? null;
 }
 
 /**
