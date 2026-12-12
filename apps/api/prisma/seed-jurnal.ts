@@ -24,6 +24,7 @@ import { uraiBukuBesar } from '../src/jurnal/pengurai-buku-besar.js';
 import { bacaCoa, tebakLokasi } from '../src/jurnal/pembaca-coa.js';
 import { uraiNeraca } from '../src/jurnal/pembaca-neraca.js';
 import { uraiUmurPiutang } from '../src/jurnal/pembaca-umur-piutang.js';
+import { pasangAturanBawaan } from '../src/aturan-kas/aturan-bawaan.js';
 
 const prisma = new PrismaClient();
 
@@ -164,6 +165,10 @@ async function main(): Promise<void> {
     idAkun.set(a.code, a.id);
   }
   console.log(`  Akun tersimpan         : ${idAkun.size} (kelompok ${kelompok.length})`);
+
+  // ── Aturan waktu kas bawaan (ENT-11, US-18) ─────────────────────────────────
+  const aturan = await pasangAturanBawaan(prisma);
+  if (aturan > 0) console.log(`  Aturan waktu kas       : ${aturan} aturan bawaan dipasang`);
 
   // ── Tahun anggaran (ENT-04) ─────────────────────────────────────────────────
   const tahun = await prisma.tahunAnggaran.upsert({

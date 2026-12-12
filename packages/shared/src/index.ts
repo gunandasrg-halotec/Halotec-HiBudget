@@ -5,3 +5,4 @@ export * from './uang.js';
 export * from './tahun.js';
 export * from './akun.js';
 export * from './proyek.js';
+export * from './waktu-kas.js';

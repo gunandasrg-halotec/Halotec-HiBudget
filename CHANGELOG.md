@@ -5,6 +5,20 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-18 — Aturan waktu kas
+
+- Migrasi `us_18_aturan_waktu_kas`: ENT-11 `cash_rule`, ENT-12 `cash_rule_account`, ENT-13
+  `revenue_collection_rule`, enum `waktu_kas` dengan sebelas pilihan mockup
+  (`DOCS/issues/2026-12-12_pilihan-waktu-kas.md`).
+- API-09 `GET/POST/PATCH/DELETE /cash-rules`, `GET /cash-rules/uncovered`; API-10
+  `GET/PATCH /revenue-collection-rules`. Mengubah: Asisten Manajer Finance (Direktur lewat
+  Super User). Audit tiap perubahan.
+- **Akun biaya belum tercakup** (RUL-06) dan **akun tercakup dua aturan** (FR-17a)
+  dikembalikan bersama daftar aturan. Hapus aturan mengembalikan jumlah akun terdampak.
+- Aturan bawaan `KAS_RULES` mockup dipasang `pnpm seed:jurnal` bila belum ada aturan.
+- Web: layar **Aturan Waktu Kas** sesuai `P.aturan`. Kolom nilai per bulan terisi setelah
+  anggaran tahunan dan kas tahunan dibangun.
+
 ### US-15 — Master proyek & kategori pendapatan
 
 - Migrasi `us_15_master_proyek`: ENT-07 `project`, ENT-08 `project_year` (kategori unik per
