@@ -1,6 +1,7 @@
 // Dokumen anggaran tahunan — ENT-14, FR-11, FR-14j, BR-01, K-24 (US-19).
-import { bolehKemampuan } from './hak.js';
-import type { KodePeran } from './peran.js';
+import type { JenisAkun } from './akun.js';
+import { bolehKemampuan, bolehSuntingAkun } from './hak.js';
+import { PERAN_SUPER, type KodeCakupan, type KodeLokasiAkun, type KodePeran } from './peran.js';
 import { bolehMemutuskanTahapTahunan, tahapTahunan, type TahapTahunan } from './persetujuan.js';
 import type { StatusTahunAnggaran } from './tahun.js';
 
@@ -61,4 +62,35 @@ export function hakAnggaranTahunan(
     tutup: boleh('tutup_dokumen') && status === 'berlaku',
     bukaKembali: boleh('buka_kembali_dokumen') && status === 'ditutup',
   };
+}
+
+/** Pengguna yang menyunting baris anggaran (peran, Super User, cakupan). */
+export interface PenyuntingBaris {
+  peran: readonly KodePeran[];
+  super: boolean;
+  cakupan: KodeCakupan;
+}
+
+/**
+ * Penyusun utama anggaran tahunan: Asisten Manajer Finance, atau Direktur lewat Super User.
+ * Hanya penyusun utama yang mengisi pendapatan (mockup `canEditRev`), CAPEX, dan menambah
+ * baris akun (mockup `okAdd`).
+ */
+export function penyusunUtama(peran: readonly KodePeran[], superUser: boolean): boolean {
+  return peran.includes('amf') || (superUser && peran.includes(PERAN_SUPER));
+}
+
+/**
+ * Hak menyunting satu baris akun pada anggaran tahunan (SRS-S05, mockup `canEditLeaf`):
+ * peran pengisi, lalu — untuk akun pendapatan — hanya penyusun utama; untuk akun lain,
+ * cakupan pengguna harus mencakup lokasi akun (K-15, K-29). Keadaan dokumen diperiksa
+ * terpisah (SRS-S06).
+ */
+export function bolehSuntingBaris(
+  p: PenyuntingBaris,
+  akun: { type: JenisAkun; location: KodeLokasiAkun },
+): boolean {
+  if (!bolehKemampuan(p.peran, p.super, 'isi_anggaran_tahunan')) return false;
+  if (akun.type === 'revenue') return penyusunUtama(p.peran, p.super);
+  return bolehSuntingAkun(p.cakupan, akun.location);
 }

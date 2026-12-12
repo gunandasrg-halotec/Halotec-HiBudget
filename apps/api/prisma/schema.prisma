@@ -347,11 +347,33 @@ model AnggaranTahunan {
   createdBy      String?               @map("created_by") @db.Uuid
   updatedBy      String?               @map("updated_by") @db.Uuid
 
-  tahun TahunAnggaran @relation(fields: [fiscalYearId], references: [id])
+  tahun TahunAnggaran          @relation(fields: [fiscalYearId], references: [id])
   capex BarisCapex[]
+  baris BarisAnggaranTahunan[]
 
   @@unique([fiscalYearId, version])
   @@map("annual_budget")
+}
+
+/// ENT-15 — nilai anggaran akun × bulan (× kategori untuk akun pendapatan) dalam dokumen
+/// tahunan (FR-06, FR-08). Keunikan (dokumen, akun, kategori, bulan) dijaga dua indeks unik
+/// parsial pada migrasi `us_20`, karena `category` kosong untuk akun non-pendapatan.
+model BarisAnggaranTahunan {
+  id             String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  annualBudgetId String              @map("annual_budget_id") @db.Uuid
+  accountId      String              @map("account_id") @db.Uuid
+  category       KategoriPendapatan?
+  month          Int                 @db.SmallInt
+  amount         Decimal             @db.Decimal(18, 2)
+  note           String?
+  updatedAt      DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedBy      String?             @map("updated_by") @db.Uuid
+
+  dokumen AnggaranTahunan @relation(fields: [annualBudgetId], references: [id])
+  akun    Akun            @relation(fields: [accountId], references: [id])
+
+  @@index([annualBudgetId, accountId])
+  @@map("annual_budget_line")
 }
 
 /// ENT-10 — item aset CAPEX, ditambah di HiBudget; tanpa penyusutan (K-10, FR-09).
@@ -419,10 +441,11 @@ model Akun {
   updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
   updatedBy String?    @map("updated_by") @db.Uuid
 
-  kelompok  KelompokAkun?        @relation(fields: [groupCode], references: [code])
+  kelompok  KelompokAkun?          @relation(fields: [groupCode], references: [code])
   realisasi RealisasiAkunBulan[]
   saldoBank RealisasiSaldoBank[]
   proyek    Proyek[]
+  anggaran  BarisAnggaranTahunan[]
   aturanKas AturanKasAkun[]
 
   @@index([groupCode])

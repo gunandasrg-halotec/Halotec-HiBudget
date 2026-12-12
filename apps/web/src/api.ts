@@ -521,3 +521,52 @@ export function ubahItemCapex(
 export function hapusItemCapex(id: string, year: number): Promise<void> {
   return panggil<void>(`/capex-items/${id}?year=${year}`, { method: 'DELETE' });
 }
+
+/** API-12 — satu baris tab anggaran tahunan (akun × kategori), nilai string desimal. */
+export interface BarisTab {
+  accountId: string;
+  code: string;
+  name: string;
+  type: string;
+  location: 'medan' | 'jakarta' | 'bersama';
+  kelompok: { code: string; name: string } | null;
+  category: KategoriPendapatan | null;
+  bulan: string[];
+  total: string;
+  bolehSunting: boolean;
+}
+
+export interface TabAnggaran {
+  tahun: number;
+  dokumen: { id: string; version: number; status: string };
+  tab: 'pendapatan' | 'hpp' | 'opex' | 'lain';
+  baris: BarisTab[];
+}
+
+export interface PerubahanSel {
+  accountId: string;
+  category?: KategoriPendapatan | null;
+  month: number;
+  amount: string;
+}
+
+export function ambilBarisAnggaran(year: number, tab: TabAnggaran['tab']): Promise<TabAnggaran> {
+  return panggil<TabAnggaran>(`/annual/${year}/lines?tab=${tab}`);
+}
+
+export function ubahBarisAnggaran(
+  year: number,
+  perubahan: PerubahanSel[],
+): Promise<{ diubah: number }> {
+  return panggil<{ diubah: number }>(`/annual/${year}/lines`, {
+    method: 'PATCH',
+    body: JSON.stringify({ perubahan }),
+  });
+}
+
+export function tambahAkunAnggaran(year: number, accountId: string): Promise<BarisTab[]> {
+  return panggil<BarisTab[]>(`/annual/${year}/lines/add-account`, {
+    method: 'POST',
+    body: JSON.stringify({ accountId }),
+  });
+}

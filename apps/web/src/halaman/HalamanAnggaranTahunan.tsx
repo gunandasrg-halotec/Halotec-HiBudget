@@ -10,9 +10,15 @@
 import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { NAMA_STATUS_TAMPIL, type StatusTampilTahunan } from '@hibudget/shared';
-import { GalatApi, ambilAnggaranTahunan, ambilTahunAnggaran } from '../api';
+import {
+  GalatApi,
+  ambilAnggaranTahunan,
+  ambilTahunAnggaran,
+  type RingkasanAnggaranTahunan,
+} from '../api';
 import { Catatan, Cip, Tab, type ItemTab, type RagamCip } from '../komponen';
 import { IsiHalaman, KepalaLayar } from './KepalaLayar';
+import { TabPendapatan } from './anggaran-tahunan/TabPendapatan';
 
 const RAGAM_STATUS: Record<StatusTampilTahunan, RagamCip> = {
   draf: 'netral',
@@ -35,10 +41,13 @@ export const TAB_TAHUNAN: (ItemTab & { cerita: string })[] = [
 
 export interface PropIsiTab {
   year: number;
+  dok: RingkasanAnggaranTahunan;
 }
 
-/** Tab yang sudah dibangun; diisi cerita berikutnya. */
-export const ISI_TAB: Partial<Record<string, (p: PropIsiTab) => ReactNode>> = {};
+/** Tab yang sudah dibangun; tab lain diisi cerita berikutnya. */
+export const ISI_TAB: Partial<Record<string, (p: PropIsiTab) => ReactNode>> = {
+  pend: (p) => <TabPendapatan {...p} />,
+};
 
 function pesanGalat(e: unknown): string {
   return e instanceof GalatApi ? e.message : 'Dokumen gagal dimuat.';
@@ -133,8 +142,8 @@ export function HalamanAnggaranTahunan() {
 
       <Tab className="mt-3.5" item={TAB_TAHUNAN} aktif={tab} onPilih={setTab} />
 
-      {Isi && year !== null ? (
-        Isi({ year })
+      {Isi && year !== null && dok ? (
+        Isi({ year, dok })
       ) : (
         <Catatan>
           Tab <b>{tabAktif.label}</b> belum dibangun. Dijadwalkan pada <b>{tabAktif.cerita}</b>.

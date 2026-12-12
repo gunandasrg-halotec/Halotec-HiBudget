@@ -5,6 +5,25 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-20 — Tab Pendapatan (kategori × akun × bulan)
+
+- Migrasi `us_20_baris_anggaran_tahunan`: ENT-15 `annual_budget_line` (dokumen, akun,
+  kategori — wajib untuk akun pendapatan, bulan 1–12, nilai). Keunikan (dokumen, akun,
+  kategori, bulan) dijaga dua indeks unik parsial karena kategori kosong untuk akun lain.
+- API-12 `GET /annual/:year/lines?tab=`: baris per akun (dan per kategori untuk pendapatan)
+  dengan nilai 12 bulan, total, dan hak sunting per baris.
+- API-13 `PATCH /annual/:year/lines`: penyuntingan massal, semua atau tidak sama sekali.
+  Hak per baris ditegakkan di API (SRS-S05): pendapatan hanya Asisten Manajer Finance
+  (Direktur lewat Super User); akun lain menurut cakupan lokasi pengguna. Ditolak saat
+  dokumen diajukan atau ditutup (BR-02). Satu catatan audit per penyimpanan, berisi sel lama
+  dan baru.
+- API-14 `POST /annual/:year/lines/add-account`: akun COA laba rugi yang aktif dan belum
+  dianggarkan ditambah sebagai baris bernilai nol (FR-06a). Daftar Akun kini menandai akun
+  yang **belum dianggarkan** pada tahun aktif.
+- Web: tab **Pendapatan** sesuai `revTab` mockup — baris akun, empat baris kategori yang
+  dapat diisi per bulan, total per kategori, TOTAL PENDAPATAN, dan modal **+ Tambah akun
+  pendapatan**.
+
 ### US-17 — Item aset CAPEX
 
 - Migrasi `us_17_item_aset_capex`: ENT-10 `capex_item` (kode `A-n`, nama, kategori aset) dan
