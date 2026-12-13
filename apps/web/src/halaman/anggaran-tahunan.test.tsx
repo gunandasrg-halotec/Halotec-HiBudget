@@ -54,10 +54,18 @@ describe('Layar Anggaran Tahunan', () => {
 
   it('berpindah tab dan menunjukkan catatan pengisian', async () => {
     vi.spyOn(api, 'ambilAnggaranTahunan').mockResolvedValue(dok());
+    vi.spyOn(api, 'ambilItemCapex').mockResolvedValue({
+      tahun: 2027,
+      dokumen: { id: 'd-1', version: 1, status: 'draf' },
+      item: [],
+      total: '0.00',
+    });
     gambarLayar('tahunan', profil({ peran: ['amf'] }));
     await userEvent.click(await screen.findByRole('tab', { name: 'CAPEX' }));
     expect(screen.getByText('Pengisian anggaran.')).toBeInTheDocument();
-    expect(screen.getByText('US-22')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Kas Tahunan' }));
+    expect(screen.queryByText('Pengisian anggaran.')).not.toBeInTheDocument();
+    expect(screen.getByText('US-35')).toBeInTheDocument();
   });
 
   it('mengunci tabel saat dokumen menunggu persetujuan', async () => {

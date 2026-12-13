@@ -27,3 +27,17 @@ export class DtoUbahCapex extends createZodDto(skemaUbahCapex) {}
 
 export const skemaHapusCapex = z.object({ year: skemaTahun });
 export class DtoHapusCapex extends createZodDto(skemaHapusCapex) {}
+
+export const skemaUbahNilaiCapex = z.object({
+  perubahan: z
+    .array(
+      z.object({
+        capexItemId: z.string().uuid(),
+        month: z.coerce.number().int().min(1).max(12),
+        amount: skemaUang.refine((v) => !v.startsWith('-'), 'Nilai CAPEX tidak boleh negatif.'),
+      }),
+    )
+    .min(1, 'Tidak ada nilai yang diubah.')
+    .max(600),
+});
+export class DtoUbahNilaiCapex extends createZodDto(skemaUbahNilaiCapex) {}

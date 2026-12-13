@@ -201,6 +201,73 @@ export class CapexService {
   }
 
   /**
+   * US-22 — penyuntingan sel CAPEX item × bulan pada dokumen tahunan (tab CAPEX mockup).
+   * Semua atau tidak sama sekali; satu catatan audit per penyimpanan.
+   */
+  async ubahNilai(
+    year: number,
+    perubahan: { capexItemId: string; month: number; amount: string }[],
+    aktor: Aktor,
+  ): Promise<{ diubah: number }> {
+    const { dok } = await this.anggaran.dokumen(year);
+    const id = [...new Set(perubahan.map((p) => p.capexItemId))];
+    const item = await this.prisma.itemCapex.findMany({ where: { id: { in: id } } });
+    const peta = new Map(item.map((i) => [i.id, i]));
+    const hilang = id.find((x) => !peta.has(x));
+    if (hilang) throw new NotFoundException(galat('ERR-04', 'Item aset tidak ditemukan.'));
+
+    return this.prisma.$transaction(async (trx) => {
+      const sebelum: Record<string, string>[] = [];
+      const sesudah: Record<string, string>[] = [];
+      for (const p of perubahan) {
+        const baru = new Prisma.Decimal(p.amount);
+        const kunci = {
+          annualBudgetId_capexItemId_month: {
+            annualBudgetId: dok.id,
+            capexItemId: p.capexItemId,
+            month: p.month,
+          },
+        };
+        const lama = await trx.barisCapex.findUnique({ where: kunci });
+        if (lama?.amount.equals(baru) || (!lama && baru.isZero())) continue;
+        await trx.barisCapex.upsert({
+          where: kunci,
+          create: {
+            annualBudgetId: dok.id,
+            capexItemId: p.capexItemId,
+            month: p.month,
+            amount: baru,
+            updatedBy: aktor.id,
+          },
+          update: { amount: baru, updatedBy: aktor.id },
+        });
+        const sel = { item: peta.get(p.capexItemId)!.code, bulan: BULAN_PANJANG[p.month - 1]! };
+        sebelum.push({ ...sel, nilai: (lama?.amount ?? NOL).toFixed(2) });
+        sesudah.push({ ...sel, nilai: baru.toFixed(2) });
+      }
+      if (sesudah.length > 0) {
+        const c = sesudah[0]!;
+        await this.audit.catat(
+          {
+            actorUserId: aktor.id,
+            actorRole: aktor.peran,
+            action: 'capex.nilai_diubah',
+            entity: 'annual_budget',
+            entityId: dok.id,
+            summary: `Mengubah CAPEX anggaran tahunan ${year} v${dok.version}: ${
+              sesudah.length === 1 ? `${c.item} ${c.bulan}` : `${sesudah.length} sel`
+            }`,
+            before: { sel: sebelum },
+            after: { sel: sesudah },
+          },
+          trx,
+        );
+      }
+      return { diubah: sesudah.length };
+    });
+  }
+
+  /**
    * Menghapus item beserta nilainya pada dokumen tahun yang sedang disunting. Item yang sudah
    * dianggarkan pada dokumen lain (tahun lain atau versi lama) tidak dapat dihapus, agar
    * anggaran yang sudah diajukan, berlaku, atau ditutup tidak berubah diam-diam (BR-02).
