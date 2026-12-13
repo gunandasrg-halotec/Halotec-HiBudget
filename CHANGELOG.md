@@ -5,6 +5,18 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### PB-02 — Sinkron dan impor hanya mengganti bulan yang datanya diterima
+
+- `SalinanRealisasiService.tarik` (dipakai sinkron MCP dan impor CSV) kini menghapus lalu menulis
+  tabel `real_*` (akun per bulan, invoice, CAPEX, penerimaan, saldo bank)
+  **hanya untuk bulan yang benar-benar dikembalikan sumber**; bulan lain tetap utuh beserta
+  `source` dan `sync_run_id`-nya. Tidak ada prioritas antarsumber: sumber terakhir yang mengirim
+  data sebuah bulan menjadi pemilik bulan itu (K-39, SRS-I12, SRS-I04).
+- Sebelumnya sinkron yang hanya memuat 2027 menghapus seluruh rentang tahun, termasuk realisasi
+  2026 hasil `seed:jurnal` atau impor CSV.
+- Tanpa migrasi basis data. Uji: `test/sinkron-per-bulan.e2e-spec.ts`. `test/bantu-e2e.ts` boleh
+  memakai PostgreSQL sendiri lewat `E2E_PG_URL` bila Docker tidak tersedia.
+
 ### US-26 — Mode presentasi Anggaran Tahunan
 
 - Tombol **⛶ Mode presentasi** di kepala Anggaran Tahunan (mockup `.fsmode`): layar penuh
