@@ -124,11 +124,12 @@ describe('TataLetak', () => {
 
   it('berpindah layar saat menu diklik', async () => {
     await gambar(profil({ peran: ['dir'], super: true }));
-    // Layar yang belum dibangun menyebut cerita pembangunnya; Log Audit sendiri
-    // sudah jadi sejak US-12 dan diuji di `halaman/audit.test.tsx`.
+    // Layar Pendapatan (US-58) sudah jadi dan diuji di `halaman/pendapatan.test.tsx`; di sini
+    // cukup memastikan menu berpindah layar (judul layar memakai nama panjang mockup).
     await userEvent.click(screen.getByRole('link', { name: 'Pendapatan: Invoice vs Kas' }));
-    expect(screen.getByRole('heading', { name: 'Pendapatan: Invoice vs Kas' })).toBeInTheDocument();
-    expect(screen.getByText(/US-5\d/)).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Pendapatan: Invoice vs Penerimaan Kas' }),
+    ).toBeInTheDocument();
   });
 
   it('mengalihkan jalur yang tidak boleh dilihat ke menu pertama pengguna', async () => {

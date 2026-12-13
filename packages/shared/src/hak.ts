@@ -31,6 +31,7 @@ export const KEMAMPUAN = [
   'kelola_tahun_anggaran',
   'kelola_lokasi_akun',
   'lihat_kotak_persetujuan',
+  'lihat_laporan',
 ] as const;
 
 export type Kemampuan = (typeof KEMAMPUAN)[number];
@@ -68,6 +69,9 @@ export const PERAN_BERKEMAMPUAN: Record<Kemampuan, readonly KodePeran[]> = {
   // US-33 — Kotak Persetujuan (PRD §4 tabel layar "Dir, MK, AMF, AMA"; mockup `NAV`
   // 'setuju' = 'dir mk amf ama'). Tidak ada di SRS §6.2.
   lihat_kotak_persetujuan: ['dir', 'gaf', 'amf', 'ama'],
+  // US-57…US-60 — layar Anggaran vs Realisasi, Pendapatan, Laporan Kas Mingguan dan ekspornya
+  // (PRD §4 tabel layar; mockup `NAV` 'avr'/'pend'/'lapkas' = 'dir mk amf ama'). Dasbor memakai `lihat_anggaran`.
+  lihat_laporan: ['dir', 'gaf', 'amf', 'ama'],
 };
 
 /**

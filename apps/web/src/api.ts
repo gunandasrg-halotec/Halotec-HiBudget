@@ -1199,3 +1199,280 @@ export function petakanProduk(
 export function lepasPemetaanProduk(projectId: string): Promise<{ invoiceDiperbarui: number }> {
   return panggil(`/sync/product-mapping/${projectId}`, { method: 'DELETE' });
 }
+
+// ───────────────────────────────────────────────────────────────────────────────
+// US-57 — API-28 Anggaran vs Realisasi (FR-38, FR-54).
+// ───────────────────────────────────────────────────────────────────────────────
+
+export interface BarisAvr {
+  kode: string;
+  nama: string;
+  anggaran: string;
+  realisasi: string | null;
+  varians: string | null;
+  serapan: number | null;
+  warna: 'merah' | 'kuning' | 'hijau' | null;
+  peringatan: boolean;
+}
+
+export interface KelompokAvr extends BarisAvr {
+  akun: BarisAvr[];
+}
+
+export interface LaporanAvr {
+  tahun: number;
+  dari: number;
+  sampai: number;
+  dokumen: { id: string; version: number; status: string };
+  bulanTerealisasi: number[];
+  status: 'penuh' | 'sebagian' | 'kosong';
+  sebab: string | null;
+  pendapatan: { akun: BarisAvr[]; total: BarisAvr };
+  hpp: { kelompok: KelompokAvr[]; total: BarisAvr };
+  opex: { kelompok: KelompokAvr[]; total: BarisAvr };
+  labaOperasional: BarisAvr;
+}
+
+export function ambilAnggaranVsRealisasi(
+  year: number,
+  dari: number,
+  sampai: number,
+): Promise<LaporanAvr> {
+  return panggil<LaporanAvr>(`/reports/budget-vs-actual?year=${year}&from=${dari}&to=${sampai}`);
+}
+
+// ───────────────────────────────────────────────────────────────────────────────
+// US-58 — laporan Pendapatan: Invoice vs Kas (API-29, FR-39, FR-55, K-35).
+// ───────────────────────────────────────────────────────────────────────────────
+
+export interface DeretPendapatan {
+  /** 12 bulan; `null` = realisasi belum tersedia ("—"). Nilai rupiah penuh (string desimal). */
+  bulan: (string | null)[];
+  total: string | null;
+}
+
+export interface BlokKategoriPendapatan {
+  kode: 'carry_over' | 'contracted' | 'committed' | 'leads' | 'tak_terpetakan';
+  anggaran: DeretPendapatan;
+  invoice: DeretPendapatan;
+  kas: DeretPendapatan;
+  piutang: DeretPendapatan;
+  rasioInvoice: number | null;
+  rasioKas: number | null;
+}
+
+export interface BarisProyekPendapatan {
+  id: string;
+  kode: string;
+  nama: string;
+  kategori: BlokKategoriPendapatan['kode'] | null;
+  invoice: string | null;
+  kas: string | null;
+}
+
+export interface LaporanPendapatan {
+  tahun: number;
+  dari: number;
+  sampai: number;
+  dokumen: { id: string; version: number; status: string };
+  tersedia: { invoice: boolean[]; kas: boolean[] };
+  catatan: string[];
+  kategori: BlokKategoriPendapatan[];
+  takTerpetakan: { invoice: DeretPendapatan; kas: DeretPendapatan; jumlahInvoice: number };
+  total: {
+    anggaran: DeretPendapatan;
+    invoice: DeretPendapatan;
+    kas: DeretPendapatan;
+    kasTahunIni: DeretPendapatan;
+    kasTahunLalu: DeretPendapatan;
+    piutang: DeretPendapatan;
+    piutangAwal: string | null;
+  };
+  omzet: {
+    tahunLalu: DeretPendapatan;
+    tahunIni: DeretPendapatan;
+    total: DeretPendapatan;
+    pendapatanDiakui: DeretPendapatan;
+    rasioKasTerhadapInvoice: number | null;
+    takDikenal: string | null;
+  };
+  proyek: {
+    kosongSebab: string | null;
+    baris: BarisProyekPendapatan[];
+    invoiceTakTerpetakan: string | null;
+    jumlahInvoiceTakTerpetakan: number;
+  };
+}
+
+/** API-29 `GET /reports/revenue?year=&from=&to=`. */
+export function ambilLaporanPendapatan(
+  year: number,
+  dari: number,
+  sampai: number,
+): Promise<LaporanPendapatan> {
+  return panggil<LaporanPendapatan>(`/reports/revenue?year=${year}&from=${dari}&to=${sampai}`);
+}
+
+// ── US-59 — Laporan Kas Mingguan (API-30) ─────────────────────────────────────
+
+export type WarnaSelisihKas = 'merah' | 'hijau' | null;
+
+/** Satu sel laporan: realisasi/selisih `null` = "—". */
+export interface SelLaporanKas {
+  proyeksi: string;
+  realisasi: string | null;
+  selisih: string | null;
+  warna: WarnaSelisihKas;
+}
+
+export interface BarisLaporanKas {
+  jenis: 'saldo_awal' | 'bagian' | 'baris' | 'total' | 'kas_tersedia' | 'saldo_akhir';
+  arah: 'penerimaan' | 'pengeluaran' | 'saldo';
+  label: string;
+  sumber: 'anggaran' | 'jurnal' | 'manual' | null;
+  keterangan: string | null;
+  akun: string | null;
+  diLuarAnggaran: boolean;
+  minggu: SelLaporanKas[];
+  bulan: SelLaporanKas | null;
+}
+
+export interface LaporanKasMingguan {
+  year: number;
+  month: number;
+  statusDokumen: 'draf' | 'diajukan' | 'disetujui' | 'ditutup' | null;
+  gerbang: { terbuka: boolean; sebab: string | null };
+  adaRealisasi: boolean;
+  catatan: string[];
+  baris: BarisLaporanKas[];
+  ringkasan: (SelLaporanKas & { label: string; arah: 'penerimaan' | 'pengeluaran' | 'saldo' })[];
+  grafik: { proyeksi: string[]; realisasi: (string | null)[] };
+  pengeluaranDiLuarAnggaran: string;
+}
+
+/** API-30 `GET /reports/cash-weekly?year=&month=`. */
+export function ambilLaporanKasMingguan(year: number, month: number): Promise<LaporanKasMingguan> {
+  return panggil<LaporanKasMingguan>(`/reports/cash-weekly?year=${year}&month=${month}`);
+}
+
+// ───────────────────────────────────────────────────────────────────────────────
+// US-53…US-55 — Dasbor (API-27, FR-46…FR-57).
+// ───────────────────────────────────────────────────────────────────────────────
+
+export type KodePeriodeDasbor = 'tahun' | 'kw1' | 'kw2' | 'kw3' | 'kw4' | 'sem1' | 'sem2';
+
+export interface InfoPeriodeDasbor {
+  kode: KodePeriodeDasbor;
+  label: string;
+  dari: number;
+  sampai: number;
+  bulan: number[];
+  terealisasi: number[];
+  status: 'penuh' | 'sebagian' | 'kosong';
+}
+
+export interface KategoriDasbor {
+  kategori: 'carry_over' | 'contracted' | 'committed' | 'leads';
+  anggaran: string;
+  invoice: string | null;
+  kas: string | null;
+  rasioInvoice: number | null;
+  rasioKas: number | null;
+}
+
+/** Nilai uang = string rupiah penuh; `null` = belum ada realisasi (tampil "—"). */
+export interface PendapatanDasbor {
+  anggaran: string[];
+  invoice: (string | null)[];
+  kasIni: (string | null)[];
+  kasLalu: (string | null)[];
+  anggaranPeriode: string;
+  pendapatan: string | null;
+  omzet: string | null;
+  omzetTahunIni: string | null;
+  omzetTahunLalu: string | null;
+  piutangAkhir: string | null;
+  piutangAwal: string;
+  rasioPendapatan: number | null;
+  rasioTertagih: number | null;
+  kategori: KategoriDasbor[];
+  kategoriTakTerpetakan: { invoice: string; kas: string } | null;
+}
+
+export interface BarisKelompokDasbor {
+  kode: string;
+  nama: string;
+  anggaran: string;
+  realisasi: string | null;
+  rasio: number | null;
+}
+
+export interface BiayaDasbor {
+  anggaranBulan: string[];
+  realisasiBulan: (string | null)[];
+  anggaranPeriode: string;
+  realisasi: string | null;
+  rasio: number | null;
+  kelompok: BarisKelompokDasbor[];
+}
+
+export interface BiayaLabaDasbor {
+  hpp: BiayaDasbor;
+  opex: BiayaDasbor;
+  labaKotor: { anggaran: string; realisasi: string | null };
+  labaOperasional: { anggaran: string; realisasi: string | null };
+  rasioHppTerhadapPendapatan: number | null;
+  rasioOpexTerhadapPendapatan: number | null;
+}
+
+export interface KasCapexDasbor {
+  proyeksiBulan: string[];
+  realisasiBulan: (string | null)[];
+  saldo: { bulan: number; proyeksi: string; realisasi: string | null; selisih: string | null };
+  capex: { anggaran: string; realisasi: string | null; rasio: number | null };
+}
+
+export interface Dasbor {
+  tahun: number;
+  periode: InfoPeriodeDasbor;
+  dokumen: { status: string };
+  realisasi: { tersedia: boolean; sebab: string | null; bulanTerakhir: number | null };
+  pendapatan: PendapatanDasbor;
+  biaya: BiayaLabaDasbor;
+  kas: KasCapexDasbor;
+  /** Kas: indeks 0 = Januari, `null` = dokumen belum dibuat (FR-51). */
+  statusDokumen: { tahunan: string; kas: (string | null)[] };
+}
+
+/** API-27 `GET /dashboard?year=&period=`. */
+export function ambilDasbor(year: number, period: KodePeriodeDasbor): Promise<Dasbor> {
+  return panggil<Dasbor>(`/dashboard?year=${year}&period=${period}`);
+}
+
+/**
+ * US-60 (API-31) — mengunduh laporan realisasi sebagai PDF/XLSX. `kueri` memuat parameter
+ * yang sama dengan titik akhir JSON laporannya. Mengembalikan Blob beserta nama berkas.
+ */
+export async function ambilBerkasLaporan(
+  jalur: 'budget-vs-actual' | 'revenue' | 'cash-weekly',
+  kueri: string,
+  format: 'pdf' | 'xlsx',
+): Promise<{ blob: Blob; nama: string }> {
+  const res = await fetch(`${ALAMAT_API}/reports/${jalur}/export?${kueri}&format=${format}`, {
+    credentials: 'include',
+  });
+  if (!res.ok) {
+    let pesan = `API menjawab ${res.status}`;
+    try {
+      const badan = (await res.json()) as { pesan?: string; message?: string };
+      pesan = badan.pesan ?? badan.message ?? pesan;
+    } catch {
+      // Jawaban tanpa JSON — pesan baku dipakai.
+    }
+    throw new GalatApi(res.status, null, pesan);
+  }
+  const nama =
+    /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ??
+    `${jalur}.${format}`;
+  return { blob: await res.blob(), nama };
+}

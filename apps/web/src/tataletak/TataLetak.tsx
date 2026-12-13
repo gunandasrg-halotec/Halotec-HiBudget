@@ -10,15 +10,18 @@ import { Catatan, Kartu, IsiKartu, KepalaKartu, PenyediaToast } from '../kompone
 import { GaleriKomponen } from '../halaman/GaleriKomponen';
 import { HalamanAkun } from '../halaman/HalamanAkun';
 import { HalamanAnggaranKas } from '../halaman/HalamanAnggaranKas';
+import { HalamanAnggaranVsRealisasi } from '../halaman/HalamanAnggaranVsRealisasi';
 import { HalamanAnggaranTahunan } from '../halaman/HalamanAnggaranTahunan';
 import { HalamanAsetCapex } from '../halaman/HalamanAsetCapex';
 import { HalamanAturanKas } from '../halaman/HalamanAturanKas';
 import { HalamanAudit } from '../halaman/HalamanAudit';
 import { HalamanPengguna } from '../halaman/HalamanPengguna';
 import { HalamanPersetujuan } from '../halaman/HalamanPersetujuan';
-import { PesanPersetujuanDasbor } from '../halaman/PesanPersetujuanDasbor';
 import { HalamanProyek } from '../halaman/HalamanProyek';
 import { HalamanSinkronisasi } from '../halaman/HalamanSinkronisasi';
+import { HalamanPendapatan } from '../halaman/HalamanPendapatan';
+import { HalamanLaporanKasMingguan } from '../halaman/HalamanLaporanKasMingguan';
+import { HalamanDasbor } from '../halaman/HalamanDasbor';
 import { HalamanTahunAnggaran } from '../halaman/HalamanTahunAnggaran';
 import { KepalaHalaman, type StatusJurnal } from './KepalaHalaman';
 import { MenuSamping } from './MenuSamping';
@@ -55,6 +58,10 @@ function Isi({ kunci, pergiKe }: { kunci: string; pergiKe: (kunci: string) => vo
   if (kunci === 'aset') return <HalamanAsetCapex />;
   if (kunci === 'setuju') return <HalamanPersetujuan />;
   if (kunci === 'sync') return <HalamanSinkronisasi />;
+  if (kunci === 'avr') return <HalamanAnggaranVsRealisasi />;
+  if (kunci === 'pend') return <HalamanPendapatan />;
+  if (kunci === 'lapkas') return <HalamanLaporanKasMingguan />;
+  if (kunci === 'dasbor') return <HalamanDasbor pergiKe={pergiKe} />;
 
   const menu = cariMenu(kunci);
   if (!menu) return null;
@@ -64,8 +71,6 @@ function Isi({ kunci, pergiKe }: { kunci: string; pergiKe: (kunci: string) => vo
       <div className="mb-4">
         <h1 className="m-0 text-[22px] font-bold tracking-[-0.01em]">{menu.label}</h1>
       </div>
-      {/* US-33 (FR-52): jumlah dokumen yang menunggu penyetuju, sebelum dasbor US-53 jadi. */}
-      {kunci === 'dasbor' ? <PesanPersetujuanDasbor onBuka={() => pergiKe('setuju')} /> : null}
       <HalamanBelumDibangun judul={menu.label} cerita={menu.cerita} />
     </div>
   );

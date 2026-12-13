@@ -22,6 +22,11 @@ import { KasTahunanModule } from './kas-tahunan/kas-tahunan.module.js';
 import { JurnalGatewayModule } from './jurnal/gateway/jurnal.module.js';
 import { RealisasiModule } from './realisasi/realisasi.module.js';
 import { SinkronisasiModule } from './sinkronisasi/sinkronisasi.module.js';
+import { PengingatModule } from './pengingat/pengingat.module.js';
+import { LaporanModule } from './laporan/laporan.module.js';
+import { EksporLaporanModule } from './laporan/ekspor/ekspor.module.js';
+import { AvrModule } from './laporan/avr/avr.module.js';
+import { LaporanKasMingguanModule } from './laporan/kas-mingguan.module.js';
 
 @Module({
   imports: [
@@ -50,6 +55,11 @@ import { SinkronisasiModule } from './sinkronisasi/sinkronisasi.module.js';
     KasTahunanModule,
     RealisasiModule,
     SinkronisasiModule,
+    PengingatModule,
+    LaporanModule,
+    AvrModule,
+    LaporanKasMingguanModule,
+    EksporLaporanModule,
     KesehatanModule,
   ],
 })

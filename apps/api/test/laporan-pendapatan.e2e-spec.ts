@@ -1,0 +1,155 @@
+/**
+ * US-58 — GET /reports/revenue (API-29): invoice vs kas per kategori, omzet (RUL-27, K-35),
+ * gerbang RUL-25 dan keadaan proyek belum terpetakan.
+ */
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  masukSebagai,
+  minta,
+  siapkanLingkungan,
+  tutupLingkungan,
+  type Lingkungan,
+} from './bantu-e2e.js';
+
+let l: Lingkungan;
+type Sesi = Awaited<ReturnType<typeof masukSebagai>>;
+let ama: Sesi;
+let staff: Sesi;
+let tahunId: string;
+let jalanId: string;
+let proyekId: string;
+
+const tgl = (s: string) => new Date(`${s}T00:00:00Z`);
+
+beforeAll(async () => {
+  l = await siapkanLingkungan();
+  const akun = await l.prisma.akun.create({
+    data: { code: '4-10000', name: 'Autogate Sales', type: 'revenue' },
+  });
+  const tahun = await l.prisma.tahunAnggaran.create({ data: { year: 2027, status: 'berlaku' } });
+  tahunId = tahun.id;
+  const dok = await l.prisma.anggaranTahunan.create({
+    data: { fiscalYearId: tahunId, version: 1, status: 'berlaku' },
+  });
+  await l.prisma.barisAnggaranTahunan.createMany({
+    data: [1, 2, 3].map((month) => ({
+      annualBudgetId: dok.id,
+      accountId: akun.id,
+      category: 'contracted' as const,
+      month,
+      amount: 100,
+    })),
+  });
+  proyekId = (
+    await l.prisma.proyek.create({
+      data: { code: 'PGGT', name: 'Autogate PGGT', startYear: 2026, revenueAccountId: akun.id },
+    })
+  ).id;
+  await l.prisma.proyekTahun.create({
+    data: { projectId: proyekId, fiscalYearId: tahunId, category: 'contracted' },
+  });
+  jalanId = (await l.prisma.sinkronisasiRun.create({ data: { source: 'mcp' } })).id;
+  await l.prisma.realisasiInvoice.createMany({
+    data: [
+      { number: 'A/I/2027', issueDate: tgl('2027-01-10'), amount: 60, projectId: proyekId },
+      { number: 'B/II/2027', issueDate: tgl('2027-02-10'), amount: 50, projectId: proyekId },
+      { number: 'C/II/2027', issueDate: tgl('2027-02-12'), amount: 7, projectId: null },
+    ].map((i) => ({ ...i, source: 'mcp' as const, syncRunId: jalanId })),
+  });
+  await l.prisma.realisasiPenerimaan.createMany({
+    data: [
+      { paidDate: tgl('2027-01-20'), invoiceNumber: 'A/I/2027', amount: 40 },
+      { paidDate: tgl('2027-01-25'), invoiceNumber: 'Z/XI/2026', amount: 15 },
+      { paidDate: tgl('2027-02-20'), invoiceNumber: 'B/II/2027', amount: 10 },
+    ].map((p) => ({ ...p, bankAccount: 'BCA', source: 'mcp' as const, syncRunId: jalanId })),
+  });
+  // Data akrual Jan–Feb agar bulan itu dianggap terealisasi.
+  await l.prisma.realisasiAkunBulan.createMany({
+    data: [1, 2].map((month) => ({
+      fiscalYearId: tahunId,
+      accountId: akun.id,
+      month,
+      amount: 1,
+      source: 'mcp' as const,
+      syncRunId: jalanId,
+    })),
+  });
+  // Kas Januari ditutup, Februari belum dibuat → kas Februari "—".
+  await l.prisma.anggaranKasBulanan.create({
+    data: { fiscalYearId: tahunId, month: 1, status: 'ditutup' },
+  });
+  ama = await masukSebagai(l, 'ama');
+  staff = await masukSebagai(l, 'staff_mdn');
+}, 300_000);
+
+afterAll(async () => {
+  await tutupLingkungan(l);
+});
+
+describe('US-58 laporan pendapatan', () => {
+  it('Staff Finance tidak berhak (lihat_laporan)', async () => {
+    const res = await minta(l, staff.kuki).get('reports/revenue?year=2027');
+    expect(res.status).toBe(403);
+  });
+
+  it('rentang tidak sah ditolak', async () => {
+    const res = await minta(l, ama.kuki).get('reports/revenue?year=2027&from=5&to=2');
+    expect(res.status).toBe(400);
+  });
+
+  it('menghitung per kategori, omzet dua komponen, dan menandai bulan tanpa kas', async () => {
+    const res = await minta(l, ama.kuki).get('reports/revenue?year=2027&from=1&to=3');
+    expect(res.status).toBe(200);
+    const b = res.body;
+    const ct = b.kategori.find((k: { kode: string }) => k.kode === 'contracted');
+    expect(ct.anggaran.total).toBe('300.00');
+    // Invoice Jan–Feb tersedia; Maret belum.
+    expect(ct.invoice.bulan.slice(0, 3)).toEqual(['60.00', '50.00', null]);
+    expect(ct.invoice.total).toBe('110.00');
+    // Kas hanya Januari (gerbang kas) → 40.
+    expect(ct.kas.bulan.slice(0, 3)).toEqual(['40.00', null, null]);
+    expect(ct.kas.total).toBe('40.00');
+    expect(ct.rasioInvoice).toBeCloseTo(110 / 300);
+    // Invoice tanpa proyek terdaftar terpisah.
+    expect(b.takTerpetakan.jumlahInvoice).toBe(1);
+    expect(b.takTerpetakan.invoice.total).toBe('7.00');
+    // Omzet Januari: 40 tahun ini + 15 tahun lalu; Februari tertutup.
+    expect(b.omzet.tahunIni.total).toBe('40.00');
+    expect(b.omzet.tahunLalu.total).toBe('15.00');
+    expect(b.omzet.total.total).toBe('55.00');
+    expect(b.omzet.pendapatanDiakui.total).toBe('117.00');
+    expect(b.catatan.join(' ')).toContain('BR-22');
+    // Rincian per proyek.
+    expect(b.proyek.kosongSebab).toBeNull();
+    expect(b.proyek.baris).toEqual([
+      expect.objectContaining({ kode: 'PGGT', invoice: '110.00', kas: '40.00' }),
+    ]);
+  });
+
+  it('rentang bulan menyaring total', async () => {
+    const res = await minta(l, ama.kuki).get('reports/revenue?year=2027&from=2&to=2');
+    const ct = res.body.kategori.find((k: { kode: string }) => k.kode === 'contracted');
+    expect(ct.anggaran.total).toBe('100.00');
+    expect(ct.invoice.total).toBe('50.00');
+    expect(ct.kas.total).toBeNull();
+  });
+
+  it('tahun belum berlaku: gerbang tertutup, semua realisasi "—" beserta sebabnya', async () => {
+    await l.prisma.tahunAnggaran.update({ where: { id: tahunId }, data: { status: 'diajukan' } });
+    const res = await minta(l, ama.kuki).get('reports/revenue?year=2027');
+    expect(res.status).toBe(200);
+    expect(res.body.total.invoice.total).toBeNull();
+    expect(res.body.omzet.total.total).toBeNull();
+    expect(res.body.proyek.kosongSebab).toContain('BR-25');
+    expect(res.body.total.anggaran.total).toBe('300.00');
+    await l.prisma.tahunAnggaran.update({ where: { id: tahunId }, data: { status: 'berlaku' } });
+  });
+
+  it('invoice belum terpetakan ke proyek: tabel kosong dengan sebab, invoice tetap terhitung', async () => {
+    await l.prisma.realisasiInvoice.updateMany({ data: { projectId: null } });
+    const res = await minta(l, ama.kuki).get('reports/revenue?year=2027');
+    expect(res.body.proyek.kosongSebab).toContain('belum terpetakan');
+    expect(res.body.total.invoice.total).toBe('117.00');
+    expect(res.body.proyek.jumlahInvoiceTakTerpetakan).toBe(3);
+  });
+});

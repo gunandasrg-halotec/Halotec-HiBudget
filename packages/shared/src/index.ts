@@ -12,3 +12,4 @@ export * from './anggaran-kas.js';
 export * from './kotak-persetujuan.js';
 export * from './riwayat-persetujuan.js';
 export * from './realisasi.js';
+export * from './serapan.js';

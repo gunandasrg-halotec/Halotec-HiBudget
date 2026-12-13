@@ -1,0 +1,168 @@
+/** Menyusun `LembarLaporan` dari hasil layanan laporan (US-60, FR-42): angka sama dengan layar. */
+import { BULAN_PANJANG, BULAN_PENDEK, NAMA_KATEGORI } from '@hibudget/shared';
+import type { HasilAvr } from '../avr/avr.service.js';
+import type { BarisAvr } from '../avr/hitung.js';
+import type { LaporanPendapatan } from '../pendapatan/pendapatan.service.js';
+import type { DeretNilai } from '../pendapatan/hitung.js';
+import type { LaporanKasMingguan } from '../kas-mingguan.service.js';
+import type { SelKas } from '../kas-mingguan-hitung.js';
+import { pct, rp, type BarisLembar, type LembarLaporan, type SelLaporan } from './lembar.js';
+
+const PERIODE = (dari: number, sampai: number, tahun: number) =>
+  `${BULAN_PANJANG[dari - 1]}–${BULAN_PANJANG[sampai - 1]} ${tahun}`;
+
+const KETERANGAN =
+  'Realisasi bersumber dari Mekari Jurnal (hanya-baca). "—" = realisasi belum tersedia.';
+
+// ── Anggaran vs Realisasi (API-28) ──────────────────────────────────────────
+
+export function lembarAvr(d: HasilAvr): LembarLaporan {
+  const sel = (b: BarisAvr, nama: string): SelLaporan[] => [
+    nama,
+    rp(b.anggaran),
+    rp(b.realisasi),
+    rp(b.varians),
+    pct(b.serapan),
+  ];
+  const baris: BarisLembar[] = [];
+  const judul = (t: string) => baris.push({ jenis: 'bagian', sel: [t, '', '', '', ''] });
+  judul('PENDAPATAN');
+  for (const a of d.pendapatan.akun)
+    baris.push({ jenis: 'baris', sel: sel(a, `  ${a.kode} ${a.nama}`) });
+  baris.push({ jenis: 'jumlah', sel: sel(d.pendapatan.total, 'Total Pendapatan') });
+  for (const [kunci, nama] of [
+    ['hpp', 'HPP — BIAYA PROYEK'],
+    ['opex', 'BEBAN OPERASIONAL'],
+  ] as const) {
+    judul(nama);
+    for (const k of d[kunci].kelompok) {
+      baris.push({ jenis: 'jumlah', sel: sel(k, `${k.kode} ${k.nama}`) });
+      for (const a of k.akun)
+        baris.push({ jenis: 'baris', sel: sel(a, `    ${a.kode} ${a.nama}`) });
+    }
+    baris.push({ jenis: 'jumlah', sel: sel(d[kunci].total, `Total ${nama.split(' ')[0]}`) });
+  }
+  baris.push({ jenis: 'sorot', sel: sel(d.labaOperasional, 'Laba (Rugi) Operasional') });
+  const catatan = [
+    KETERANGAN,
+    'Varians biaya = anggaran − realisasi; varians pendapatan = realisasi − anggaran (BR-12).',
+  ];
+  if (d.sebab) catatan.unshift(d.sebab);
+  return {
+    judul: `Anggaran vs Realisasi ${d.tahun}`,
+    subjudul: `Periode ${PERIODE(d.dari, d.sampai, d.tahun)} · Rupiah juta`,
+    bagian: [
+      { kolom: ['Akun', 'Anggaran', 'Realisasi', 'Varians', 'Serapan'], kolomLabel: 1, baris },
+    ],
+    catatan,
+    namaDasar: `anggaran-vs-realisasi-${d.tahun}-${String(d.dari).padStart(2, '0')}-${String(d.sampai).padStart(2, '0')}`,
+  };
+}
+
+// ── Pendapatan: Invoice vs Kas (API-29) ─────────────────────────────────────
+
+export function lembarPendapatan(d: LaporanPendapatan): LembarLaporan {
+  const bulan = Array.from({ length: d.sampai - d.dari + 1 }, (_, i) => d.dari + i);
+  const kolom = ['Uraian', ...bulan.map((b) => BULAN_PENDEK[b - 1]!), 'Total'];
+  const deret = (
+    label: string,
+    s: DeretNilai,
+    jenis: BarisLembar['jenis'] = 'baris',
+  ): BarisLembar => ({
+    jenis,
+    sel: [label, ...bulan.map((b) => rp(s.bulan[b - 1])), rp(s.total)],
+  });
+  const baris: BarisLembar[] = [];
+  for (const k of d.kategori) {
+    const nama = k.kode === 'tak_terpetakan' ? 'Belum terpetakan ke proyek' : NAMA_KATEGORI[k.kode];
+    baris.push({ jenis: 'bagian', sel: [nama, ...bulan.map(() => ''), ''] });
+    baris.push(deret('  Anggaran', k.anggaran));
+    baris.push(deret('  Invoice terbit', k.invoice));
+    baris.push(deret('  Kas diterima', k.kas));
+    baris.push(deret('  Piutang akhir periode', k.piutang));
+  }
+  baris.push({ jenis: 'bagian', sel: ['TOTAL', ...bulan.map(() => ''), ''] });
+  baris.push(deret('  Anggaran pendapatan', d.total.anggaran, 'jumlah'));
+  baris.push(deret('  Invoice terbit (pendapatan)', d.total.invoice, 'jumlah'));
+  baris.push(deret('  Kas diterima (omzet)', d.total.kas, 'jumlah'));
+  baris.push(deret('  Piutang akhir periode', d.total.piutang, 'jumlah'));
+
+  const omzet: BarisLembar[] = [
+    deret('Pembayaran invoice tahun lalu', d.omzet.tahunLalu),
+    deret('Pembayaran invoice tahun ini', d.omzet.tahunIni),
+    deret('Total omzet', d.omzet.total, 'jumlah'),
+    deret('Pendapatan diakui (pembanding)', d.omzet.pendapatanDiakui, 'sorot'),
+  ];
+  const proyek: BarisLembar[] = d.proyek.baris.map((p) => ({
+    jenis: 'baris' as const,
+    sel: [
+      `${p.kode} ${p.nama}`,
+      p.kategori ? NAMA_KATEGORI[p.kategori] : '—',
+      rp(p.invoice),
+      rp(p.kas),
+    ],
+  }));
+  const catatan = [
+    KETERANGAN,
+    'Pendapatan (invoice terbit) dan omzet (kas diterima) adalah dua ukuran berbeda dan tidak dijumlahkan (BR-30, K-35).',
+    ...d.catatan,
+  ];
+  if (d.proyek.kosongSebab) catatan.push(`Rincian per proyek kosong: ${d.proyek.kosongSebab}`);
+  return {
+    judul: `Pendapatan: Invoice vs Kas ${d.tahun}`,
+    subjudul: `Periode ${PERIODE(d.dari, d.sampai, d.tahun)} · Rupiah juta`,
+    bagian: [
+      { judul: 'Per kategori pendapatan', kolom, kolomLabel: 1, baris },
+      {
+        judul: 'Omzet — pembayaran menurut tahun terbit invoice',
+        kolom,
+        kolomLabel: 1,
+        baris: omzet,
+      },
+      ...(proyek.length
+        ? [
+            {
+              judul: 'Rincian per proyek',
+              kolom: ['Proyek', 'Kategori', 'Invoice', 'Kas'],
+              kolomLabel: 2,
+              baris: proyek,
+            },
+          ]
+        : []),
+    ],
+    catatan,
+    namaDasar: `pendapatan-${d.tahun}-${String(d.dari).padStart(2, '0')}-${String(d.sampai).padStart(2, '0')}`,
+  };
+}
+
+// ── Laporan Kas Mingguan (API-30) ───────────────────────────────────────────
+
+export function lembarKasMingguan(d: LaporanKasMingguan): LembarLaporan {
+  const tiga = (s: SelKas | null): SelLaporan[] =>
+    s ? [rp(s.proyeksi), rp(s.realisasi), rp(s.selisih)] : ['', '', ''];
+  const kolom = ['Uraian', 'Sumber'];
+  for (const w of ['Minggu 1', 'Minggu 2', 'Minggu 3', 'Minggu 4', 'Bulan'])
+    kolom.push(`${w} Proyeksi`, `${w} Realisasi`, `${w} Selisih`);
+  const jenisSel = (j: string): BarisLembar['jenis'] =>
+    j === 'bagian' ? 'bagian' : j === 'baris' ? 'baris' : j === 'saldo_akhir' ? 'sorot' : 'jumlah';
+  const baris: BarisLembar[] = d.baris.map((b) => ({
+    jenis: jenisSel(b.jenis),
+    sel: [
+      b.diLuarAnggaran ? `${b.label} (di luar anggaran)` : b.label,
+      b.sumber ? b.sumber.toUpperCase() : '',
+      ...[0, 1, 2, 3].flatMap((w) => tiga(b.minggu[w] ?? null)),
+      ...tiga(b.bulan),
+    ],
+  }));
+  const bulan = BULAN_PANJANG[d.month - 1];
+  const catatan = [KETERANGAN, ...d.catatan];
+  if (!d.gerbang.terbuka && d.gerbang.sebab) catatan.unshift(d.gerbang.sebab);
+  catatan.push('Selisih = realisasi − proyeksi.');
+  return {
+    judul: `Laporan Kas Mingguan ${bulan} ${d.year}`,
+    subjudul: `Proyeksi (anggaran kas) vs realisasi (Jurnal) · Rupiah juta${d.statusDokumen ? ` · Dokumen ${d.statusDokumen}` : ''}`,
+    bagian: [{ kolom, kolomLabel: 2, baris }],
+    catatan,
+    namaDasar: `laporan-kas-mingguan-${d.year}-${String(d.month).padStart(2, '0')}`,
+  };
+}
