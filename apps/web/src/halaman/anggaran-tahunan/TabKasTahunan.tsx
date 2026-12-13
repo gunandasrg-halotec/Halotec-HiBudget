@@ -25,6 +25,7 @@ import { Baris, BungkusTabel, Catatan, Tabel, TombolTautan, useToast } from '../
 import { useRute } from '../../tataletak/rute';
 import { SelIsian, SelNilai, juta } from './sel';
 import { TombolTarikJurnal } from './kas/TombolTarikJurnal';
+import { TandaKategoriKas, useRencanaInvoice } from './ModalRencanaInvoice';
 
 function pesanGalat(e: unknown): string {
   return e instanceof GalatApi ? e.message : 'Anggaran kas tahunan gagal dimuat.';
@@ -129,11 +130,13 @@ export function TabKasTahunan({ year }: { year: number; dok: RingkasanAnggaranTa
   };
 
   const boleh = !!data?.bolehIsi;
+  const invoice = useRencanaInvoice(year, boleh);
 
   const barisIsi = (b: BarisKas, indent: number) => (
     <tr key={b.id ?? b.label} className={boleh && b.dapatDiisi ? undefined : 'kunci'}>
       <td className="lekat2" style={{ paddingLeft: indent }}>
         {b.label}
+        {invoice.tombolHapus(b)}
       </td>
       <td>
         <Sumber sumber={b.sumber} keterangan={b.keterangan} />
@@ -161,9 +164,20 @@ export function TabKasTahunan({ year }: { year: number; dok: RingkasanAnggaranTa
     const kunci = `${kode}|${g.kunci}`;
     return [
       <Baris key={kunci} ragam="kelompok">
-        <td className="lekat2 pl-[26px]">{pemicu(kunci, g.label)}</td>
+        <td className="lekat2 pl-[26px]">
+          {g.rekonsiliasi ? <TandaKategoriKas k={g.rekonsiliasi.kategori} /> : null}
+          {pemicu(kunci, g.label)}
+        </td>
         <td>
-          <Sumber sumber="anggaran" keterangan={g.keterangan} />
+          <Sumber
+            sumber="anggaran"
+            keterangan={
+              <>
+                {g.keterangan}
+                {invoice.tautanTambah(g)}
+              </>
+            }
+          />
         </td>
         <SelDeret bulan={g.bulan} total={g.total} />
       </Baris>,
@@ -232,6 +246,7 @@ export function TabKasTahunan({ year }: { year: number; dok: RingkasanAnggaranTa
       </p>
       {error ? <Catatan ragam="bahaya">{pesanGalat(error)}</Catatan> : null}
       {data ? <TabelKas data={data} bagian={bagian} judulBagian={judulBagian} /> : null}
+      {invoice.modal}
       {data ? (
         <p className="mt-2 text-xs text-redup">
           Rupiah juta. Saldo kas terendah pada{' '}
