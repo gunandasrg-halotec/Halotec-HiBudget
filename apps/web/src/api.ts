@@ -721,3 +721,61 @@ export function tandaiLoncengDibaca(id: string): Promise<ButirLonceng> {
 export function tandaiSemuaLoncengDibaca(): Promise<{ ditandai: number }> {
   return panggil<{ ditandai: number }>('/notifications/read-all', { method: 'POST' });
 }
+
+// ───────────────────────────────────────────────────────────────────────────────
+// US-33 — Kotak Persetujuan (FR-24…FR-27, BR-07, SRS-S08).
+// ───────────────────────────────────────────────────────────────────────────────
+
+import type { ButirKotakPersetujuan, KotakPersetujuan } from '@hibudget/shared';
+export type { ButirKotakPersetujuan, KotakPersetujuan };
+
+/** `GET /approvals/inbox` — dokumen di Kotak Persetujuan dan jumlah yang menunggu saya. */
+export function ambilKotakPersetujuan(): Promise<KotakPersetujuan> {
+  return panggil<KotakPersetujuan>('/approvals/inbox');
+}
+
+/** API-17 `POST /annual/:year/approve` — memutuskan tahap yang sedang berjalan (US-29). */
+export function setujuiAnggaranTahunan(year: number): Promise<RingkasanAnggaranTahunan> {
+  return panggil<RingkasanAnggaranTahunan>(`/annual/${year}/approve`, { method: 'POST' });
+}
+
+/** API-17 `POST /annual/:year/reject` — alasan wajib (BR-07). */
+export function tolakAnggaranTahunan(
+  year: number,
+  alasan: string,
+): Promise<RingkasanAnggaranTahunan> {
+  return panggil<RingkasanAnggaranTahunan>(`/annual/${year}/reject`, {
+    method: 'POST',
+    body: JSON.stringify({ alasan }),
+  });
+}
+
+/** Ringkasan API-22 `GET /cash/:year/:month` (US-30). */
+export interface RingkasanAnggaranKas {
+  id: string;
+  year: number;
+  month: number;
+  status: 'draf' | 'diajukan' | 'disetujui' | 'ditutup';
+  statusTampil: string;
+  persetujuan: { gaf: string | null; dir: string | null };
+  diajukan: string | null;
+  catatanTolak: string | null;
+  hak: { ajukan: boolean; setujui: boolean; tutup: boolean; bukaKembali: boolean };
+}
+
+/** API-25 `POST /cash/:year/:month/approve` — mengisi kursi penyetuju (K-12). */
+export function setujuiAnggaranKas(year: number, month: number): Promise<RingkasanAnggaranKas> {
+  return panggil<RingkasanAnggaranKas>(`/cash/${year}/${month}/approve`, { method: 'POST' });
+}
+
+/** API-25 `POST /cash/:year/:month/reject` — alasan wajib (BR-07). */
+export function tolakAnggaranKas(
+  year: number,
+  month: number,
+  alasan: string,
+): Promise<RingkasanAnggaranKas> {
+  return panggil<RingkasanAnggaranKas>(`/cash/${year}/${month}/reject`, {
+    method: 'POST',
+    body: JSON.stringify({ alasan }),
+  });
+}

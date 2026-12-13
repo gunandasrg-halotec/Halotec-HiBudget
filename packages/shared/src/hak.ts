@@ -29,6 +29,7 @@ export const KEMAMPUAN = [
   'lihat_log_audit',
   'kelola_tahun_anggaran',
   'kelola_lokasi_akun',
+  'lihat_kotak_persetujuan',
 ] as const;
 
 export type Kemampuan = (typeof KEMAMPUAN)[number];
@@ -60,6 +61,9 @@ export const PERAN_BERKEMAMPUAN: Record<Kemampuan, readonly KodePeran[]> = {
   kelola_tahun_anggaran: ['gaf', 'admin'],
   // Backlog US-14: "kolom lokasi dapat disunting Admin/AMF". Tidak ada di SRS §6.2.
   kelola_lokasi_akun: ['amf', 'admin'],
+  // US-33 — Kotak Persetujuan (PRD §4 tabel layar "Dir, MK, AMF, AMA"; mockup `NAV`
+  // 'setuju' = 'dir mk amf ama'). Tidak ada di SRS §6.2.
+  lihat_kotak_persetujuan: ['dir', 'gaf', 'amf', 'ama'],
 };
 
 /**

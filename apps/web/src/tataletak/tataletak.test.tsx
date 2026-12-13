@@ -24,6 +24,7 @@ function profil(sisa: Partial<ProfilSaya> = {}): ProfilSaya {
 async function gambar(pengguna: ProfilSaya) {
   vi.spyOn(api, 'ambilSaya').mockResolvedValue(pengguna);
   vi.spyOn(api, 'ambilLonceng').mockResolvedValue({ belumDibaca: 0, butir: [] });
+  vi.spyOn(api, 'ambilKotakPersetujuan').mockResolvedValue({ jumlahMenungguSaya: 0, dokumen: [] });
   vi.spyOn(api, 'ambilKesehatan').mockResolvedValue({
     status: 'ok',
     layanan: 'hibudget-api',
@@ -125,9 +126,9 @@ describe('TataLetak', () => {
     await gambar(profil({ peran: ['dir'], super: true }));
     // Layar yang belum dibangun menyebut cerita pembangunnya; Log Audit sendiri
     // sudah jadi sejak US-12 dan diuji di `halaman/audit.test.tsx`.
-    await userEvent.click(screen.getByRole('link', { name: 'Kotak Persetujuan' }));
-    expect(screen.getByRole('heading', { name: 'Kotak Persetujuan' })).toBeInTheDocument();
-    expect(screen.getByText(/US-33/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'Anggaran Kas Mingguan' }));
+    expect(screen.getByRole('heading', { name: 'Anggaran Kas Mingguan' })).toBeInTheDocument();
+    expect(screen.getByText(/US-42/)).toBeInTheDocument();
   });
 
   it('mengalihkan jalur yang tidak boleh dilihat ke menu pertama pengguna', async () => {

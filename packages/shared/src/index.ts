@@ -9,3 +9,4 @@ export * from './waktu-kas.js';
 export * from './anggaran-tahunan.js';
 export * from './capex.js';
 export * from './anggaran-kas.js';
+export * from './kotak-persetujuan.js';
