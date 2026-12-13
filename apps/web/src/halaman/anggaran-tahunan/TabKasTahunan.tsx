@@ -24,6 +24,7 @@ import {
 import { Baris, BungkusTabel, Catatan, Tabel, TombolTautan, useToast } from '../../komponen';
 import { useRute } from '../../tataletak/rute';
 import { SelIsian, SelNilai, juta } from './sel';
+import { TombolTarikJurnal } from './kas/TombolTarikJurnal';
 
 function pesanGalat(e: unknown): string {
   return e instanceof GalatApi ? e.message : 'Anggaran kas tahunan gagal dimuat.';
@@ -219,6 +220,11 @@ export function TabKasTahunan({ year }: { year: number; dok: RingkasanAnggaranTa
         (baris memo). Hal yang sama berlaku pada hutang dan kewajiban akhir {year - 1} yang dibayar
         di {year}.
       </Catatan>
+      {boleh ? (
+        <div className="baris-aksi mb-3 flex flex-wrap items-center gap-2">
+          <TombolTarikJurnal year={year} />
+        </div>
+      ) : null}
       <p className="baris-aksi mb-3 text-xs text-redup">
         Klik nama baris untuk membuka rinciannya. Baris <b>ANGGARAN</b> dihitung otomatis dari
         anggaran tahunan lewat {aturan}; baris <b>JURNAL</b> berasal dari daftar piutang/hutang
