@@ -8,6 +8,7 @@
  * Finance). Pembangkitan baris (US-43), pengisian (US-44), penyuntingan setelah Disetujui
  * (US-45), dan ekspor (US-46) menempel pada layar ini.
  */
+import { useTahunTerpilih } from '../tataletak/tahun-terpilih';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -76,7 +77,7 @@ const ukuran = { minWidth: 300 };
 export function HalamanAnggaranKas() {
   const saya = usePenggunaMasuk();
   const { data: tahun } = useQuery({ queryKey: ['tahun-anggaran'], queryFn: ambilTahunAnggaran });
-  const year = tahun?.aktif ?? null;
+  const { year } = useTahunTerpilih();
   const [bulan, setBulan] = useState(bulanAwal);
   const bolehBuat = bolehKemampuan(saya.peran as KodePeran[], saya.super, 'isi_anggaran_kas');
 

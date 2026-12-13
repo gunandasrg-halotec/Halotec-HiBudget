@@ -7,6 +7,7 @@
  * CAPEX US-22, Laba Rugi US-23, Kas Tahunan US-35). Tombol transisi status (API-17) ada di
  * `TombolTransisi` (Sprint 4).
  */
+import { useTahunTerpilih } from '../tataletak/tahun-terpilih';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -76,7 +77,7 @@ function pesanGalat(e: unknown): string {
 export function HalamanAnggaranTahunan() {
   const saya = usePenggunaMasuk();
   const { data: tahun } = useQuery({ queryKey: ['tahun-anggaran'], queryFn: ambilTahunAnggaran });
-  const year = tahun?.aktif ?? null;
+  const { year } = useTahunTerpilih();
   const { data: dok, error } = useQuery({
     queryKey: ['anggaran-tahunan', year],
     queryFn: () => ambilAnggaranTahunan(year!),

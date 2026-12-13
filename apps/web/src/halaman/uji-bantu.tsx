@@ -174,6 +174,8 @@ export function gambarLayar(
   kunci: string,
   p: ProfilSaya,
   status: api.RingkasanTahun['status'] = 'penyusunan',
+  /** Daftar tahun tiruan (PB-04); bawaan satu tahun 2027 berstatus `status`. */
+  daftarTahun?: api.RingkasanTahun[],
 ) {
   window.location.hash = `#/${kunci}`;
   vi.spyOn(api, 'ambilSaya').mockResolvedValue(p);
@@ -196,12 +198,23 @@ export function gambarLayar(
     basisData: 'ok',
     waktu: new Date().toISOString(),
   });
-  vi.spyOn(api, 'ambilTahunAnggaran').mockResolvedValue({
-    aktif: 2027,
-    daftar: [
-      { id: 't-27', year: 2027, status, openingCash: '0.00', aktif: true, versiBerlaku: null },
-    ],
-  });
+  vi.spyOn(api, 'ambilTahunAnggaran').mockResolvedValue(
+    daftarTahun
+      ? { aktif: daftarTahun.find((t) => t.aktif)?.year ?? null, daftar: daftarTahun }
+      : {
+          aktif: 2027,
+          daftar: [
+            {
+              id: 't-27',
+              year: 2027,
+              status,
+              openingCash: '0.00',
+              aktif: true,
+              versiBerlaku: null,
+            },
+          ],
+        },
+  );
   // Tab Laba Rugi tampil lebih dulu di Anggaran Tahunan; beri laba rugi kosong bila uji tidak
   // menirukannya sendiri.
   if (!vi.isMockFunction(api.ambilLabaRugi)) {

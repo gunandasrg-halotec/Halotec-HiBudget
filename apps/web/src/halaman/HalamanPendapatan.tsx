@@ -4,6 +4,7 @@
  * omzet (seluruh kas diterima, dipecah pembayaran invoice tahun lalu dan tahun ini);
  * keduanya tidak pernah dijumlahkan. Realisasi di luar gerbang RUL-25 tampil "—".
  */
+import { useTahunTerpilih } from '../tataletak/tahun-terpilih';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -17,7 +18,6 @@ import {
 import {
   GalatApi,
   ambilLaporanPendapatan,
-  ambilTahunAnggaran,
   type BlokKategoriPendapatan,
   type DeretPendapatan,
 } from '../api';
@@ -113,10 +113,9 @@ function BlokKategori({
 }
 
 export function HalamanPendapatan() {
-  const { data: tahun } = useQuery({ queryKey: ['tahun-anggaran'], queryFn: ambilTahunAnggaran });
   const [dari, setDari] = useState(1);
   const [sampai, setSampai] = useState(12);
-  const year = tahun?.aktif ?? null;
+  const { year } = useTahunTerpilih();
   const { data, error, isPending } = useQuery({
     queryKey: ['laporan-pendapatan', year, dari, sampai],
     queryFn: () => ambilLaporanPendapatan(year!, dari, sampai),

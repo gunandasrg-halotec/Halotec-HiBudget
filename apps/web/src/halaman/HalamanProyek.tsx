@@ -9,6 +9,7 @@
  * proyek; nilai diisi lewat modal "Nilai anggaran" yang dibuka dari angka di kolom itu
  * (lihat DOCS/issues/2026-12-12_isian-nilai-anggaran-proyek.md).
  */
+import { useTahunTerpilih } from '../tataletak/tahun-terpilih';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -65,7 +66,12 @@ export function HalamanProyek() {
   const klien = useQueryClient();
   const { tampilkan } = useToast();
   const { data: tahun } = useQuery({ queryKey: ['tahun-anggaran'], queryFn: ambilTahunAnggaran });
-  const { data, error } = useQuery({ queryKey: ['proyek'], queryFn: () => ambilProyek() });
+  const { year: tahunPilihan } = useTahunTerpilih();
+  const { data, error } = useQuery({
+    queryKey: ['proyek', tahunPilihan],
+    queryFn: () => ambilProyek(tahunPilihan ?? undefined),
+    enabled: tahunPilihan !== null,
+  });
   const { data: akun } = useQuery({
     queryKey: ['akun', 'pendapatan'],
     queryFn: () => ambilAkun({ section: 'pendapatan' }),

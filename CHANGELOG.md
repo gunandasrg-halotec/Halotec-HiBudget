@@ -5,6 +5,18 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### PB-04 — Pemilih tahun anggaran
+
+- Bilah atas memuat **pemilih tahun anggaran** (mockup v1.0 rev. 1): daftar tahun beserta statusnya
+  ("2026 — Ditutup"). Layar Anggaran Tahunan, Anggaran Kas, Proyek, Aset & CAPEX, Dasbor,
+  Pendapatan, Anggaran vs Realisasi, dan Laporan Kas Mingguan mengikuti tahun terpilih; kunci
+  permintaan memuat tahun sehingga angka satu tahun tidak tampil di tahun lain.
+- Tahun Ditutup terbuka sebagai hanya-baca; tombol **Buka kembali** tetap hanya untuk Direktur
+  (K-20, K-24; hak datang dari API per dokumen). Sebelumnya layar selalu pindah ke tahun terbaru
+  yang belum ditutup sehingga tombol itu tidak pernah terlihat.
+- Pilihan hanya di memori peramban dan direset saat keluar; tanpa pilihan, tahun aktif seperti
+  sebelumnya. Tanpa perubahan API dan tanpa migrasi basis data.
+
 ### PB-03 — Pengeluaran kas per minggu (K-41, RUL-32)
 
 - Migrasi `20261213160000_pb_03_pengeluaran_kas`: tabel baru `real_cash_out` (tanggal, nomor
