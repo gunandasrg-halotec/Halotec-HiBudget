@@ -74,7 +74,7 @@ describe('PemberitahuStatus lewat surel (US-61)', () => {
     });
 
     const baris = await l.prisma.notifikasi.findMany({
-      where: { docId },
+      where: { docId, channel: 'email' },
       orderBy: { pengguna: { email: 'asc' } },
     });
     expect(baris.map((b) => b.penggunaId)).toEqual([penyetuju, penyusun]);
@@ -121,7 +121,7 @@ describe('PemberitahuStatus lewat surel (US-61)', () => {
       }),
     ).resolves.toBeUndefined();
 
-    const [b] = await l.prisma.notifikasi.findMany({ where: { docId } });
+    const [b] = await l.prisma.notifikasi.findMany({ where: { docId, channel: 'email' } });
     expect(b).toMatchObject({ status: 'gagal', error: 'SMTP tidak terjangkau', sentAt: null });
   });
 });

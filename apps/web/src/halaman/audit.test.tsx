@@ -32,6 +32,7 @@ function baris(sisa: Partial<BarisLog> = {}): BarisLog {
 
 async function gambar(halaman: HalamanLog) {
   vi.spyOn(api, 'ambilSaya').mockResolvedValue(ADMIN);
+  vi.spyOn(api, 'ambilLonceng').mockResolvedValue({ belumDibaca: 0, butir: [] });
   vi.spyOn(api, 'ambilKesehatan').mockResolvedValue({
     status: 'ok',
     layanan: 'hibudget-api',
@@ -96,7 +97,9 @@ describe('Layar Log Audit', () => {
     vi.spyOn(api, 'ambilLogAudit').mockResolvedValue(halaman);
     await gambar(halaman);
 
-    expect(screen.queryAllByRole('button')).toHaveLength(1); // hanya tombol Keluar
+    // Hanya tombol kepala halaman: lonceng notifikasi (US-62) dan Keluar.
+    expect(screen.queryAllByRole('button')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Notifikasi' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Keluar' })).toBeInTheDocument();
   });
 
