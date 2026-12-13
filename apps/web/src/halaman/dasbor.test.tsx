@@ -180,3 +180,77 @@ describe('Dasbor — Biaya dan laba (US-54)', () => {
     expect(screen.getAllByText('Anggaran periode').length).toBeGreaterThanOrEqual(3);
   });
 });
+
+describe('Dasbor — Kas, CAPEX, status dokumen, pesan peran (US-55)', () => {
+  const kasIsi = (): api.KasCapexDasbor => ({
+    proyeksiBulan: ['500000000.00', '500000000.00', '480000000.00'],
+    realisasiBulan: ['520000000.00', '480000000.00', null],
+    saldo: {
+      bulan: 2,
+      proyeksi: '500000000.00',
+      realisasi: '480000000.00',
+      selisih: '-20000000.00',
+    },
+    capex: { anggaran: '200000000.00', realisasi: '80000000.00', rasio: 0.4 },
+  });
+  const statusKas = ['ditutup', 'disetujui', 'diajukan', 'draf', ...Array(8).fill(null)];
+
+  it('saldo kas akhir dengan selisih proyeksi dan CAPEX; status dokumen 12 bulan', async () => {
+    vi.spyOn(api, 'ambilDasbor').mockResolvedValue(
+      dasborBerisi({
+        kas: kasIsi(),
+        statusDokumen: { tahunan: 'berlaku', kas: statusKas },
+      }),
+    );
+    gambarLayar('dasbor', profil({ peran: ['gaf'] }), 'berlaku');
+    expect(await screen.findByText('Saldo kas akhir Feb')).toBeTruthy();
+    expect(screen.getByText('480 jt')).toBeTruthy();
+    expect(screen.getByText(/-20 jt/)).toBeTruthy();
+    expect(screen.getByText('80 jt')).toBeTruthy();
+    expect(screen.getByText(/Anggaran 200 jt · 40%/)).toBeTruthy();
+    // Status dokumen.
+    const tahunan = document.querySelector('[data-dokumen="tahunan"]') as HTMLElement;
+    expect(within(tahunan).getByText('Berlaku')).toBeTruthy();
+    const feb = document.querySelector('[data-dokumen="kas-2"]') as HTMLElement;
+    expect(within(feb).getByText('Disetujui')).toBeTruthy();
+    expect(
+      within(document.querySelector('[data-dokumen="kas-12"]') as HTMLElement).getByText(
+        'Belum dibuat',
+      ),
+    ).toBeTruthy();
+  });
+
+  it('tanpa saldo bank: hanya proyeksi dengan keterangan', async () => {
+    vi.spyOn(api, 'ambilDasbor').mockResolvedValue(dasborBerisi());
+    gambarLayar('dasbor', profil({ peran: ['gaf'] }), 'berlaku');
+    expect(await screen.findByText(/Saldo kas akhir Des \(proyeksi\)/)).toBeTruthy();
+    expect(screen.getByText(/Realisasi dari saldo bank di Jurnal belum tersedia/)).toBeTruthy();
+  });
+
+  it('Asisten Manajer Finance melihat dokumen draf sebagai tugas', async () => {
+    vi.spyOn(api, 'ambilDasbor').mockResolvedValue(
+      dasborBerisi({ statusDokumen: { tahunan: 'draf', kas: statusKas } }),
+    );
+    gambarLayar('dasbor', profil({ peran: ['amf'] }));
+    const tugas = await screen.findByText(/Tugas Anda:/);
+    expect(tugas.parentElement?.textContent).toContain('Anggaran Tahunan 2027');
+  });
+
+  it('pengguna bercakupan kantor melihat pembatasan cakupan, bukan tugas', async () => {
+    vi.spyOn(api, 'ambilDasbor').mockResolvedValue(dasborBerisi());
+    gambarLayar('dasbor', profil({ peran: ['staff_mdn'], cakupan: 'medan' }));
+    expect(await screen.findByText(/Cakupan Anda/)).toBeTruthy();
+    expect(screen.getAllByText(/Kantor Medan/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Tugas Anda:/)).toBeNull();
+  });
+
+  it('penyetuju melihat jumlah dokumen yang menunggu', async () => {
+    vi.spyOn(api, 'ambilKotakPersetujuan').mockResolvedValue({
+      jumlahMenungguSaya: 2,
+      dokumen: [],
+    });
+    vi.spyOn(api, 'ambilDasbor').mockResolvedValue(dasborBerisi());
+    gambarLayar('dasbor', profil({ peran: ['gaf'] }), 'berlaku');
+    expect(await screen.findByText('2 dokumen menunggu persetujuan Anda.')).toBeTruthy();
+  });
+});

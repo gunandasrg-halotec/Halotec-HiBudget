@@ -245,3 +245,61 @@ export function hitungBiayaLaba(m: MasukanBiayaLaba): HasilBiayaLaba {
     rasioOpexTerhadapPendapatan: ada ? rasio(oR, iY) : null,
   };
 }
+
+// ── US-55 — Kas dan CAPEX (FR-50) ───────────────────────────────────────────────
+
+export interface MasukanKasCapex {
+  bulan: readonly number[];
+  terealisasi: readonly number[];
+  /** Saldo kas akhir bulan proyeksi (anggaran kas), 12 bulan. */
+  proyeksi: readonly D[];
+  /** Saldo bank akhir bulan dari Jurnal; `null` = belum tersedia (gerbang kas tertutup/tanpa data). */
+  saldoBank: readonly (D | null)[];
+  capexAnggaran: readonly D[];
+  /** Perolehan aset per bulan (RUL-19 basis akrual), 12 bulan. */
+  capexRealisasi: readonly D[];
+}
+
+export interface HasilKasCapex {
+  /** Per bulan periode. */
+  proyeksiBulan: string[];
+  realisasiBulan: (string | null)[];
+  /** Bulan acuan indikator saldo: bulan terakhir dengan saldo bank dalam periode, selain itu akhir periode. */
+  saldo: {
+    bulan: number;
+    proyeksi: string;
+    realisasi: string | null;
+    /** realisasi − proyeksi. */
+    selisih: string | null;
+  };
+  capex: { anggaran: string; realisasi: string | null; rasio: number | null };
+}
+
+export function hitungKasCapex(m: MasukanKasCapex): HasilKasCapex {
+  const akhirPeriode = Math.max(...m.bulan);
+  const bulanBank = m.bulan.filter((b) => m.saldoBank[b - 1] != null);
+  const acuan = bulanBank.length ? Math.max(...bulanBank) : akhirPeriode;
+  const proyeksiAcuan = m.proyeksi[acuan - 1] ?? NOL;
+  const realAcuan = m.saldoBank[acuan - 1] ?? null;
+  const ada = m.terealisasi.length > 0;
+  const capexA = jumlahAtas(m.capexAnggaran, m.bulan);
+  const capexR = jumlahAtas(m.capexRealisasi, m.terealisasi);
+  return {
+    proyeksiBulan: m.bulan.map((b) => uang(m.proyeksi[b - 1] ?? NOL)),
+    realisasiBulan: m.bulan.map((b) => {
+      const v = m.saldoBank[b - 1];
+      return v == null ? null : uang(v);
+    }),
+    saldo: {
+      bulan: acuan,
+      proyeksi: uang(proyeksiAcuan),
+      realisasi: realAcuan ? uang(realAcuan) : null,
+      selisih: realAcuan ? uang(realAcuan.sub(proyeksiAcuan)) : null,
+    },
+    capex: {
+      anggaran: uang(capexA),
+      realisasi: ada ? uang(capexR) : null,
+      rasio: ada ? rasio(capexR, capexA) : null,
+    },
+  };
+}

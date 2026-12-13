@@ -1425,6 +1425,13 @@ export interface BiayaLabaDasbor {
   rasioOpexTerhadapPendapatan: number | null;
 }
 
+export interface KasCapexDasbor {
+  proyeksiBulan: string[];
+  realisasiBulan: (string | null)[];
+  saldo: { bulan: number; proyeksi: string; realisasi: string | null; selisih: string | null };
+  capex: { anggaran: string; realisasi: string | null; rasio: number | null };
+}
+
 export interface Dasbor {
   tahun: number;
   periode: InfoPeriodeDasbor;
@@ -1432,6 +1439,9 @@ export interface Dasbor {
   realisasi: { tersedia: boolean; sebab: string | null; bulanTerakhir: number | null };
   pendapatan: PendapatanDasbor;
   biaya: BiayaLabaDasbor;
+  kas: KasCapexDasbor;
+  /** Kas: indeks 0 = Januari, `null` = dokumen belum dibuat (FR-51). */
+  statusDokumen: { tahunan: string; kas: (string | null)[] };
 }
 
 /** API-27 `GET /dashboard?year=&period=`. */

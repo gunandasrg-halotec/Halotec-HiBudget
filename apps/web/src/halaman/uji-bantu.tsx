@@ -158,6 +158,13 @@ export function dasborKosong(sisa: Partial<api.Dasbor> = {}): api.Dasbor {
       rasioHppTerhadapPendapatan: null,
       rasioOpexTerhadapPendapatan: null,
     },
+    kas: {
+      proyeksiBulan: nol,
+      realisasiBulan: nol.map(() => null),
+      saldo: { bulan: 12, proyeksi: '0.00', realisasi: null, selisih: null },
+      capex: { anggaran: '0.00', realisasi: null, rasio: null },
+    },
+    statusDokumen: { tahunan: 'draf', kas: Array.from({ length: 12 }, () => null) },
     ...sisa,
   };
 }

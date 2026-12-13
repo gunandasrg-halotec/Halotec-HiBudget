@@ -12,6 +12,8 @@ import { Catatan, Cip, Segmen } from '../komponen';
 import { KepalaLayar, IsiHalaman } from './KepalaLayar';
 import { PesanPersetujuanDasbor } from './PesanPersetujuanDasbor';
 import { BagianBiayaLaba } from './dasbor/BagianBiayaLaba';
+import { BagianKasCapex, KartuStatusDokumen, PesanPeranDasbor } from './dasbor/BagianKasStatus';
+import { usePenggunaMasuk } from '../tataletak/sesi';
 import { BagianPendapatan } from './dasbor/BagianPendapatan';
 import { rentangBulan } from './dasbor/pembantu';
 
@@ -53,6 +55,7 @@ function PemberitahuanRealisasi({ d }: { d: Dasbor }) {
 }
 
 export function HalamanDasbor({ pergiKe }: { pergiKe: (kunci: string) => void }) {
+  const pengguna = usePenggunaMasuk();
   const [periode, setPeriode] = useState<KodePeriodeDasbor>('tahun');
   const { data: tahun } = useQuery({ queryKey: ['tahun-anggaran'], queryFn: ambilTahunAnggaran });
   const aktif = tahun?.aktif ?? null;
@@ -79,6 +82,14 @@ export function HalamanDasbor({ pergiKe }: { pergiKe: (kunci: string) => void })
         kode={['FR-38', 'FR-39', 'FR-40', 'FR-46…FR-53', 'FR-57', 'BR-05', 'BR-14', 'K-17', 'K-35']}
       />
       <PesanPersetujuanDasbor onBuka={() => pergiKe('setuju')} />
+      {d ? (
+        <PesanPeranDasbor
+          d={d}
+          peran={pengguna.peran}
+          cakupan={pengguna.cakupan}
+          pergiKe={pergiKe}
+        />
+      ) : null}
       {tahun && aktif === null ? (
         <Catatan ragam="ingat">
           Belum ada tahun anggaran. Dasbor tampil setelah tahun dibuat.
@@ -104,6 +115,8 @@ export function HalamanDasbor({ pergiKe }: { pergiKe: (kunci: string) => void })
           <PemberitahuanRealisasi d={d} />
           <BagianPendapatan d={d} pergiKe={pergiKe} />
           <BagianBiayaLaba d={d} />
+          <BagianKasCapex d={d} />
+          <KartuStatusDokumen d={d} />
         </>
       ) : null}
     </IsiHalaman>

@@ -4,7 +4,7 @@
  * yang lolos gerbang RUL-25 dan punya data (RUL-26, FR-53). Tidak ada angka realisasi yang
  * digambar bila belum ada: nilainya `null`.
  */
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
   bagiPeriode,
@@ -14,11 +14,15 @@ import {
   type KodePeriode,
 } from '@hibudget/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { KasTahunanService } from '../kas-tahunan/kas-tahunan.service.js';
+import { rantaiSaldo } from '../anggaran-kas/baris-kas.js';
 import { DataLaporanService, nolBulanLaporan } from './data-laporan.service.js';
 import {
   hitungBiayaLaba,
+  hitungKasCapex,
   hitungKategori,
   hitungPendapatan,
+  type HasilKasCapex,
   type AkunBiaya,
   type HasilBiayaLaba,
   type HasilPendapatan,
@@ -51,6 +55,9 @@ export interface Dasbor {
   realisasi: { tersedia: boolean; sebab: string | null; bulanTerakhir: number | null };
   pendapatan: PendapatanDasbor;
   biaya: HasilBiayaLaba;
+  kas: HasilKasCapex;
+  /** Status dokumen tidak terpengaruh filter periode (FR-51). Kas: indeks 0 = Januari, `null` = belum dibuat. */
+  statusDokumen: { tahunan: string; kas: (string | null)[] };
 }
 
 @Injectable()
@@ -58,6 +65,7 @@ export class DasborService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly data: DataLaporanService,
+    private readonly kasTahunan: KasTahunanService,
   ) {}
 
   async baca(year: number, kode: KodePeriode): Promise<Dasbor> {
@@ -194,6 +202,7 @@ export class DasborService {
         realisasi: biayaAkun(data.realisasi, 'opex'),
       },
     });
+    const kas = await this.kasDanCapex(year, data.dokumen.id, bagian, gerbang);
     const adaTakTerpetakan =
       bagian.terealisasi.length > 0 &&
       [...invoiceTakTerpetakan, ...kasTakTerpetakan].some((v) => !v.isZero());
@@ -209,6 +218,8 @@ export class DasborService {
       dokumen: { status: data.dokumen.status },
       realisasi: ringkasRealisasi(gerbang, bagian.terealisasi.length > 0, data.bulanTerealisasi),
       biaya,
+      kas: kas.hasil,
+      statusDokumen: { tahunan: data.dokumen.status, kas: kas.statusKas },
       pendapatan: {
         ...pendapatan,
         kategori,
@@ -219,6 +230,99 @@ export class DasborService {
             }
           : null,
       },
+    };
+  }
+
+  /** FR-50, FR-51 — saldo kas proyeksi vs realisasi, CAPEX, dan status dokumen kas. */
+  private async kasDanCapex(
+    year: number,
+    dokumenId: string,
+    bagian: { bulan: number[]; terealisasi: number[] },
+    gerbang: GerbangRealisasi,
+  ): Promise<{ hasil: HasilKasCapex; statusKas: (string | null)[] }> {
+    const tahun = await this.prisma.tahunAnggaran.findUniqueOrThrow({
+      where: { year },
+      select: { id: true, openingCash: true },
+    });
+    const dok = await this.prisma.anggaranKasBulanan.findMany({
+      where: { fiscalYearId: tahun.id },
+      select: { month: true, status: true },
+    });
+    const statusKas: (string | null)[] = Array.from(
+      { length: 12 },
+      (_, i) => dok.find((x) => x.month === i + 1)?.status ?? null,
+    );
+
+    // Proyeksi saldo akhir bulan: dokumen kas bulan itu bila ada (RUL-15/16), selain itu kas tahunan (K-18).
+    let kasTahunan: string[] = [];
+    try {
+      kasTahunan = (await this.kasTahunan.baca(year, { peran: [], super: false })).saldoAkhir;
+    } catch (e) {
+      if (!(e instanceof NotFoundException)) throw e;
+    }
+    const tahunanBulan = (b: number) => new Prisma.Decimal(kasTahunan[b - 1] ?? 0);
+    const rantai = await rantaiSaldo(
+      this.prisma,
+      tahun.id,
+      tahun.openingCash,
+      async (b) => tahunanBulan(b),
+      12,
+    );
+    const proyeksi = Array.from({ length: 12 }, (_, i) =>
+      statusKas[i] !== null ? (rantai.akhir[i] ?? NOL) : tahunanBulan(i + 1),
+    );
+
+    // Saldo bank realisasi: per rekening saldo terakhir dalam bulan; hanya bulan berpintu kas (BR-22).
+    const saldo = await this.prisma.realisasiSaldoBank.findMany({
+      where: {
+        asOfDate: { gte: new Date(Date.UTC(year, 0, 1)), lt: new Date(Date.UTC(year + 1, 0, 1)) },
+      },
+      select: { accountId: true, asOfDate: true, balance: true },
+      orderBy: { asOfDate: 'asc' },
+    });
+    const perBulan = Array.from({ length: 12 }, () => new Map<string, D>());
+    for (const s of saldo) perBulan[s.asOfDate.getUTCMonth()]!.set(s.accountId, s.balance);
+    const saldoBank = perBulan.map((peta, i) =>
+      gerbang.bulan[i]?.kas.terbuka && peta.size > 0
+        ? [...peta.values()].reduce((x, y) => x.add(y), NOL)
+        : null,
+    );
+
+    const [capexA, capexR] = await Promise.all([
+      this.prisma.barisCapex.findMany({
+        where: { annualBudgetId: dokumenId },
+        select: { month: true, amount: true },
+      }),
+      gerbang.akrual.terbuka
+        ? this.prisma.realisasiCapex.findMany({
+            where: {
+              acquiredAt: {
+                gte: new Date(Date.UTC(year, 0, 1)),
+                lt: new Date(Date.UTC(year + 1, 0, 1)),
+              },
+            },
+            select: { acquiredAt: true, amount: true },
+          })
+        : Promise.resolve([]),
+    ]);
+    const capexAnggaran = nolBulanLaporan();
+    for (const c of capexA) capexAnggaran[c.month - 1] = capexAnggaran[c.month - 1]!.add(c.amount);
+    const capexRealisasi = nolBulanLaporan();
+    for (const c of capexR) {
+      const b = c.acquiredAt.getUTCMonth();
+      capexRealisasi[b] = capexRealisasi[b]!.add(c.amount);
+    }
+
+    return {
+      hasil: hitungKasCapex({
+        bulan: bagian.bulan,
+        terealisasi: bagian.terealisasi,
+        proyeksi,
+        saldoBank,
+        capexAnggaran,
+        capexRealisasi,
+      }),
+      statusKas,
     };
   }
 

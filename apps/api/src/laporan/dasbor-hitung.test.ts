@@ -141,3 +141,42 @@ describe('hitungBiayaLaba (RUL-24, FR-48, FR-49)', () => {
     expect(rugi.labaKotor.anggaran).toBe('-110.00');
   });
 });
+
+import { hitungKasCapex } from './dasbor-hitung.js';
+
+describe('hitungKasCapex (FR-50)', () => {
+  const dasar = {
+    bulan: [1, 2, 3, 4],
+    terealisasi: [1, 2],
+    proyeksi: dua({ 1: 900, 2: 850, 3: 800, 4: 780 }),
+    saldoBank: [d(920), d(840), null, null, ...Array(8).fill(null)] as (Prisma.Decimal | null)[],
+    capexAnggaran: dua({ 1: 100, 3: 100 }),
+    capexRealisasi: dua({ 1: 90, 2: 10 }),
+  };
+  it('saldo acuan = bulan terakhir ber-saldo bank; selisih = realisasi − proyeksi', () => {
+    const h = hitungKasCapex(dasar);
+    expect(h.saldo).toEqual({
+      bulan: 2,
+      proyeksi: '850.00',
+      realisasi: '840.00',
+      selisih: '-10.00',
+    });
+    expect(h.realisasiBulan).toEqual(['920.00', '840.00', null, null]);
+    expect(h.proyeksiBulan).toHaveLength(4);
+  });
+  it('tanpa saldo bank: acuan akhir periode, hanya proyeksi', () => {
+    const h = hitungKasCapex({
+      ...dasar,
+      terealisasi: [],
+      saldoBank: Array(12).fill(null),
+    });
+    expect(h.saldo).toEqual({ bulan: 4, proyeksi: '780.00', realisasi: null, selisih: null });
+    expect(h.capex.realisasi).toBeNull();
+  });
+  it('CAPEX: realisasi terhadap anggaran periode penuh', () => {
+    const h = hitungKasCapex(dasar);
+    expect(h.capex.anggaran).toBe('200.00');
+    expect(h.capex.realisasi).toBe('100.00');
+    expect(h.capex.rasio).toBeCloseTo(0.5);
+  });
+});

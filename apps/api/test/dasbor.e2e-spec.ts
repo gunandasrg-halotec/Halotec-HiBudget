@@ -240,3 +240,91 @@ describe('API-27 dasbor — Biaya dan laba (US-54)', () => {
     expect(res.body.biaya.labaKotor.realisasi).toBeNull();
   });
 });
+
+describe('API-27 dasbor — Kas, CAPEX, status dokumen (US-55)', () => {
+  beforeAll(async () => {
+    const t = await l.prisma.tahunAnggaran.findUniqueOrThrow({ where: { year: 2027 } });
+    await l.prisma.tahunAnggaran.update({
+      where: { id: t.id },
+      data: { openingCash: '500000000.00' },
+    });
+    const dok = await l.prisma.anggaranTahunan.findFirstOrThrow({
+      where: { fiscalYearId: t.id },
+    });
+    const run = await l.prisma.sinkronisasiRun.findFirstOrThrow();
+    const bank = await l.prisma.akun.create({
+      data: { code: '1-11200', name: 'Bank Mandiri', type: 'asset' },
+    });
+    await l.prisma.realisasiSaldoBank.createMany({
+      data: [
+        ['2027-01-31', '520000000.00'],
+        ['2027-02-28', '480000000.00'],
+        ['2027-03-31', '999000000.00'], // kas Maret belum Disetujui → tidak dipakai (BR-22)
+      ].map(([tgl, balance]) => ({
+        accountId: bank.id,
+        asOfDate: new Date(`${tgl}T00:00:00Z`),
+        balance: balance!,
+        source: 'mcp' as never,
+        syncRunId: run.id,
+      })),
+    });
+    const item = await l.prisma.itemCapex.create({
+      data: { code: 'A-1', name: 'Server', assetCategory: 'Hardware' },
+    });
+    await l.prisma.barisCapex.createMany({
+      data: [
+        { annualBudgetId: dok.id, capexItemId: item.id, month: 1, amount: '100000000.00' },
+        { annualBudgetId: dok.id, capexItemId: item.id, month: 6, amount: '100000000.00' },
+      ],
+    });
+    await l.prisma.realisasiCapex.create({
+      data: {
+        assetName: 'Server',
+        acquiredAt: new Date('2027-02-10T00:00:00Z'),
+        amount: '80000000.00',
+        capexItemId: item.id,
+        source: 'mcp' as never,
+        syncRunId: run.id,
+      },
+    });
+  }, 120_000);
+
+  it('saldo kas: proyeksi vs realisasi (bulan berpintu kas saja) dan CAPEX', async () => {
+    const dir = await masukSebagai(l, 'dir', 'all');
+    const res = await minta(l, dir.kuki).get('dashboard?year=2027&period=kw1');
+    expect(res.status).toBe(200);
+    const k = res.body.kas;
+    expect(k.proyeksiBulan[0]).toBe('500000000.00');
+    expect(k.realisasiBulan).toEqual(['520000000.00', '480000000.00', null]);
+    expect(k.saldo).toEqual({
+      bulan: 2,
+      proyeksi: '500000000.00',
+      realisasi: '480000000.00',
+      selisih: '-20000000.00',
+    });
+    expect(k.capex.anggaran).toBe('100000000.00');
+    expect(k.capex.realisasi).toBe('80000000.00');
+  });
+
+  it('periode tanpa saldo bank: hanya proyeksi akhir periode', async () => {
+    const dir = await masukSebagai(l, 'dir', 'all');
+    const res = await minta(l, dir.kuki).get('dashboard?year=2027&period=kw4');
+    expect(res.body.kas.saldo.bulan).toBe(12);
+    expect(res.body.kas.saldo.realisasi).toBeNull();
+    expect(res.body.kas.capex.realisasi).toBeNull();
+  });
+
+  it('status dokumen: tahunan dan 12 kas bulanan, tidak terpengaruh periode', async () => {
+    const dir = await masukSebagai(l, 'dir', 'all');
+    const a = await minta(l, dir.kuki).get('dashboard?year=2027&period=kw1');
+    const b = await minta(l, dir.kuki).get('dashboard?year=2027&period=sem2');
+    expect(a.body.statusDokumen.tahunan).toBe('berlaku');
+    expect(a.body.statusDokumen.kas.slice(0, 4)).toEqual([
+      'ditutup',
+      'disetujui',
+      'diajukan',
+      null,
+    ]);
+    expect(b.body.statusDokumen).toEqual(a.body.statusDokumen);
+  });
+});
