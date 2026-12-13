@@ -7,7 +7,8 @@ import { juta } from '../sel';
 
 export function BawaanTahunLalu({ data }: { data: KasTahunan }) {
   const b = data.memo.bawaanTahunLalu;
-  if (!b) return null;
+  // Tahun lalu tanpa rencana kas (keduanya nol) tidak membawa apa pun; teks disembunyikan.
+  if (!b || (Number(b.piutang) === 0 && Number(b.hutang) === 0)) return null;
   return (
     <p className="mt-2 text-xs text-redup">
       Bawaan dari {data.tahun - 1}: piutang {juta(b.piutang)} jt · hutang {juta(b.hutang)} jt
