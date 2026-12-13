@@ -66,3 +66,8 @@ wadah `hibudget-api`.
 Penerapan pertama: setelah alur selesai, buka `https://hibudget.halotec.my.id`, pilih **Lupa kata
 sandi** dengan surel Admin (`SEED_ADMIN_EMAIL`). Tanpa SMTP, tautannya dibaca di server dengan
 `docker logs hibudget-api`.
+
+PostgreSQL di `compose.prod.yml` memakai tuning dasar (`shared_buffers` 1 GB, `effective_cache_size`
+3 GB, `work_mem` 16 MB, `maintenance_work_mem` 256 MB, `max_connections` 50). Nilainya dapat diganti
+lewat `PG_SHARED_BUFFERS`, `PG_EFFECTIVE_CACHE_SIZE`, `PG_WORK_MEM`, `PG_MAINTENANCE_WORK_MEM`,
+`PG_MAX_CONNECTIONS`, dan `PG_SHM_SIZE` di `.env` server.

@@ -36,6 +36,24 @@ services:
     image: postgres:17-alpine
     container_name: hibudget-db
     restart: unless-stopped
+    # Tuning untuk server 15 GB RAM yang dipakai bersama aplikasi lain (bawaan PostgreSQL
+    # sangat hemat, mis. shared_buffers 128 MB). Dapat diubah lewat .env tanpa mengubah berkas ini.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=${PG_SHARED_BUFFERS:-1GB}
+      - -c
+      - effective_cache_size=${PG_EFFECTIVE_CACHE_SIZE:-3GB}
+      - -c
+      - work_mem=${PG_WORK_MEM:-16MB}
+      - -c
+      - maintenance_work_mem=${PG_MAINTENANCE_WORK_MEM:-256MB}
+      - -c
+      - max_connections=${PG_MAX_CONNECTIONS:-50}
+      - -c
+      - random_page_cost=1.1
+    # shared_buffers memakai memori bersama; bawaan Docker hanya 64 MB.
+    shm_size: ${PG_SHM_SIZE:-1g}
     environment:
       POSTGRES_USER: ${DB_USER:?}
       POSTGRES_PASSWORD: ${DB_PASSWORD:?}
