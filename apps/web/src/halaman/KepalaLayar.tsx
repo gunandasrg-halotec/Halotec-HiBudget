@@ -13,7 +13,9 @@ export interface PropKepalaLayar {
 
 export function KepalaLayar({ judul, keterangan, kode, aksi }: PropKepalaLayar) {
   return (
-    <div className="mb-4 flex items-start gap-3">
+    // Mockup `.ph` + `.acts`: tombol aksi tidak menyusut dan rata kanan; di bawah 1100px
+    // kepala dibungkus dan tombol pindah ke baris berikut, rata kiri.
+    <div className="mb-4 flex flex-wrap items-start gap-4 min-[1101px]:flex-nowrap">
       <div className="max-w-[760px]">
         <h1 className="m-0 text-[22px] font-bold tracking-[-0.01em]">{judul}</h1>
         <p className="mt-1 mb-0 text-redup">{keterangan}</p>
@@ -28,8 +30,7 @@ export function KepalaLayar({ judul, keterangan, kode, aksi }: PropKepalaLayar) 
           ))}
         </div>
       </div>
-      <span className="flex-1" />
-      {aksi}
+      {aksi ? <div className="min-[1101px]:ml-auto min-[1101px]:shrink-0">{aksi}</div> : null}
     </div>
   );
 }
