@@ -20,6 +20,7 @@ import { HalamanPersetujuan } from '../halaman/HalamanPersetujuan';
 import { PesanPersetujuanDasbor } from '../halaman/PesanPersetujuanDasbor';
 import { HalamanProyek } from '../halaman/HalamanProyek';
 import { HalamanSinkronisasi } from '../halaman/HalamanSinkronisasi';
+import { HalamanPendapatan } from '../halaman/HalamanPendapatan';
 import { HalamanTahunAnggaran } from '../halaman/HalamanTahunAnggaran';
 import { KepalaHalaman, type StatusJurnal } from './KepalaHalaman';
 import { MenuSamping } from './MenuSamping';
@@ -57,6 +58,7 @@ function Isi({ kunci, pergiKe }: { kunci: string; pergiKe: (kunci: string) => vo
   if (kunci === 'setuju') return <HalamanPersetujuan />;
   if (kunci === 'sync') return <HalamanSinkronisasi />;
   if (kunci === 'avr') return <HalamanAnggaranVsRealisasi />;
+  if (kunci === 'pend') return <HalamanPendapatan />;
 
   const menu = cariMenu(kunci);
   if (!menu) return null;

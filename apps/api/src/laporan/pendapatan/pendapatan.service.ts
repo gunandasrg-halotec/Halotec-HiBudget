@@ -1,0 +1,318 @@
+/**
+ * US-58 / API-29 — laporan Pendapatan: Invoice vs Kas (FR-39, FR-55, BR-17, BR-30, K-35).
+ *
+ * `baca` dipakai layar dan ekspor (US-60). Realisasi tunduk pada gerbang RUL-25: invoice
+ * mengikuti gerbang akrual dan ada-tidaknya data bulan itu, kas mengikuti gerbang kas bulan
+ * (dokumen kas Disetujui/Ditutup). Bulan di luar itu bernilai `null` ("—").
+ */
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import {
+  KATEGORI_PENDAPATAN,
+  type GerbangRealisasi,
+  type KategoriPendapatan,
+} from '@hibudget/shared';
+import { PrismaService } from '../../prisma/prisma.service.js';
+import { galat } from '../../galat.js';
+import { DataLaporanService, nolBulanLaporan } from '../data-laporan.service.js';
+import {
+  blokKategori,
+  deretNilai,
+  jumlahDeret,
+  jumlahRentang,
+  type BlokKategori,
+  type DeretNilai,
+  type KunciKategori,
+} from './hitung.js';
+
+type D = Prisma.Decimal;
+const NOL = new Prisma.Decimal(0);
+
+export interface BarisProyekPendapatan {
+  id: string;
+  kode: string;
+  nama: string;
+  kategori: KategoriPendapatan | null;
+  invoice: string | null;
+  kas: string | null;
+}
+
+export interface LaporanPendapatan {
+  tahun: number;
+  dari: number;
+  sampai: number;
+  dokumen: { id: string; version: number; status: string };
+  gerbang: GerbangRealisasi;
+  /** Indeks 0 = Januari. */
+  tersedia: { invoice: boolean[]; kas: boolean[] };
+  /** Pemberitahuan gerbang/ketersediaan untuk layar; kosong bila semua terbuka. */
+  catatan: string[];
+  kategori: BlokKategori[];
+  /** Invoice dan kas yang belum dapat dikaitkan ke kategori (proyek belum terpetakan). */
+  takTerpetakan: { invoice: DeretNilai; kas: DeretNilai; jumlahInvoice: number };
+  total: {
+    anggaran: DeretNilai;
+    invoice: DeretNilai;
+    /** Seluruh kas diterima (omzet). */
+    kas: DeretNilai;
+    kasTahunIni: DeretNilai;
+    kasTahunLalu: DeretNilai;
+    /** RUL-21: piutang awal (potret ar_open ≤ 1 Jan) + invoice − kas kumulatif; `piutangAwal` null bila tak ada potret. */
+    piutang: DeretNilai;
+    piutangAwal: string | null;
+  };
+  omzet: {
+    tahunLalu: DeretNilai;
+    tahunIni: DeretNilai;
+    total: DeretNilai;
+    /** Pendapatan diakui = invoice terbit tahun ini (pembanding, tidak dijumlah dengan omzet). */
+    pendapatanDiakui: DeretNilai;
+    /** Pembayaran tahun ini ÷ invoice tahun ini. */
+    rasioKasTerhadapInvoice: number | null;
+    /** Σ pembayaran yang tahun invoicenya tidak dapat ditentukan (sudah termasuk tahun ini). */
+    takDikenal: string | null;
+  };
+  proyek: {
+    /** Sebab tabel kosong; `null` bila ada isi. */
+    kosongSebab: string | null;
+    baris: BarisProyekPendapatan[];
+    invoiceTakTerpetakan: string | null;
+    jumlahInvoiceTakTerpetakan: number;
+  };
+}
+
+const nol12 = nolBulanLaporan;
+
+@Injectable()
+export class PendapatanService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly data: DataLaporanService,
+  ) {}
+
+  static periode(dari?: number, sampai?: number): { dari: number; sampai: number } {
+    const a = dari ?? 1;
+    const b = sampai ?? 12;
+    const sah = (n: number) => Number.isInteger(n) && n >= 1 && n <= 12;
+    if (!sah(a) || !sah(b) || a > b) {
+      throw new BadRequestException(
+        galat('ERR-01', 'Rentang bulan tidak sah (1–12, dari ≤ sampai).'),
+      );
+    }
+    return { dari: a, sampai: b };
+  }
+
+  async baca(year: number, dariBulan?: number, sampaiBulan?: number): Promise<LaporanPendapatan> {
+    const { dari, sampai } = PendapatanService.periode(dariBulan, sampaiBulan);
+    const dasar = await this.data.muat(year);
+    const { gerbang, dokumen } = dasar;
+    const awal = new Date(Date.UTC(year, 0, 1));
+    const akhir = new Date(Date.UTC(year + 1, 0, 1));
+    const tahun = await this.prisma.tahunAnggaran.findUniqueOrThrow({ where: { year } });
+
+    const tersedia = {
+      invoice: dasar.bulanTerealisasi.slice(),
+      kas: gerbang.bulan.map((b) => b.kas.terbuka),
+    };
+    // Invoice juga tersedia bila gerbang akrual terbuka dan ada invoice di bulan itu.
+    const [anggaranBaris, invoice, bayar, proyekTahun, ar] = await Promise.all([
+      this.prisma.barisAnggaranTahunan.findMany({
+        where: { annualBudgetId: dokumen.id, akun: { type: 'revenue' }, category: { not: null } },
+        select: { category: true, month: true, amount: true },
+      }),
+      gerbang.akrual.terbuka
+        ? this.prisma.realisasiInvoice.findMany({
+            where: { issueDate: { gte: awal, lt: akhir } },
+            select: { number: true, issueDate: true, amount: true, projectId: true },
+          })
+        : Promise.resolve([]),
+      this.prisma.realisasiPenerimaan.findMany({
+        where: { paidDate: { gte: awal, lt: akhir } },
+        select: { paidDate: true, invoiceNumber: true, amount: true },
+      }),
+      this.prisma.proyekTahun.findMany({
+        where: { fiscalYearId: tahun.id },
+        select: { projectId: true, category: true, proyek: { select: { code: true, name: true } } },
+      }),
+      this.prisma.piutangTerbuka.findMany({
+        where: { snapshotDate: { lte: awal } },
+        orderBy: { snapshotDate: 'desc' },
+        select: { snapshotDate: true, outstanding: true },
+      }),
+    ]);
+
+    for (const i of invoice) tersedia.invoice[i.issueDate.getUTCMonth()] = true;
+
+    const kategoriProyek = new Map(proyekTahun.map((p) => [p.projectId, p.category]));
+    const kunciInvoice = (projectId: string | null): KunciKategori =>
+      (projectId ? kategoriProyek.get(projectId) : undefined) ?? 'tak_terpetakan';
+
+    // Peta nomor invoice terbit tahun ini → proyek (kas atas invoice tahun ini mengikutinya).
+    const proyekInvoice = new Map(invoice.map((i) => [i.number, i.projectId]));
+
+    const masuk = new Map<KunciKategori, { anggaran: D[]; invoice: D[]; kas: D[] }>();
+    const ambil = (k: KunciKategori) => {
+      let m = masuk.get(k);
+      if (!m) masuk.set(k, (m = { anggaran: nol12(), invoice: nol12(), kas: nol12() }));
+      return m;
+    };
+    for (const k of [...KATEGORI_PENDAPATAN, 'tak_terpetakan' as const]) ambil(k);
+    for (const b of anggaranBaris) {
+      const m = ambil(b.category as KategoriPendapatan);
+      m.anggaran[b.month - 1] = m.anggaran[b.month - 1]!.add(b.amount);
+    }
+    const perProyek = new Map<string, { invoice: D; kas: D }>();
+    let takInvoice = NOL;
+    let jumlahTak = 0;
+    for (const i of invoice) {
+      const k = kunciInvoice(i.projectId);
+      const m = ambil(k);
+      const b = i.issueDate.getUTCMonth();
+      m.invoice[b] = m.invoice[b]!.add(i.amount);
+      if (i.projectId) {
+        const p = perProyek.get(i.projectId) ?? { invoice: NOL, kas: NOL };
+        p.invoice = p.invoice.add(i.amount);
+        perProyek.set(i.projectId, p);
+      }
+      if (k === 'tak_terpetakan') {
+        takInvoice = takInvoice.add(i.amount);
+        jumlahTak++;
+      }
+    }
+    const kasMasuk = (k: KunciKategori, b: number, jml: D) => {
+      const m = ambil(k);
+      m.kas[b] = m.kas[b]!.add(jml);
+    };
+    for (const p of bayar) {
+      const b = p.paidDate.getUTCMonth();
+      if (!tersedia.kas[b]) continue;
+      if (!proyekInvoice.has(p.invoiceNumber)) continue; // tahun lalu / tak dikenal → hanya omzet
+      const pid = proyekInvoice.get(p.invoiceNumber) ?? null;
+      kasMasuk(kunciInvoice(pid), b, p.amount);
+      if (pid) {
+        const pr = perProyek.get(pid) ?? { invoice: NOL, kas: NOL };
+        pr.kas = pr.kas.add(p.amount);
+        perProyek.set(pid, pr);
+      }
+    }
+
+    const kategori = [...KATEGORI_PENDAPATAN, 'tak_terpetakan' as const]
+      .filter((k) => k !== 'tak_terpetakan')
+      .map((k) => blokKategori(k, masuk.get(k)!, tersedia, dari, sampai));
+    const tak = blokKategori(
+      'tak_terpetakan',
+      masuk.get('tak_terpetakan')!,
+      tersedia,
+      dari,
+      sampai,
+    );
+
+    const omzet = await this.data.omzet(year, gerbang);
+    const kasAda = tersedia.kas;
+    const tahunIni = omzet?.tahunIni ?? nol12();
+    const tahunLalu = omzet?.tahunLalu ?? nol12();
+    const kasTotal = jumlahDeret([tahunIni, tahunLalu]);
+    const invoiceTotal = jumlahDeret([...masuk.values()].map((m) => m.invoice));
+    const anggaranTotal = jumlahDeret([...masuk.values()].map((m) => m.anggaran));
+    const awalPiutang = ar.length
+      ? ar
+          .filter((r) => r.snapshotDate.getTime() === ar[0]!.snapshotDate.getTime())
+          .reduce((s, r) => s.add(r.outstanding), NOL)
+      : null;
+    const piutang: D[] = [];
+    let p = awalPiutang ?? NOL;
+    for (let i = 0; i < 12; i++) {
+      p = p.add(invoiceTotal[i]!).sub(kasTotal[i]!);
+      piutang.push(p);
+    }
+    const adaPiutang = tersedia.invoice.map((v, i) => v && kasAda[i]!);
+    const dPiutang = deretNilai(piutang, adaPiutang, dari, sampai);
+    const akhirP = Array.from({ length: sampai - dari + 1 }, (_, i) => dari + i)
+      .filter((b) => adaPiutang[b - 1])
+      .at(-1);
+    dPiutang.total = akhirP ? piutang[akhirP - 1]!.toFixed(2) : null;
+
+    const dKas = deretNilai(kasTotal, kasAda, dari, sampai);
+    const dIni = deretNilai(tahunIni, kasAda, dari, sampai);
+    const dInvoice = deretNilai(invoiceTotal, tersedia.invoice, dari, sampai);
+    const bagi = (a: string | null, b: string | null) =>
+      a === null || b === null || Number(b) === 0 ? null : Number(a) / Number(b);
+
+    const takDikenal = omzet ? jumlahRentang(omzet.takDikenal, dari, sampai) : null;
+
+    const baris: BarisProyekPendapatan[] = proyekTahun
+      .map((pt) => {
+        const v = perProyek.get(pt.projectId);
+        return {
+          id: pt.projectId,
+          kode: pt.proyek.code,
+          nama: pt.proyek.name,
+          kategori: pt.category,
+          invoice: gerbang.akrual.terbuka && v ? v.invoice.toFixed(2) : null,
+          kas: gerbang.akrual.terbuka && v ? v.kas.toFixed(2) : null,
+        };
+      })
+      .sort((a, b) => a.kode.localeCompare(b.kode));
+    let kosongSebab: string | null = null;
+    if (!gerbang.akrual.terbuka) kosongSebab = gerbang.akrual.sebab;
+    else if (invoice.length === 0)
+      kosongSebab = 'Belum ada invoice yang ditarik dari Jurnal untuk tahun ini.';
+    else if (invoice.every((i) => !i.projectId)) {
+      kosongSebab =
+        'Invoice dari Jurnal belum terpetakan ke proyek (ekspor tanpa kolom produk atau produk belum dipetakan). Petakan produk pada layar Sinkronisasi Jurnal; invoice tetap tersimpan dan terhitung pada total.';
+    }
+
+    const catatan: string[] = [];
+    if (!gerbang.akrual.terbuka && gerbang.akrual.sebab) catatan.push(gerbang.akrual.sebab);
+    else {
+      const sebabKas = gerbang.bulan
+        .filter((b) => b.bulan >= dari && b.bulan <= sampai && !b.kas.terbuka)
+        .map((b) => b.kas.sebab)
+        .filter((s): s is string => !!s);
+      if (sebabKas.length)
+        catatan.push(
+          `Realisasi kas belum tersedia untuk ${sebabKas.length} bulan pada rentang ini. ${sebabKas[0]}`,
+        );
+    }
+
+    return {
+      tahun: year,
+      dari,
+      sampai,
+      dokumen,
+      gerbang,
+      tersedia,
+      catatan,
+      kategori,
+      takTerpetakan: { invoice: tak.invoice, kas: tak.kas, jumlahInvoice: jumlahTak },
+      total: {
+        anggaran: deretNilai(
+          anggaranTotal,
+          Array.from({ length: 12 }, () => true),
+          dari,
+          sampai,
+        ),
+        invoice: dInvoice,
+        kas: dKas,
+        kasTahunIni: dIni,
+        kasTahunLalu: deretNilai(tahunLalu, kasAda, dari, sampai),
+        piutang: dPiutang,
+        piutangAwal: awalPiutang ? awalPiutang.toFixed(2) : null,
+      },
+      omzet: {
+        tahunLalu: deretNilai(tahunLalu, kasAda, dari, sampai),
+        tahunIni: dIni,
+        total: dKas,
+        pendapatanDiakui: dInvoice,
+        rasioKasTerhadapInvoice: bagi(dIni.total, dInvoice.total),
+        takDikenal: takDikenal ? takDikenal.toFixed(2) : null,
+      },
+      proyek: {
+        kosongSebab,
+        baris,
+        invoiceTakTerpetakan: gerbang.akrual.terbuka ? takInvoice.toFixed(2) : null,
+        jumlahInvoiceTakTerpetakan: jumlahTak,
+      },
+    };
+  }
+}

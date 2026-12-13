@@ -1240,3 +1240,75 @@ export function ambilAnggaranVsRealisasi(
 ): Promise<LaporanAvr> {
   return panggil<LaporanAvr>(`/reports/budget-vs-actual?year=${year}&from=${dari}&to=${sampai}`);
 }
+
+// ───────────────────────────────────────────────────────────────────────────────
+// US-58 — laporan Pendapatan: Invoice vs Kas (API-29, FR-39, FR-55, K-35).
+// ───────────────────────────────────────────────────────────────────────────────
+
+export interface DeretPendapatan {
+  /** 12 bulan; `null` = realisasi belum tersedia ("—"). Nilai rupiah penuh (string desimal). */
+  bulan: (string | null)[];
+  total: string | null;
+}
+
+export interface BlokKategoriPendapatan {
+  kode: 'carry_over' | 'contracted' | 'committed' | 'leads' | 'tak_terpetakan';
+  anggaran: DeretPendapatan;
+  invoice: DeretPendapatan;
+  kas: DeretPendapatan;
+  piutang: DeretPendapatan;
+  rasioInvoice: number | null;
+  rasioKas: number | null;
+}
+
+export interface BarisProyekPendapatan {
+  id: string;
+  kode: string;
+  nama: string;
+  kategori: BlokKategoriPendapatan['kode'] | null;
+  invoice: string | null;
+  kas: string | null;
+}
+
+export interface LaporanPendapatan {
+  tahun: number;
+  dari: number;
+  sampai: number;
+  dokumen: { id: string; version: number; status: string };
+  tersedia: { invoice: boolean[]; kas: boolean[] };
+  catatan: string[];
+  kategori: BlokKategoriPendapatan[];
+  takTerpetakan: { invoice: DeretPendapatan; kas: DeretPendapatan; jumlahInvoice: number };
+  total: {
+    anggaran: DeretPendapatan;
+    invoice: DeretPendapatan;
+    kas: DeretPendapatan;
+    kasTahunIni: DeretPendapatan;
+    kasTahunLalu: DeretPendapatan;
+    piutang: DeretPendapatan;
+    piutangAwal: string | null;
+  };
+  omzet: {
+    tahunLalu: DeretPendapatan;
+    tahunIni: DeretPendapatan;
+    total: DeretPendapatan;
+    pendapatanDiakui: DeretPendapatan;
+    rasioKasTerhadapInvoice: number | null;
+    takDikenal: string | null;
+  };
+  proyek: {
+    kosongSebab: string | null;
+    baris: BarisProyekPendapatan[];
+    invoiceTakTerpetakan: string | null;
+    jumlahInvoiceTakTerpetakan: number;
+  };
+}
+
+/** API-29 `GET /reports/revenue?year=&from=&to=`. */
+export function ambilLaporanPendapatan(
+  year: number,
+  dari: number,
+  sampai: number,
+): Promise<LaporanPendapatan> {
+  return panggil<LaporanPendapatan>(`/reports/revenue?year=${year}&from=${dari}&to=${sampai}`);
+}
