@@ -807,3 +807,65 @@ export function ambilRiwayatPersetujuan(
     `/approvals/${encodeURIComponent(jenis)}/${encodeURIComponent(id)}/history`,
   );
 }
+
+/** API-18 — anggaran kas tahunan A–F (US-35, FR-14d…FR-14g); nilai string desimal. */
+export type KodeBagianKas = 'B1' | 'B2' | 'B3' | 'D1' | 'D2' | 'D3' | 'D4';
+export type SumberKas = 'anggaran' | 'jurnal' | 'manual';
+export interface DeretKas {
+  bulan: string[];
+  total: string;
+}
+export interface BarisKas extends DeretKas {
+  id: string | null;
+  label: string;
+  sumber: SumberKas;
+  keterangan: string;
+  dapatDiisi: boolean;
+  dapatDihapus: boolean;
+  refType: string | null;
+  refId: string | null;
+}
+export interface KelompokKas extends DeretKas {
+  kunci: string;
+  label: string;
+  keterangan: string;
+  baris: BarisKas[];
+}
+export interface BagianKas extends DeretKas {
+  kode: KodeBagianKas;
+  label: string;
+  sumber: SumberKas;
+  keterangan: string;
+  baris: BarisKas[];
+  kelompok: KelompokKas[];
+}
+export interface KasTahunan {
+  tahun: number;
+  dokumen: { id: string; version: number; status: string };
+  bolehIsi: boolean;
+  saldoAwalTahun: { nilai: string; keterangan: string };
+  bagian: BagianKas[];
+  saldoAwal: string[];
+  penerimaan: DeretKas;
+  tersedia: string[];
+  pengeluaran: DeretKas;
+  surplus: DeretKas;
+  saldoAkhir: string[];
+  saldoTerendah: { bulan: number; nilai: string };
+  memo: { piutang: string[] | null; piutangAwal: string | null; hutang: string[] | null };
+}
+
+export function ambilKasTahunan(year: number): Promise<KasTahunan> {
+  return panggil<KasTahunan>(`/annual/${year}/cash`);
+}
+
+/** API-19 — jadwal per bulan baris B1, B2, B3, D1, D4 (rupiah penuh, string desimal). */
+export function ubahJadwalKas(
+  year: number,
+  perubahan: { lineId: string; month: number; amount: string }[],
+): Promise<{ diubah: number }> {
+  return panggil<{ diubah: number }>(`/annual/${year}/cash/lines`, {
+    method: 'PATCH',
+    body: JSON.stringify({ perubahan }),
+  });
+}

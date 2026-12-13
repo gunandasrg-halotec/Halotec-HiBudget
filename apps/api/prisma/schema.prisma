@@ -195,6 +195,7 @@ model TahunAnggaran {
 
   realisasiAkun RealisasiAkunBulan[]
   piutangAwal   PiutangTerbuka[]
+  hutangAwal    HutangTerbuka[]
   proyek        ProyekTahun[]
   aturanTagih   AturanTagih[]
   anggaran      AnggaranTahunan[]
@@ -246,9 +247,10 @@ model ProyekTahun {
   updatedAt    DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
   updatedBy    String?            @map("updated_by") @db.Uuid
 
-  proyek   Proyek                @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  tahun    TahunAnggaran         @relation(fields: [fiscalYearId], references: [id])
-  anggaran BarisAnggaranProyek[]
+  proyek         Proyek                @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tahun          TahunAnggaran         @relation(fields: [fiscalYearId], references: [id])
+  anggaran       BarisAnggaranProyek[]
+  rencanaInvoice RencanaInvoice[]
 
   @@unique([projectId, fiscalYearId])
   @@index([fiscalYearId, category])
@@ -350,9 +352,11 @@ model AnggaranTahunan {
   createdBy      String?               @map("created_by") @db.Uuid
   updatedBy      String?               @map("updated_by") @db.Uuid
 
-  tahun TahunAnggaran          @relation(fields: [fiscalYearId], references: [id])
-  capex BarisCapex[]
-  baris BarisAnggaranTahunan[]
+  tahun          TahunAnggaran          @relation(fields: [fiscalYearId], references: [id])
+  capex          BarisCapex[]
+  baris          BarisAnggaranTahunan[]
+  barisKas       BarisKasTahunan[]
+  rencanaInvoice RencanaInvoice[]
 
   @@unique([fiscalYearId, version])
   @@map("annual_budget")
@@ -393,6 +397,89 @@ model BarisAnggaranTahunan {
 
   @@index([annualBudgetId, accountId])
   @@map("annual_budget_line")
+}
+
+/// ENT-17 — bagian anggaran kas tahunan (FR-14d–FR-14g, RUL-08, RUL-09).
+enum BagianKasTahunan {
+  B1
+  B2
+  B3
+  D1
+  D2
+  D3
+  D4
+
+  @@map("bagian_kas_tahunan")
+}
+
+/// Asal baris kas: dihitung dari anggaran, ditarik dari Jurnal, atau diisi manual (mockup `src`).
+enum SumberBarisKas {
+  anggaran
+  jurnal
+  manual
+
+  @@map("sumber_baris_kas")
+}
+
+/// ENT-17 — baris isian anggaran kas tahunan (K-18). B1/D1 menunjuk `ar_open`/`ap_open`, B2
+/// menunjuk `planned_invoice`; D2/D3 dihitung dan tidak disimpan sebagai baris.
+model BarisKasTahunan {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  annualBudgetId String           @map("annual_budget_id") @db.Uuid
+  section        BagianKasTahunan
+  source         SumberBarisKas
+  label          String
+  refType        String?          @map("ref_type")
+  refId          String?          @map("ref_id") @db.Uuid
+  accountId      String?          @map("account_id") @db.Uuid
+  sort           Int              @default(0)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy      String?          @map("created_by") @db.Uuid
+  updatedBy      String?          @map("updated_by") @db.Uuid
+
+  dokumen AnggaranTahunan   @relation(fields: [annualBudgetId], references: [id], onDelete: Cascade)
+  akun    Akun?             @relation(fields: [accountId], references: [id])
+  nilai   NilaiKasTahunan[]
+
+  @@index([annualBudgetId, section])
+  @@map("annual_cash_line")
+}
+
+/// ENT-18 — jadwal per bulan satu baris kas tahunan (FR-14e, FR-14f).
+model NilaiKasTahunan {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  annualCashLineId String   @map("annual_cash_line_id") @db.Uuid
+  month            Int      @db.SmallInt
+  amount           Decimal  @db.Decimal(18, 2)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedBy        String?  @map("updated_by") @db.Uuid
+
+  baris BarisKasTahunan @relation(fields: [annualCashLineId], references: [id], onDelete: Cascade)
+
+  @@unique([annualCashLineId, month])
+  @@map("annual_cash_amount")
+}
+
+/// ENT-19 — rencana invoice tahun berjalan, per invoice (FR-14e, K-19).
+model RencanaInvoice {
+  id             String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  annualBudgetId String             @map("annual_budget_id") @db.Uuid
+  projectYearId  String?            @map("project_year_id") @db.Uuid
+  category       KategoriPendapatan
+  number         String
+  issueMonth     Int                @map("issue_month") @db.SmallInt
+  amount         Decimal            @db.Decimal(18, 2)
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy      String?            @map("created_by") @db.Uuid
+  updatedBy      String?            @map("updated_by") @db.Uuid
+
+  dokumen     AnggaranTahunan @relation(fields: [annualBudgetId], references: [id], onDelete: Cascade)
+  proyekTahun ProyekTahun?    @relation(fields: [projectYearId], references: [id], onDelete: SetNull)
+
+  @@index([annualBudgetId, category])
+  @@map("planned_invoice")
 }
 
 /// ENT-10 — item aset CAPEX, ditambah di HiBudget; tanpa penyusutan (K-10, FR-09).
@@ -466,6 +553,8 @@ model Akun {
   proyek    Proyek[]
   anggaran  BarisAnggaranTahunan[]
   aturanKas AturanKasAkun[]
+  barisKas  BarisKasTahunan[]
+  hutang    HutangTerbuka[]
 
   @@index([groupCode])
   @@index([type])
@@ -490,6 +579,7 @@ model SinkronisasiRun {
   penerimaan    RealisasiPenerimaan[]
   saldoBank     RealisasiSaldoBank[]
   piutangAwal   PiutangTerbuka[]
+  hutangAwal    HutangTerbuka[]
 
   @@map("sync_run")
 }
@@ -585,6 +675,38 @@ model PiutangTerbuka {
 
   @@index([snapshotDate])
   @@map("ar_open")
+}
+
+/// ENT-33 — asal baris hutang terbuka: laporan umur hutang atau saldo kewajiban neraca.
+enum AsalHutang {
+  aging
+  neraca
+
+  @@map("asal_hutang")
+}
+
+/// ENT-33 — hutang dan kewajiban terbuka pada satu tanggal potret (FR-35a, FR-14f, BR-19).
+/// Baris `aging` membawa `bill_number`/`supplier`; baris `neraca` membawa `account_id`.
+model HutangTerbuka {
+  id           String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  fiscalYearId String?    @map("fiscal_year_id") @db.Uuid
+  snapshotDate DateTime   @map("snapshot_date") @db.Date
+  sourceKind   AsalHutang @map("source_kind")
+  billNumber   String?    @map("bill_number")
+  accountId    String?    @map("account_id") @db.Uuid
+  supplier     String?
+  dueDate      DateTime?  @map("due_date") @db.Date
+  amount       Decimal    @db.Decimal(18, 2)
+  outstanding  Decimal    @db.Decimal(18, 2)
+  source       SumberData
+  syncRunId    String     @map("sync_run_id") @db.Uuid
+
+  tahun   TahunAnggaran?  @relation(fields: [fiscalYearId], references: [id], onDelete: SetNull)
+  akun    Akun?           @relation(fields: [accountId], references: [id])
+  sinkron SinkronisasiRun @relation(fields: [syncRunId], references: [id], onDelete: Cascade)
+
+  @@index([snapshotDate])
+  @@map("ap_open")
 }
 
 // ───────────────────────────────────────────────────────────────────────────────

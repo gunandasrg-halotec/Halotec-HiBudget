@@ -39,6 +39,37 @@ export function labaRugiKosong(sisa: Partial<api.LabaRugi> = {}): api.LabaRugi {
   };
 }
 
+/** Anggaran kas tahunan kosong (US-35); `sisa` menimpa sebagian. */
+export function kasTahunanKosong(sisa: Partial<api.KasTahunan> = {}): api.KasTahunan {
+  const nol = Array.from({ length: 12 }, () => '0.00');
+  const kode: api.KodeBagianKas[] = ['B1', 'B2', 'B3', 'D1', 'D2', 'D3', 'D4'];
+  return {
+    tahun: 2027,
+    dokumen: { id: 'd-1', version: 1, status: 'draf' },
+    bolehIsi: false,
+    saldoAwalTahun: { nilai: '0.00', keterangan: 'Saldo bank akhir Des 2026' },
+    bagian: kode.map((k) => ({
+      kode: k,
+      label: `${k}. Bagian ${k}`,
+      sumber: 'anggaran',
+      keterangan: '',
+      baris: [],
+      kelompok: [],
+      bulan: nol,
+      total: '0.00',
+    })),
+    saldoAwal: nol,
+    penerimaan: { bulan: nol, total: '0.00' },
+    tersedia: nol,
+    pengeluaran: { bulan: nol, total: '0.00' },
+    surplus: { bulan: nol, total: '0.00' },
+    saldoAkhir: nol,
+    saldoTerendah: { bulan: 1, nilai: '0.00' },
+    memo: { piutang: null, piutangAwal: null, hutang: null },
+    ...sisa,
+  };
+}
+
 /** Menggambar App pada jalur `#/<kunci>` dengan sesi, kesehatan, dan tahun 2027 tiruan. */
 export function gambarLayar(
   kunci: string,
@@ -76,6 +107,9 @@ export function gambarLayar(
   // menirukannya sendiri.
   if (!vi.isMockFunction(api.ambilLabaRugi)) {
     vi.spyOn(api, 'ambilLabaRugi').mockResolvedValue(labaRugiKosong());
+  }
+  if (!vi.isMockFunction(api.ambilKasTahunan)) {
+    vi.spyOn(api, 'ambilKasTahunan').mockResolvedValue(kasTahunanKosong());
   }
   return render(
     <QueryClientProvider

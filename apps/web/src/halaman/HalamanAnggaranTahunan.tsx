@@ -30,6 +30,7 @@ import { TabLabaRugi } from './anggaran-tahunan/TabLabaRugi';
 import { TabCapex } from './anggaran-tahunan/TabCapex';
 import { TabBiaya } from './anggaran-tahunan/TabBiaya';
 import { TabPendapatan } from './anggaran-tahunan/TabPendapatan';
+import { TabKasTahunan } from './anggaran-tahunan/TabKasTahunan';
 
 const RAGAM_STATUS: Record<StatusTampilTahunan, RagamCip> = {
   draf: 'netral',
@@ -59,6 +60,7 @@ export interface PropIsiTab {
 /** Tab yang sudah dibangun; tab lain diisi cerita berikutnya. */
 export const ISI_TAB: Partial<Record<string, (p: PropIsiTab) => ReactNode>> = {
   lr: (p) => <TabLabaRugi {...p} />,
+  kasy: (p) => <TabKasTahunan {...p} />,
   pend: (p) => <TabPendapatan {...p} />,
   hpp: (p) => <TabBiaya {...p} bagian="hpp" />,
   opex: (p) => <TabBiaya {...p} bagian="opex" />,
