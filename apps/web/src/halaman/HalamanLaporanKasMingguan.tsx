@@ -245,7 +245,7 @@ export function HalamanLaporanKasMingguan() {
       Rupiah juta. <b>Proy.</b> = anggaran kas, <b>Real.</b> = realisasi kas dari Jurnal menurut
       tanggal transaksi, <b>Sel.</b> = realisasi − proyeksi. Pada penerimaan, selisih negatif
       berwarna merah; pada pengeluaran, selisih positif (lebih besar dari anggaran) berwarna merah.
-      Tidak ada input realisasi di HiBudget (BR-14).
+      Tidak ada input realisasi di HiBudget.
     </p>
   );
 
@@ -349,7 +349,7 @@ export function HalamanLaporanKasMingguan() {
                 </BungkusTabel>
                 <p className="mt-2 text-xs text-redup">
                   Baris “di luar anggaran tahunan” adalah pengeluaran manual seperti pajak dan kas
-                  cadangan (FR-21).
+                  cadangan.
                 </p>
               </IsiKartu>
             </Kartu>

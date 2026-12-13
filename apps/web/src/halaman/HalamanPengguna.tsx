@@ -50,7 +50,7 @@ import { usePenggunaMasuk } from '../tataletak/sesi';
 /** Hak utama tiap peran — disalin dari larik `acc` pada mockup v1.0. */
 const HAK_PERAN: Record<KodePeran, string> = {
   dir:
-    'Super User (K-31): seluruh menu dan seluruh tindakan — menyusun, mengajukan, menyetujui ' +
+    'Super User: seluruh menu dan seluruh tindakan — menyusun, mengajukan, menyetujui ' +
     'tahap akhir, menutup, membuka kembali dokumen yang ditutup, mengelola master dan pengguna, ' +
     'serta memicu sinkronisasi. Urutan persetujuan tetap berlaku.',
   gaf: 'Menyetujui tahap 1 tahunan; menyetujui kas (paralel); pemicu sinkron; tahun anggaran.',
@@ -207,7 +207,7 @@ export function HalamanPengguna() {
           <p className="mt-1 max-w-[760px] text-redup">
             Setiap pengguna memiliki <b>peran</b> dan <b>cakupan</b> (Semua unit / Kantor Medan /
             Kantor Jakarta). Peran menentukan apa yang boleh dilakukan, cakupan menentukan akun mana
-            yang boleh disentuh (K-30). Tidak ada peran yang menginput realisasi (BR-14).
+            yang boleh disentuh. Tidak ada peran yang menginput realisasi.
           </p>
         </div>
         <span className="flex-1" />
@@ -375,7 +375,7 @@ export function HalamanPengguna() {
         <b>Kata sandi tidak ditetapkan Admin.</b> Pengguna baru menerima tautan undangan lewat surel
         dan menetapkan kata sandinya sendiri saat aktivasi; selama belum diaktifkan, statusnya{' '}
         <b>Menunggu aktivasi</b>. Untuk pengguna yang sudah aktif tersedia{' '}
-        <b>Setel ulang kata sandi</b> yang juga mengirim tautan, bukan kata sandi (FR-44d).
+        <b>Setel ulang kata sandi</b> yang juga mengirim tautan, bukan kata sandi.
       </p>
       <p className="mt-2 text-xs text-redup">
         Cakupan <b>Kantor Medan</b> atau <b>Kantor Jakarta</b> membatasi pengguna pada akun
@@ -496,12 +496,12 @@ export function HalamanPengguna() {
           </Bidang>
           <p className="text-xs text-redup">
             Peran menentukan apa yang boleh dilakukan; <b>cakupan</b> menentukan akun mana yang
-            boleh disentuh (K-30). Akun bersama hanya untuk cakupan Semua unit.
+            boleh disentuh. Akun bersama hanya untuk cakupan Semua unit.
           </p>
           <p className="text-xs text-redup">
             <b>Tanpa kolom kata sandi.</b> HiBudget mengirim tautan undangan ke surel pengguna;
             pengguna sendiri yang menetapkan kata sandinya saat aktivasi, dan Admin tidak pernah
-            mengetahuinya. Tautan berlaku 72 jam dan dapat dikirim ulang (FR-44d).
+            mengetahuinya. Tautan berlaku 72 jam dan dapat dikirim ulang.
           </p>
         </div>
       </Modal>

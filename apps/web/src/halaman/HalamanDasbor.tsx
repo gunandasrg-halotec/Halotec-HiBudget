@@ -77,10 +77,7 @@ export function HalamanDasbor({ pergiKe }: { pergiKe: (kunci: string) => void })
 
   return (
     <IsiHalaman>
-      <KepalaLayar
-        judul="Dasbor"
-        keterangan={keterangan}
-      />
+      <KepalaLayar judul="Dasbor" keterangan={keterangan} />
       <PenandaSumberData />
       <PesanPersetujuanDasbor onBuka={() => pergiKe('setuju')} />
       {d ? (

@@ -204,7 +204,7 @@ export function HalamanAsetCapex() {
       </BungkusTabel>
       <p className="mt-2 text-xs text-redup">
         Nilai per bulan dapat disunting pada tab CAPEX di Anggaran Tahunan. CAPEX ditampilkan
-        sebagai memo di luar laba rugi (FR-14b). Perubahan tercatat di Log Audit.
+        sebagai memo di luar laba rugi. Perubahan tercatat di Log Audit.
       </p>
 
       {tahun !== null ? (

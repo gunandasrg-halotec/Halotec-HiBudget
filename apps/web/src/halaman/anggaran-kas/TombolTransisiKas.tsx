@@ -133,7 +133,7 @@ export function TombolTransisiKas({ dok }: { dok: RincianAnggaranKas }) {
             <>
               <p className="text-xs text-redup">
                 Setelah ditutup, anggaran dan perbandingan realisasi bulan ini final dan terkunci.
-                Hanya Direktur yang dapat membuka kembali (K-20).
+                Hanya Direktur yang dapat membuka kembali.
               </p>
               <Bidang label="Catatan penutupan (opsional)" galat={galat ?? undefined}>
                 {(prop) => (

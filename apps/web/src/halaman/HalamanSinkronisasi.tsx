@@ -153,7 +153,7 @@ export function HalamanSinkronisasi() {
       {boleh ? (
         <Tombol
           ragam={s && !s.tersedia ? 'utama' : 'biasa'}
-          title="Jalur cadangan saat MCP Jurnal tidak tersedia (FR-36a)"
+          title="Jalur cadangan saat MCP Jurnal tidak tersedia"
           onClick={() => setImpor(true)}
         >
           Impor CSV buku besar
@@ -174,7 +174,7 @@ export function HalamanSinkronisasi() {
   const kepala = (s?: StatusSinkron) => (
     <KepalaLayar
       judul="Sinkronisasi Jurnal"
-      keterangan="Realisasi ditarik dari Mekari Jurnal lewat MCP (K-03). HiBudget hanya membaca dan tidak pernah menulis ke Jurnal. Bila akses MCP tertutup, realisasi dapat diisi dari berkas CSV buku besar yang diekspor dari Jurnal (K-27)."
+      keterangan="Realisasi ditarik dari Mekari Jurnal lewat MCP. HiBudget hanya membaca dan tidak pernah menulis ke Jurnal. Bila akses MCP tertutup, realisasi dapat diisi dari berkas CSV buku besar yang diekspor dari Jurnal."
       aksi={aksi(s)}
     />
   );
@@ -246,7 +246,7 @@ export function HalamanSinkronisasi() {
           keterangan={
             dariCsv && imporTerakhir?.baris
               ? `${imporTerakhir.baris.toLocaleString('id-ID')} baris jurnal · debit = kredit`
-              : 'Hanya tahun anggaran Berlaku/Ditutup dan bulan kas Disetujui/Ditutup (RUL-25)'
+              : 'Hanya tahun anggaran Berlaku/Ditutup dan bulan kas Disetujui/Ditutup'
           }
         />
       </div>
@@ -262,8 +262,8 @@ export function HalamanSinkronisasi() {
       {!s.tersedia && !dariCsv ? (
         <Catatan ragam="bahaya">
           <b>MCP Jurnal tidak tersedia.</b> {s.pesanTakTersedia ?? ''} Modul realisasi
-          dinonaktifkan; penyusunan dan persetujuan anggaran tetap berjalan (FR-37). Sebagai
-          cadangan, gunakan <b>Impor CSV buku besar</b> (K-27).
+          dinonaktifkan; penyusunan dan persetujuan anggaran tetap berjalan. Sebagai cadangan,
+          gunakan <b>Impor CSV buku besar</b>.
           {adaData ? ' Angka realisasi yang tampil berasal dari sinkron terakhir.' : null}
         </Catatan>
       ) : null}
@@ -271,7 +271,7 @@ export function HalamanSinkronisasi() {
       {s.tersedia && !adaData && !s.sedangBerjalan ? (
         <Catatan>
           Belum ada sinkronisasi yang berhasil. Realisasi baru ditarik untuk tahun anggaran
-          berstatus Berlaku/Ditutup (BR-25).
+          berstatus Berlaku/Ditutup.
         </Catatan>
       ) : null}
 
@@ -307,7 +307,7 @@ export function HalamanSinkronisasi() {
               <div className="mt-2 text-xs text-redup">
                 Buku besar tidak memuat daftar piutang terbuka per invoice: selama mode cadangan,
                 saldo piutang awal pada Anggaran Kas Tahunan diisi manual atau dari ekspor Aged
-                Receivables terpisah (BR-29).
+                Receivables terpisah.
               </div>
             ) : null}
           </IsiKartu>
@@ -327,7 +327,7 @@ export function HalamanSinkronisasi() {
             ))}
             <div className="mt-2 text-xs text-redup">
               Impor hanya menulis data realisasi; anggaran tidak pernah diubah oleh impor. HiBudget
-              tetap tidak pernah menulis ke Jurnal (K-03, BR-14, BR-27).
+              tetap tidak pernah menulis ke Jurnal.
             </div>
           </IsiKartu>
         </Kartu>

@@ -70,7 +70,7 @@ export function HalamanAkun() {
     <IsiHalaman>
       <KepalaLayar
         judul="Daftar Akun (COA)"
-        keterangan="Dibaca dari Mekari Jurnal — hanya-baca. HiBudget tidak membuat atau mengubah akun. Pusat biaya sudah melekat pada akun (K-29), sehingga anggaran tidak memakai dimensi tag tambahan."
+        keterangan="Dibaca dari Mekari Jurnal — hanya-baca. HiBudget tidak membuat atau mengubah akun. Pusat biaya sudah melekat pada akun, sehingga anggaran tidak memakai dimensi tag tambahan."
         aksi={<Cip ragam="info">Sumber: Jurnal · {sinkron}</Cip>}
       />
 

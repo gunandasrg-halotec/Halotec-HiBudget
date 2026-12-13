@@ -6,7 +6,16 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { GalatApi, lupaKataSandi } from '../api';
-import { Bidang, Catatan, IsiKartu, Isian, IsianKataSandi, Kartu, KepalaKartu, Tombol } from '../komponen';
+import {
+  Bidang,
+  Catatan,
+  IsiKartu,
+  Isian,
+  IsianKataSandi,
+  Kartu,
+  KepalaKartu,
+  Tombol,
+} from '../komponen';
 import { useSesi } from '../tataletak/sesi';
 
 export function HalamanMasuk() {

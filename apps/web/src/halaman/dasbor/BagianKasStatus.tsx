@@ -173,7 +173,7 @@ export function PesanPeranDasbor({
     return (
       <Catatan>
         Cakupan Anda <b>{NAMA_CAKUPAN[cakupan]}</b>: pengisian anggaran terbatas pada akun berlokasi
-        sama (K-30). Realisasi tidak diinput di HiBudget; seluruhnya datang dari Jurnal (BR-14).
+        sama. Realisasi tidak diinput di HiBudget; seluruhnya datang dari Jurnal.
       </Catatan>
     );
   }

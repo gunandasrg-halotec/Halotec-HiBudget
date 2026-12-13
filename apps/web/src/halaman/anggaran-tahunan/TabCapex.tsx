@@ -56,7 +56,7 @@ export function TabCapex({ year, dok }: { year: number; dok: RingkasanAnggaranTa
     <>
       <Catatan className="mb-3">
         CAPEX dianggarkan <b>per item aset</b> dan bulan perolehan. Hanya nilai pembelian/perolehan;{' '}
-        <b>penyusutan tidak dihitung di HiBudget</b> (K-10).
+        <b>penyusutan tidak dihitung di HiBudget</b>.
       </Catatan>
       {boleh ? (
         <div className="baris-aksi mb-3 flex flex-wrap items-center gap-2">

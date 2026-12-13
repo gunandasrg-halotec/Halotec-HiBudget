@@ -85,7 +85,7 @@ describe('Layar Anggaran Tahunan', () => {
     vi.spyOn(api, 'ambilAnggaranTahunan').mockResolvedValue(dok({ cakupan: 'medan' }));
     gambarLayar('tahunan', profil({ peran: ['staff_mdn'], cakupan: 'medan' }));
     expect(await screen.findByText('Medan')).toBeInTheDocument();
-    expect(screen.getByText(/\(K-15\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Baris lain terkunci/)).toBeInTheDocument();
   });
 
   it('menandai dokumen yang sudah ditutup', async () => {
