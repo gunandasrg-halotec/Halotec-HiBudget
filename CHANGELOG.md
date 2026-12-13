@@ -5,6 +5,13 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-26 — Mode presentasi Anggaran Tahunan
+
+- Tombol **⛶ Mode presentasi** di kepala Anggaran Tahunan (mockup `.fsmode`): layar penuh
+  peramban bila diizinkan, bilah judul dengan versi, status, dan pemindah tab, tabel lebih
+  besar, baris tombol isian disembunyikan. Keluar dengan **Esc**, tombol **✕ Keluar (Esc)**,
+  atau saat peramban meninggalkan layar penuh.
+
 ### US-25 — Salin dari anggaran/realisasi tahun lalu
 
 - API-16 `POST /annual/:year/copy-from` (`sumber: anggaran|realisasi`, `timpa: true` wajib):
