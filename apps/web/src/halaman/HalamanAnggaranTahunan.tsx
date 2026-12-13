@@ -191,6 +191,12 @@ export function HalamanAnggaranTahunan() {
       ) : null}
 
       <div className="grid gap-2">
+        {/* US-29 — mockup Kotak Persetujuan `detail`: alasan penolakan terakhir (BR-07). */}
+        {dok?.catatanTolak ? (
+          <Catatan ragam="bahaya">
+            <b>Catatan penolakan sebelumnya:</b> {dok.catatanTolak}
+          </Catatan>
+        ) : null}
         {catatan}
         {staf ? (
           <Catatan>

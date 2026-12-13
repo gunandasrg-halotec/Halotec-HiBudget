@@ -18,6 +18,7 @@ function dok(cakupan: 'all' | 'medan' = 'all'): RingkasanAnggaranTahunan {
     diajukan: null,
     ditutup: null,
     catatanBukaKembali: null,
+    catatanTolak: null,
     hak: { isi: true, ajukan: false, setujui: false, tutup: false, bukaKembali: false },
     cakupan,
   };

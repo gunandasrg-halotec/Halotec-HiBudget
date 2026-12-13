@@ -16,6 +16,7 @@ const dok: RingkasanAnggaranTahunan = {
   diajukan: null,
   ditutup: null,
   catatanBukaKembali: null,
+  catatanTolak: null,
   hak: { isi: false, ajukan: false, setujui: false, tutup: false, bukaKembali: false },
   cakupan: 'all',
 };

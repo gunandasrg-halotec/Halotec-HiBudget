@@ -67,6 +67,28 @@ export function bolehMemutuskanTahapTahunan(
   );
 }
 
+/** Peran yang memutuskan setiap tahap; dicatat pada ENT-23 `role_code` (US-29). */
+export const PERAN_TAHAP_TAHUNAN: Record<TahapTahunan, KodePeran> = {
+  menunggu_gaf: 'gaf',
+  menunggu_dir: 'dir',
+};
+
+/** Nomor tahap untuk teks audit dan notifikasi, mis. "(tahap 1)". */
+export const NOMOR_TAHAP_TAHUNAN: Record<TahapTahunan, 1 | 2> = {
+  menunggu_gaf: 1,
+  menunggu_dir: 2,
+};
+
+/**
+ * Status anggaran tahunan setelah tahap ini disetujui (US-29, FR-24, mockup `doApprove`):
+ * persetujuan tahap 1 meneruskan dokumen ke Direktur dan dokumen tetap `diajukan`;
+ * persetujuan tahap 2 membuatnya `berlaku`. Penolakan di tahap mana pun selalu
+ * mengembalikan dokumen ke `draf` (FR-26).
+ */
+export function statusTahunanSetelahPersetujuan(tahap: TahapTahunan): 'diajukan' | 'berlaku' {
+  return tahap === 'menunggu_gaf' ? 'diajukan' : 'berlaku';
+}
+
 /**
  * Anggaran kas disetujui **paralel** (K-12): GAF Manajer dan Direktur memutuskan
  * sendiri-sendiri, dalam urutan apa pun, dan dokumen disetujui bila keduanya setuju.
