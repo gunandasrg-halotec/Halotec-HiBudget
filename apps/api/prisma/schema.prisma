@@ -547,14 +547,15 @@ model Akun {
   updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
   updatedBy String?    @map("updated_by") @db.Uuid
 
-  kelompok  KelompokAkun?          @relation(fields: [groupCode], references: [code])
-  realisasi RealisasiAkunBulan[]
-  saldoBank RealisasiSaldoBank[]
-  proyek    Proyek[]
-  anggaran  BarisAnggaranTahunan[]
-  aturanKas AturanKasAkun[]
-  barisKas  BarisKasTahunan[]
-  hutang    HutangTerbuka[]
+  kelompok        KelompokAkun?          @relation(fields: [groupCode], references: [code])
+  realisasi       RealisasiAkunBulan[]
+  saldoBank       RealisasiSaldoBank[]
+  proyek          Proyek[]
+  anggaran        BarisAnggaranTahunan[]
+  aturanKas       AturanKasAkun[]
+  barisKas        BarisKasTahunan[]
+  barisKasBulanan BarisKasBulanan[]
+  hutang          HutangTerbuka[]
 
   @@index([groupCode])
   @@index([type])
@@ -888,8 +889,59 @@ model AnggaranKasBulanan {
   createdBy      String?           @map("created_by") @db.Uuid
   updatedBy      String?           @map("updated_by") @db.Uuid
 
-  tahun TahunAnggaran @relation(fields: [fiscalYearId], references: [id])
+  tahun TahunAnggaran     @relation(fields: [fiscalYearId], references: [id])
+  baris BarisKasBulanan[]
 
   @@unique([fiscalYearId, month])
   @@map("monthly_cash_budget")
+}
+
+enum JenisBarisKasBulanan {
+  penerimaan
+  pengeluaran
+
+  @@map("jenis_baris_kas_bulanan")
+}
+
+/// ENT-21 — baris anggaran kas bulanan (US-42). Baris turunan disalin dari kas tahunan (RUL-14)
+/// dan berdiri sendiri sesudahnya; `derivedTotal` = total bulan saat dibangkitkan (kolom "Dari kas tahunan").
+model BarisKasBulanan {
+  id            String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  dokumenId     String               @map("monthly_cash_budget_id") @db.Uuid
+  kind          JenisBarisKasBulanan
+  source        SumberBarisKas
+  label         String
+  basisNote     String?              @map("basis_note")
+  accountId     String?              @map("account_id") @db.Uuid
+  cashRuleId    String?              @map("cash_rule_id") @db.Uuid
+  invoiceRef    String?              @map("invoice_ref")
+  derivedTotal  Decimal?             @map("derived_total") @db.Decimal(18, 2)
+  isOutOfBudget Boolean              @default(false) @map("is_out_of_budget")
+  sort          Int                  @default(0)
+  createdAt     DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy     String?              @map("created_by") @db.Uuid
+  updatedBy     String?              @map("updated_by") @db.Uuid
+
+  dokumen AnggaranKasBulanan @relation(fields: [dokumenId], references: [id], onDelete: Cascade)
+  akun    Akun?              @relation(fields: [accountId], references: [id])
+  nilai   NilaiKasBulanan[]
+
+  @@index([dokumenId, kind])
+  @@map("monthly_cash_line")
+}
+
+/// ENT-22 — nilai per minggu (1..4) satu baris kas bulanan.
+model NilaiKasBulanan {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  barisId   String   @map("monthly_cash_line_id") @db.Uuid
+  week      Int      @db.SmallInt
+  amount    Decimal  @db.Decimal(18, 2)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedBy String?  @map("updated_by") @db.Uuid
+
+  baris BarisKasBulanan @relation(fields: [barisId], references: [id], onDelete: Cascade)
+
+  @@unique([barisId, week])
+  @@map("monthly_cash_amount")
 }

@@ -793,6 +793,152 @@ export function tolakAnggaranKas(
   });
 }
 
+// US-42 — dokumen anggaran kas per bulan dengan baris, nilai per minggu, dan saldo berantai (API-22).
+
+export interface BarisKasBulanan {
+  id: string;
+  jenis: 'penerimaan' | 'pengeluaran';
+  sumber: SumberKas;
+  label: string;
+  keterangan: string | null;
+  akun: string | null;
+  /** Empat nilai minggu (string desimal rupiah). */
+  minggu: string[];
+  total: string;
+  dariKasTahunan: string | null;
+  selisih: string | null;
+  diLuarAnggaran: boolean;
+  dapatDihapus: boolean;
+}
+
+export interface SaldoMinggu {
+  awal: string;
+  penerimaan: string;
+  tersedia: string;
+  pengeluaran: string;
+  akhir: string;
+}
+
+export interface RincianAnggaranKas extends RingkasanAnggaranKas {
+  bolehSunting: boolean;
+  saldoAwalBulan: string;
+  saldoAkhirBulan: string;
+  minggu: SaldoMinggu[];
+  totalPenerimaan: string;
+  totalPengeluaran: string;
+  totalDiLuarAnggaran: string;
+  penerimaan: BarisKasBulanan[];
+  pengeluaran: BarisKasBulanan[];
+}
+
+/** API-22 `GET /cash/:year/:month` — 404 bila dokumen bulan itu belum dibuat. */
+export function ambilAnggaranKas(year: number, month: number): Promise<RincianAnggaranKas> {
+  return panggil<RincianAnggaranKas>(`/cash/${year}/${month}`);
+}
+
+/** US-42 `POST /cash/:year/:month` — membuat dokumen draf bulan itu. */
+export function buatAnggaranKas(year: number, month: number): Promise<RincianAnggaranKas> {
+  return panggil<RincianAnggaranKas>(`/cash/${year}/${month}`, { method: 'POST' });
+}
+
+/**
+ * API-23 `POST /cash/:year/:month/generate` — membangkitkan baris turunan dari kas tahunan
+ * (US-43, RUL-14); membuat dokumen bila belum ada. Hanya dokumen draf.
+ */
+export function bangkitkanAnggaranKas(year: number, month: number): Promise<RincianAnggaranKas> {
+  return panggil<RincianAnggaranKas>(`/cash/${year}/${month}/generate`, { method: 'POST' });
+}
+
+/** API-24 `PATCH /cash/:year/:month/lines` — nilai per minggu (US-44). */
+export function ubahNilaiKas(
+  year: number,
+  month: number,
+  perubahan: { lineId: string; week: number; amount: string }[],
+): Promise<RincianAnggaranKas> {
+  return panggil<RincianAnggaranKas>(`/cash/${year}/${month}/lines`, {
+    method: 'PATCH',
+    body: JSON.stringify({ perubahan }),
+  });
+}
+
+/** API-24 `POST /cash/:year/:month/lines` — baris manual, di luar anggaran (FR-19, FR-21). */
+export function tambahBarisKasBulanan(
+  year: number,
+  month: number,
+  badan: { jenis: 'penerimaan' | 'pengeluaran'; label: string; keterangan?: string },
+): Promise<RincianAnggaranKas> {
+  return panggil<RincianAnggaranKas>(`/cash/${year}/${month}/lines`, {
+    method: 'POST',
+    body: JSON.stringify(badan),
+  });
+}
+
+/** API-24 `DELETE /cash/:year/:month/lines/:id` — hanya baris manual. */
+export function hapusBarisKasBulanan(
+  year: number,
+  month: number,
+  id: string,
+): Promise<RincianAnggaranKas> {
+  return panggil<RincianAnggaranKas>(`/cash/${year}/${month}/lines/${id}`, { method: 'DELETE' });
+}
+
+/**
+ * API-26 `GET /cash/:year/:month/export?format=pdf|xlsx` — lembar kas bertanda tangan GAF
+ * Manajer (US-46, FR-23). Mengembalikan Blob beserta nama berkas dari header.
+ */
+export async function ambilLembarKas(
+  year: number,
+  month: number,
+  format: 'pdf' | 'xlsx',
+): Promise<{ blob: Blob; nama: string }> {
+  const res = await fetch(`${ALAMAT_API}/cash/${year}/${month}/export?format=${format}`, {
+    credentials: 'include',
+  });
+  if (!res.ok) {
+    let pesan = `API menjawab ${res.status}`;
+    try {
+      const badan = (await res.json()) as { pesan?: string; message?: string };
+      pesan = badan.pesan ?? badan.message ?? pesan;
+    } catch {
+      // Jawaban tanpa JSON — pesan baku dipakai.
+    }
+    throw new GalatApi(res.status, null, pesan);
+  }
+  const nama =
+    /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ??
+    `anggaran-kas-${year}-${String(month).padStart(2, '0')}.${format}`;
+  return { blob: await res.blob(), nama };
+}
+
+/** API-25 `POST /cash/:year/:month/submit`. */
+export function ajukanAnggaranKas(year: number, month: number): Promise<RingkasanAnggaranKas> {
+  return panggil<RingkasanAnggaranKas>(`/cash/${year}/${month}/submit`, { method: 'POST' });
+}
+
+/** API-25 `POST /cash/:year/:month/close` — catatan opsional (FR-23c). */
+export function tutupAnggaranKas(
+  year: number,
+  month: number,
+  catatan: string | null,
+): Promise<RingkasanAnggaranKas> {
+  return panggil<RingkasanAnggaranKas>(`/cash/${year}/${month}/close`, {
+    method: 'POST',
+    body: JSON.stringify({ catatan }),
+  });
+}
+
+/** API-25 `POST /cash/:year/:month/reopen` — alasan wajib, khusus Direktur. */
+export function bukaKembaliAnggaranKas(
+  year: number,
+  month: number,
+  alasan: string,
+): Promise<RingkasanAnggaranKas> {
+  return panggil<RingkasanAnggaranKas>(`/cash/${year}/${month}/reopen`, {
+    method: 'POST',
+    body: JSON.stringify({ alasan }),
+  });
+}
+
 // US-34 — riwayat persetujuan pada dokumen (FR-26, ENT-23, ENT-24).
 
 import type { EntriRiwayatPersetujuan, JenisDokumenPersetujuan } from '@hibudget/shared';
