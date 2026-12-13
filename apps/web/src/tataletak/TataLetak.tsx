@@ -18,6 +18,7 @@ import { HalamanPengguna } from '../halaman/HalamanPengguna';
 import { HalamanPersetujuan } from '../halaman/HalamanPersetujuan';
 import { PesanPersetujuanDasbor } from '../halaman/PesanPersetujuanDasbor';
 import { HalamanProyek } from '../halaman/HalamanProyek';
+import { HalamanSinkronisasi } from '../halaman/HalamanSinkronisasi';
 import { HalamanTahunAnggaran } from '../halaman/HalamanTahunAnggaran';
 import { KepalaHalaman, type StatusJurnal } from './KepalaHalaman';
 import { MenuSamping } from './MenuSamping';
@@ -53,6 +54,7 @@ function Isi({ kunci, pergiKe }: { kunci: string; pergiKe: (kunci: string) => vo
   if (kunci === 'kas') return <HalamanAnggaranKas />;
   if (kunci === 'aset') return <HalamanAsetCapex />;
   if (kunci === 'setuju') return <HalamanPersetujuan />;
+  if (kunci === 'sync') return <HalamanSinkronisasi />;
 
   const menu = cariMenu(kunci);
   if (!menu) return null;
