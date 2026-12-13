@@ -12,12 +12,7 @@ import { Injectable, Logger } from '@nestjs/common';
 
 /** ENT-34 `event`. */
 export type PeristiwaDokumen =
-  | 'diajukan'
-  | 'disetujui'
-  | 'ditolak'
-  | 'ditutup'
-  | 'dibuka'
-  | 'pengingat';
+  'diajukan' | 'disetujui' | 'ditolak' | 'ditutup' | 'dibuka' | 'pengingat';
 
 /** ENT-23/ENT-34 `doc_type`. */
 export type JenisDokumenPersetujuan = 'annual' | 'monthly_cash';

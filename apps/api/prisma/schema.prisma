@@ -67,9 +67,10 @@ model Pengguna {
   createdBy        String?        @map("created_by") @db.Uuid
   updatedBy        String?        @map("updated_by") @db.Uuid
 
-  peran    PenggunaPeran[]
-  undangan Undangan[]
-  sesi     Sesi[]
+  peran      PenggunaPeran[]
+  undangan   Undangan[]
+  sesi       Sesi[]
+  notifikasi Notifikasi[]
 
   @@map("user")
 }
@@ -625,4 +626,75 @@ model LogAudit {
   @@index([entity, entityId])
   @@index([actorUserId])
   @@map("audit_log")
+}
+
+// ───────────────────────────────────────────────────────────────────────────────
+// US-61 — notifikasi perubahan status dokumen (ENT-34, FR-28, K-32)
+// ───────────────────────────────────────────────────────────────────────────────
+
+/// ENT-34 `channel`. `wa` baru dipakai pada R2; `inapp` diisi lonceng (US-62).
+enum SaluranKirim {
+  email
+  inapp
+  wa
+
+  @@map("saluran_kirim")
+}
+
+/// ENT-34 `event`.
+enum PeristiwaNotifikasi {
+  diajukan
+  disetujui
+  ditolak
+  ditutup
+  dibuka
+  pengingat
+
+  @@map("peristiwa_notifikasi")
+}
+
+/// ENT-34 `doc_type` — sama dengan jenis dokumen persetujuan (ENT-23).
+enum JenisDokumenNotifikasi {
+  annual
+  monthly_cash
+
+  @@map("jenis_dokumen_notifikasi")
+}
+
+/// ENT-34 `status`. Notifikasi dalam aplikasi langsung `terkirim`.
+enum StatusNotifikasi {
+  menunggu
+  terkirim
+  gagal
+
+  @@map("status_notifikasi")
+}
+
+/// ENT-34 — satu baris per penerima per saluran. Pengirimnya berada di belakang
+/// antarmuka `NotificationChannel` (`SaluranNotifikasi`) agar saluran baru tidak
+/// mengubah modul lain.
+model Notifikasi {
+  id         String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  penggunaId String                 @map("user_id") @db.Uuid
+  channel    SaluranKirim
+  event      PeristiwaNotifikasi
+  docType    JenisDokumenNotifikasi @map("doc_type")
+  docId      String                 @map("doc_id") @db.Uuid
+  /// Perihal surel; juga judul baris lonceng (US-62).
+  subject    String
+  /// Jalur layar di aplikasi web tanpa `#/`, mis. `setuju`.
+  link       String
+  status     StatusNotifikasi       @default(menunggu)
+  /// Pesan galat saluran bila `status = gagal`.
+  error      String?
+  sentAt     DateTime?              @map("sent_at") @db.Timestamptz(3)
+  readAt     DateTime?              @map("read_at") @db.Timestamptz(3)
+  createdAt  DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy  String?                @map("created_by") @db.Uuid
+
+  pengguna Pengguna @relation(fields: [penggunaId], references: [id], onDelete: Cascade)
+
+  @@index([penggunaId, channel, readAt])
+  @@index([docType, docId])
+  @@map("notification")
 }
