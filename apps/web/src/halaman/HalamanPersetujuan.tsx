@@ -89,7 +89,7 @@ export function HalamanPersetujuan() {
       />
       {error ? <Catatan ragam="bahaya">{pesanGalat(error)}</Catatan> : null}
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(300px,1fr)_2fr]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(300px,1fr)_2fr]">
         <Kartu>
           <KepalaKartu judul="Dokumen" />
           <table className="w-full border-collapse">
@@ -109,7 +109,7 @@ export function HalamanPersetujuan() {
                     <td className="px-4 py-2.5">
                       <b>{d.judul}</b>
                       {d.menungguSaya ? (
-                        <span className="ml-1.5 rounded-full bg-merek px-[7px] py-px text-[11px] font-bold text-white">
+                        <span className="ml-1.5 rounded-full bg-merek px-[7px] py-px text-[11px] font-bold whitespace-nowrap text-white">
                           menunggu Anda
                         </span>
                       ) : null}
@@ -197,9 +197,9 @@ function RingkasanTahunan({ year }: { year: number }) {
   const laba = Number(data?.labaSebelumPajak.total ?? 0);
   return (
     <div className="grid gap-3 sm:grid-cols-3">
-      <Kpi label="Pendapatan" nilai={juta(pendapatan)} />
-      <Kpi label="HPP + Operasional" nilai={juta(biaya)} />
-      <Kpi label="Laba sebelum pajak" nilai={juta(laba)} negatif={laba < 0} />
+      <Kpi polos label="Pendapatan" nilai={juta(pendapatan)} />
+      <Kpi polos label="HPP + Operasional" nilai={juta(biaya)} />
+      <Kpi polos label="Laba sebelum pajak" nilai={juta(laba)} negatif={laba < 0} />
     </div>
   );
 }
@@ -270,13 +270,8 @@ function Rincian({ d }: { d: ButirKotakPersetujuan }) {
 
   return (
     <Kartu>
-      <KepalaKartu
-        judul={
-          <span className="flex flex-wrap items-center gap-2">
-            {d.judul} <CipStatusKotak status={d.statusTampil} />
-          </span>
-        }
-      />
+      {/* Mockup `.card>h3`: judul di kiri, cip status di kanan. */}
+      <KepalaKartu judul={d.judul} aksi={<CipStatusKotak status={d.statusTampil} />} />
       <IsiKartu>
         {/* Mockup: Direktur melihat catatan ini selama tahap 1 berjalan (SRS-S08). */}
         {d.statusTampil === 'menunggu_gaf' && pengguna.peran.includes('dir') ? (
@@ -287,9 +282,9 @@ function Rincian({ d }: { d: ButirKotakPersetujuan }) {
         ) : (
           // Baris anggaran kas (US-42…US-46) belum ada; total belum dapat dihitung.
           <div className="grid gap-3 sm:grid-cols-3">
-            <Kpi label="Total penerimaan" nilai="—" />
-            <Kpi label="Total pengeluaran" nilai="—" />
-            <Kpi label="Saldo akhir" nilai="—" />
+            <Kpi polos label="Total penerimaan" nilai="—" />
+            <Kpi polos label="Total pengeluaran" nilai="—" />
+            <Kpi polos label="Saldo akhir" nilai="—" />
           </div>
         )}
 
@@ -310,7 +305,8 @@ function Rincian({ d }: { d: ButirKotakPersetujuan }) {
           <Catatan ragam="bahaya">Catatan penolakan sebelumnya: {d.catatanTolak}</Catatan>
         ) : null}
 
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Mockup `.acts`: tombol rata kanan. */}
+        <div className="flex flex-wrap items-center justify-end gap-2">
           {d.jenis === 'annual' ? (
             <Tombol onClick={() => pergiKe('tahunan')}>Buka dokumen</Tombol>
           ) : (
