@@ -5,6 +5,14 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-23 — Tab Laba Rugi
+
+- API-15 `GET /annual/:year/income-statement`: laba rugi hasil hitung dari baris anggaran
+  (RUL-01 pendapatan atas seluruh kategori, RUL-02 laba kotor/operasional/sebelum pajak,
+  RUL-03 CAPEX sebagai memo). Perhitungan berupa fungsi murni dengan uji satuan.
+- Web: tab **Laba Rugi** sesuai `lrTab` mockup — susunan `IS (Rp)`, kelompok akun yang dapat
+  dibuka, baris laba disorot, nilai negatif merah, memo CAPEX, dan tautan ke tab isian.
+
 ### US-22 — Tab CAPEX
 
 - API baru `PATCH /annual/:year/capex` (AMF / Super User, dokumen draf atau berlaku) mengubah

@@ -18,6 +18,27 @@ export function profil(sisa: Partial<ProfilSaya> = {}): ProfilSaya {
   };
 }
 
+const deretNol = (): api.DeretLabaRugi => ({
+  bulan: Array.from({ length: 12 }, () => '0.00'),
+  total: '0.00',
+});
+
+export function labaRugiKosong(sisa: Partial<api.LabaRugi> = {}): api.LabaRugi {
+  return {
+    tahun: 2027,
+    dokumen: { id: 'd-1', version: 1, status: 'draf' },
+    pendapatan: { akun: [], total: deretNol() },
+    hpp: { kelompok: [], total: deretNol() },
+    opex: { kelompok: [], total: deretNol() },
+    lain: { kelompok: [], pendapatanLain: deretNol(), bebanLain: deretNol() },
+    labaKotor: deretNol(),
+    labaOperasional: deretNol(),
+    labaSebelumPajak: deretNol(),
+    capex: deretNol(),
+    ...sisa,
+  };
+}
+
 /** Menggambar App pada jalur `#/<kunci>` dengan sesi, kesehatan, dan tahun 2027 tiruan. */
 export function gambarLayar(
   kunci: string,
@@ -39,6 +60,11 @@ export function gambarLayar(
       { id: 't-27', year: 2027, status, openingCash: '0.00', aktif: true, versiBerlaku: null },
     ],
   });
+  // Tab Laba Rugi tampil lebih dulu di Anggaran Tahunan; beri laba rugi kosong bila uji tidak
+  // menirukannya sendiri.
+  if (!vi.isMockFunction(api.ambilLabaRugi)) {
+    vi.spyOn(api, 'ambilLabaRugi').mockResolvedValue(labaRugiKosong());
+  }
   return render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}

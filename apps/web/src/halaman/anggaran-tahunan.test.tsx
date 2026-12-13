@@ -49,7 +49,7 @@ describe('Layar Anggaran Tahunan', () => {
       'CAPEX',
     ]);
     expect(screen.getByRole('tab', { name: 'Laba Rugi' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByText(/US-23/)).toBeInTheDocument();
+    expect(await screen.findByText(/Tab ini hanya menampilkan hasil/)).toBeInTheDocument();
   });
 
   it('berpindah tab dan menunjukkan catatan pengisian', async () => {

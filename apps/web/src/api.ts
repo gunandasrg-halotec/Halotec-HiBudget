@@ -607,3 +607,39 @@ export function ubahNilaiCapex(
     body: JSON.stringify({ perubahan }),
   });
 }
+
+/** API-15 — laba rugi hasil hitung (US-23, RUL-01…RUL-03); nilai string desimal. */
+export interface DeretLabaRugi {
+  bulan: string[];
+  total: string;
+}
+
+export interface AkunLabaRugi extends DeretLabaRugi {
+  code: string;
+  name: string;
+}
+
+export interface KelompokLabaRugi extends AkunLabaRugi {
+  akun: AkunLabaRugi[];
+}
+
+export interface LabaRugi {
+  tahun: number;
+  dokumen: { id: string; version: number; status: string };
+  pendapatan: { akun: AkunLabaRugi[]; total: DeretLabaRugi };
+  hpp: { kelompok: KelompokLabaRugi[]; total: DeretLabaRugi };
+  opex: { kelompok: KelompokLabaRugi[]; total: DeretLabaRugi };
+  lain: {
+    kelompok: KelompokLabaRugi[];
+    pendapatanLain: DeretLabaRugi;
+    bebanLain: DeretLabaRugi;
+  };
+  labaKotor: DeretLabaRugi;
+  labaOperasional: DeretLabaRugi;
+  labaSebelumPajak: DeretLabaRugi;
+  capex: DeretLabaRugi;
+}
+
+export function ambilLabaRugi(year: number): Promise<LabaRugi> {
+  return panggil<LabaRugi>(`/annual/${year}/income-statement`);
+}
