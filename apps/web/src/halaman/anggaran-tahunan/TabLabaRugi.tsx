@@ -110,7 +110,7 @@ export function TabLabaRugi({
         <b>Tab ini hanya menampilkan hasil (tidak diisi).</b> Nilai anggaran diisi pada tab {tautan}
         ; subtotal dan laba di sini dihitung otomatis.
       </Catatan>
-      <p className="mb-3 text-xs text-redup">
+      <p className="baris-aksi mb-3 text-xs text-redup">
         Susunan dan subtotal mengikuti laporan laba rugi <b>IS (Rp)</b> di Mekari Jurnal (FR-07).
         Klik nama kelompok untuk membuka akun.
       </p>

@@ -7,7 +7,7 @@
  * CAPEX US-22, Laba Rugi US-23, Kas Tahunan US-35). Tombol ajukan/setujui/tutup datang
  * bersama API-17 (Sprint 4).
  */
-import { useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   NAMA_STATUS_TAMPIL,
@@ -21,7 +21,7 @@ import {
   ambilTahunAnggaran,
   type RingkasanAnggaranTahunan,
 } from '../api';
-import { Catatan, Cip, Tab, type ItemTab, type RagamCip } from '../komponen';
+import { Catatan, Cip, Tab, Tombol, type ItemTab, type RagamCip } from '../komponen';
 import { IsiHalaman, KepalaLayar } from './KepalaLayar';
 import { usePenggunaMasuk } from '../tataletak/sesi';
 import { TombolSalin } from './anggaran-tahunan/TombolSalin';
@@ -79,6 +79,7 @@ export function HalamanAnggaranTahunan() {
     enabled: year !== null,
   });
   const [tab, setTab] = useState('lr');
+  const presentasi = useModePresentasi();
 
   if (tahun && year === null) {
     return (
@@ -140,6 +141,26 @@ export function HalamanAnggaranTahunan() {
       </Catatan>
     );
 
+  // US-26 — mockup `.fsmode`: bilah judul, versi, status, pemindah tab, dan tombol keluar.
+  if (presentasi.aktif && dok) {
+    return (
+      <div className="mode-presentasi" role="region" aria-label="Mode presentasi">
+        <div className="mb-2.5 flex flex-wrap items-center gap-3 border-b border-garis pb-2.5">
+          <b>
+            Anggaran Tahunan {year} — {tabAktif.label}
+          </b>
+          <Cip ragam="merek">Versi {dok.version}</Cip>
+          <Cip ragam={RAGAM_STATUS[dok.statusTampil]}>{NAMA_STATUS_TAMPIL[dok.statusTampil]}</Cip>
+          <span className="text-xs text-redup">Rupiah juta</span>
+          <span className="flex-1" />
+          <Tab className="mb-0 border-b-0" item={TAB_TAHUNAN} aktif={tab} onPilih={setTab} />
+          <Tombol onClick={presentasi.keluar}>✕ Keluar (Esc)</Tombol>
+        </div>
+        {isiTab}
+      </div>
+    );
+  }
+
   return (
     <IsiHalaman>
       <KepalaLayar
@@ -147,9 +168,10 @@ export function HalamanAnggaranTahunan() {
         keterangan="Basis akrual. Struktur mengikuti laporan laba rugi (IS Rp) ditambah CAPEX. Angka dalam jutaan Rupiah."
         kode={['FR-06…FR-14', 'FR-14a', 'BR-01', 'BR-02', 'BR-03', 'K-06', 'K-09', 'K-10']}
         aksi={
-          bolehSalin && year !== null && dok ? (
+          dok ? (
             <div className="flex flex-wrap gap-2">
-              <TombolSalin year={year} dok={dok} />
+              <Tombol onClick={presentasi.masuk}>⛶ Mode presentasi</Tombol>
+              {bolehSalin && year !== null ? <TombolSalin year={year} dok={dok} /> : null}
             </div>
           ) : null
         }
@@ -181,4 +203,52 @@ export function HalamanAnggaranTahunan() {
       {isiTab}
     </IsiHalaman>
   );
+}
+
+/**
+ * Mode presentasi (US-26): layar penuh peramban bila tersedia; keluar dengan Esc, tombol
+ * Keluar, atau saat peramban meninggalkan layar penuh (Esc bawaan peramban).
+ */
+export function useModePresentasi() {
+  const [aktif, setAktif] = useState(false);
+  const layarPenuh = useRef(false);
+
+  const keluar = useCallback(() => {
+    setAktif(false);
+    if (layarPenuh.current && document.fullscreenElement) {
+      void document.exitFullscreen?.().catch(() => undefined);
+    }
+    layarPenuh.current = false;
+  }, []);
+
+  const masuk = useCallback(() => {
+    setAktif(true);
+    const akar = document.documentElement;
+    if (akar.requestFullscreen) {
+      akar
+        .requestFullscreen()
+        .then(() => {
+          layarPenuh.current = true;
+        })
+        .catch(() => undefined);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!aktif) return;
+    const tombol = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') keluar();
+    };
+    const berubah = () => {
+      if (layarPenuh.current && !document.fullscreenElement) keluar();
+    };
+    document.addEventListener('keydown', tombol);
+    document.addEventListener('fullscreenchange', berubah);
+    return () => {
+      document.removeEventListener('keydown', tombol);
+      document.removeEventListener('fullscreenchange', berubah);
+    };
+  }, [aktif, keluar]);
+
+  return { aktif, masuk, keluar };
 }

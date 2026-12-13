@@ -59,7 +59,7 @@ export function TabCapex({ year, dok }: { year: number; dok: RingkasanAnggaranTa
         <b>penyusutan tidak dihitung di HiBudget</b> (K-10).
       </Catatan>
       {boleh ? (
-        <div className="mb-3 flex flex-wrap items-center gap-2">
+        <div className="baris-aksi mb-3 flex flex-wrap items-center gap-2">
           <Tombol ragam="utama" ukuran="kecil" onClick={() => setTambah(true)}>
             + Tambah item aset
           </Tombol>

@@ -124,7 +124,7 @@ export function TabPendapatan({ year, dok }: { year: number; dok: RingkasanAngga
   return (
     <>
       {bolehTambah ? (
-        <div className="mb-3 flex flex-wrap items-center gap-2">
+        <div className="baris-aksi mb-3 flex flex-wrap items-center gap-2">
           <Tombol ragam="utama" ukuran="kecil" onClick={() => setPilihAkun('')}>
             + Tambah akun pendapatan
           </Tombol>
