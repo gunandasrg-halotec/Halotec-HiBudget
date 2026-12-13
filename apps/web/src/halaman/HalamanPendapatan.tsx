@@ -212,7 +212,7 @@ export function HalamanPendapatan() {
         </Catatan>
       ))}
 
-      <div className="grid grid-cols-[2fr_1fr] gap-3.5 max-[1100px]:grid-cols-1">
+      <div className="grid grid-cols-1 gap-3.5">
         <Kartu>
           <KepalaKartu judul={`Per kategori — ${judulRentang}`} />
           <IsiKartu>

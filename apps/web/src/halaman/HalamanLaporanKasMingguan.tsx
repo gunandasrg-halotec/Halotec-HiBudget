@@ -30,6 +30,7 @@ import { IsiHalaman, KepalaLayar } from './KepalaLayar';
 import { TombolEksporLaporan } from './TombolEksporLaporan';
 import { useModePresentasi } from './HalamanAnggaranTahunan';
 import { LencanaSumber } from './anggaran-tahunan/TabKasTahunan';
+import { bulanAwal } from './HalamanAnggaranKas';
 import { juta } from './anggaran-tahunan/sel';
 
 const STATUS: Record<
@@ -97,9 +98,8 @@ function BarisTabel({ b }: { b: BarisLaporanKas }) {
         ) : null}
       </td>
       {b.jenis === 'baris' ? (
-        <td style={{ minWidth: 200 }}>
-          {b.sumber ? <LencanaSumber sumber={b.sumber} /> : null}{' '}
-          {b.keterangan ? <span className="text-xs text-redup">{b.keterangan}</span> : null}
+        <td style={{ minWidth: 96, maxWidth: 140 }} title={b.keterangan ?? undefined}>
+          {b.sumber ? <LencanaSumber sumber={b.sumber} /> : null}
         </td>
       ) : null}
       {b.minggu.map((s, w) => (
@@ -198,7 +198,7 @@ function pesanGalat(e: unknown): string {
 export function HalamanLaporanKasMingguan() {
   const { data: tahun } = useQuery({ queryKey: ['tahun-anggaran'], queryFn: ambilTahunAnggaran });
   const year = tahun?.aktif ?? null;
-  const [bulan, setBulan] = useState(1);
+  const [bulan, setBulan] = useState(bulanAwal);
   const presentasi = useModePresentasi();
   const { data, error } = useQuery({
     queryKey: ['laporan-kas-mingguan', year, bulan],
