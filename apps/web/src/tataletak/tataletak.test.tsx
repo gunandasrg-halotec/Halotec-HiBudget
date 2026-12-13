@@ -23,6 +23,7 @@ function profil(sisa: Partial<ProfilSaya> = {}): ProfilSaya {
 
 async function gambar(pengguna: ProfilSaya) {
   vi.spyOn(api, 'ambilSaya').mockResolvedValue(pengguna);
+  vi.spyOn(api, 'ambilLonceng').mockResolvedValue({ belumDibaca: 0, butir: [] });
   vi.spyOn(api, 'ambilKesehatan').mockResolvedValue({
     status: 'ok',
     layanan: 'hibudget-api',
@@ -141,6 +142,13 @@ describe('TataLetak', () => {
     expect(screen.getByText('Asisten Manajer Finance')).toBeInTheDocument();
     expect(screen.getByText(/Semua unit/)).toBeInTheDocument();
     expect(screen.getByText(/^Jurnal:/)).toBeInTheDocument();
+  });
+
+  it('kepala halaman memuat lonceng notifikasi tepat sebelum tombol Keluar (US-62)', async () => {
+    await gambar(profil());
+    const tombol = within(screen.getByRole('banner')).getAllByRole('button');
+    const nama = tombol.map((t) => t.getAttribute('aria-label') ?? t.textContent);
+    expect(nama.slice(-2)).toEqual(['Notifikasi', 'Keluar']);
   });
 
   it('tombol Keluar memanggil API keluar', async () => {

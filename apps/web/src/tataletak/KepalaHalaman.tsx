@@ -1,9 +1,11 @@
 /**
  * Kepala halaman — mengikuti `#top` pada mockup v1.0: cip tahun anggaran, remah jalur,
- * lencana status Jurnal, lalu pengguna yang sedang masuk beserta tombol keluar.
+ * lencana status Jurnal, lonceng notifikasi (US-62 — tambahan di luar mockup), lalu pengguna
+ * yang sedang masuk beserta tombol keluar.
  */
 import { NAMA_CAKUPAN, NAMA_PERAN, type KodeCakupan, type KodePeran } from '@hibudget/shared';
 import { Cip, Tombol } from '../komponen';
+import { Lonceng } from './Lonceng';
 import { inisial, usePenggunaMasuk, useSesi } from './sesi';
 
 export type StatusJurnal =
@@ -42,6 +44,7 @@ export function KepalaHalaman({ judul, tahunAnggaran, statusJurnal }: PropKepala
       <span className="text-redup">{judul}</span>
       <span className="flex-1" />
       {lencanaJurnal(statusJurnal)}
+      <Lonceng />
 
       <div className="flex items-center gap-2">
         <div

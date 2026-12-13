@@ -44,6 +44,7 @@ describe('Gerbang sesi', () => {
       cakupan: 'all',
       super: false,
     });
+    vi.spyOn(api, 'ambilLonceng').mockResolvedValue({ belumDibaca: 0, butir: [] });
     vi.spyOn(api, 'ambilKesehatan').mockResolvedValue({
       status: 'ok',
       layanan: 'hibudget-api',
@@ -70,6 +71,7 @@ describe('HalamanMasuk', () => {
       cakupan: 'all',
       super: false,
     });
+    vi.spyOn(api, 'ambilLonceng').mockResolvedValue({ belumDibaca: 0, butir: [] });
     vi.spyOn(api, 'ambilKesehatan').mockResolvedValue({
       status: 'ok',
       layanan: 'hibudget-api',

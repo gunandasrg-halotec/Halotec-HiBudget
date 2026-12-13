@@ -47,6 +47,7 @@ export function gambarLayar(
 ) {
   window.location.hash = `#/${kunci}`;
   vi.spyOn(api, 'ambilSaya').mockResolvedValue(p);
+  vi.spyOn(api, 'ambilLonceng').mockResolvedValue({ belumDibaca: 0, butir: [] });
   vi.spyOn(api, 'ambilKesehatan').mockResolvedValue({
     status: 'ok',
     layanan: 'hibudget-api',

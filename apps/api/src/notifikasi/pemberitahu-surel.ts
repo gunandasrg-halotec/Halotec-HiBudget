@@ -1,9 +1,11 @@
 /**
- * Pemberitahu status dokumen lewat surel (US-61, FR-28, ENT-34, K-32).
+ * Pemberitahu status dokumen lewat surel dan lonceng (US-61, US-62, FR-28, ENT-34, K-32).
  *
- * Untuk setiap penerima aktif (pelaku dikecualikan) ditulis satu baris `notification`
- * bersaluran `email`, lalu surelnya dikirim lewat `SALURAN_NOTIFIKASI` (antarmuka
- * `NotificationChannel`) dan barisnya ditandai `terkirim` atau `gagal`.
+ * Untuk setiap penerima aktif (pelaku dikecualikan) ditulis lebih dulu satu baris
+ * `notification` bersaluran `inapp` (lonceng, langsung `terkirim`) — jalur cadangan bila
+ * surel gagal — lalu satu baris bersaluran `email`. Surelnya dikirim lewat
+ * `SALURAN_NOTIFIKASI` (antarmuka `NotificationChannel`) dan baris surel ditandai
+ * `terkirim` atau `gagal`.
  *
  * Pengiriman berjalan langsung (inline) setelah transaksi pemanggil selesai — pg-boss
  * (API-37) belum terpasang. Kegagalan apa pun hanya dicatat ke log dan **tidak pernah**
@@ -57,6 +59,7 @@ export class PemberitahuSurel implements PemberitahuStatus {
 
     for (const orang of penerima) {
       const surel = susunSurel(p, orang, this.alamatAplikasi(), pelaku?.name ?? null);
+      await this.tulisLonceng(p, orang.id, surel.perihal, surel.jalur);
       const baris = await this.prisma.notifikasi.create({
         data: {
           penggunaId: orang.id,
@@ -86,6 +89,33 @@ export class PemberitahuSurel implements PemberitahuStatus {
           data: { status: 'gagal', error: galat },
         });
       }
+    }
+  }
+  /** Baris lonceng (US-62). Kegagalannya dicatat saja agar surel tetap dicoba. */
+  private async tulisLonceng(
+    p: PemberitahuanStatus,
+    penggunaId: string,
+    perihal: string,
+    jalur: string,
+  ): Promise<void> {
+    try {
+      await this.prisma.notifikasi.create({
+        data: {
+          penggunaId,
+          channel: 'inapp',
+          event: p.peristiwa,
+          docType: p.docType,
+          docId: p.docId,
+          subject: perihal,
+          link: jalur,
+          status: 'terkirim',
+          sentAt: new Date(),
+          createdBy: p.oleh,
+        },
+        select: { id: true },
+      });
+    } catch (e) {
+      this.log.warn(`Notifikasi lonceng untuk ${penggunaId} gagal (${perihal}): ${pesanGalat(e)}`);
     }
   }
 }

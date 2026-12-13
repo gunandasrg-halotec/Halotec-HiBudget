@@ -45,6 +45,7 @@ const DAFTAR: DaftarTahun = {
 async function gambar(p: ProfilSaya) {
   window.location.hash = '#/tahun';
   vi.spyOn(api, 'ambilSaya').mockResolvedValue(p);
+  vi.spyOn(api, 'ambilLonceng').mockResolvedValue({ belumDibaca: 0, butir: [] });
   vi.spyOn(api, 'ambilKesehatan').mockResolvedValue({
     status: 'ok',
     layanan: 'hibudget-api',

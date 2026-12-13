@@ -55,6 +55,7 @@ const DAFTAR: DaftarPengguna = {
 
 async function gambar(profil: ProfilSaya = ADMIN, daftar: DaftarPengguna = DAFTAR) {
   vi.spyOn(api, 'ambilSaya').mockResolvedValue(profil);
+  vi.spyOn(api, 'ambilLonceng').mockResolvedValue({ belumDibaca: 0, butir: [] });
   vi.spyOn(api, 'ambilKesehatan').mockResolvedValue({
     status: 'ok',
     layanan: 'hibudget-api',

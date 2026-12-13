@@ -78,4 +78,30 @@ describe('PemberitahuSurel', () => {
     expect(prisma.pengguna.findMany).not.toHaveBeenCalled();
     expect(saluran.kirim).not.toHaveBeenCalled();
   });
+
+  it('menulis baris lonceng terkirim sebelum baris surel, dengan perihal dan tautan sama', async () => {
+    const { prisma, pemberitahu } = siapkan(async () => {});
+    await pemberitahu.beritahu(P);
+    const data = prisma.notifikasi.create.mock.calls.map(
+      ([a]) => (a as { data: Record<string, unknown> }).data,
+    );
+    expect(data.map((d) => d.channel)).toEqual(['inapp', 'email']);
+    expect(data[0]).toMatchObject({
+      penggunaId: 'gaf',
+      status: 'terkirim',
+      sentAt: expect.any(Date),
+      subject: data[1]?.subject,
+      link: 'setuju',
+      createdBy: 'pelaku',
+    });
+  });
+
+  it('tetap mengirim surel walau baris lonceng gagal ditulis', async () => {
+    const { prisma, saluran, pemberitahu } = siapkan(async () => {});
+    prisma.notifikasi.create
+      .mockRejectedValueOnce(new Error('lonceng gagal'))
+      .mockResolvedValueOnce({ id: 'n-1' });
+    await expect(pemberitahu.beritahu(P)).resolves.toBeUndefined();
+    expect(saluran.kirim).toHaveBeenCalledTimes(1);
+  });
 });

@@ -674,3 +674,39 @@ export function salinTahunLalu(
 export function ajukanAnggaranTahunan(year: number): Promise<RingkasanAnggaranTahunan> {
   return panggil<RingkasanAnggaranTahunan>(`/annual/${year}/submit`, { method: 'POST' });
 }
+
+// ───────────────────────────────────────────────────────────────────────────────
+// US-62 — lonceng notifikasi dalam aplikasi (API-37, FR-28).
+// ───────────────────────────────────────────────────────────────────────────────
+
+export interface ButirLonceng {
+  id: string;
+  peristiwa: 'diajukan' | 'disetujui' | 'ditolak' | 'ditutup' | 'dibuka' | 'pengingat';
+  docType: string;
+  docId: string;
+  perihal: string;
+  /** Jalur layar tanpa `#/`, mis. `setuju`. */
+  tautan: string;
+  dibuat: string;
+  dibaca: string | null;
+}
+
+export interface DaftarLonceng {
+  belumDibaca: number;
+  butir: ButirLonceng[];
+}
+
+/** API-37 `GET /notifications` — lonceng milik pengguna yang sedang masuk. */
+export function ambilLonceng(): Promise<DaftarLonceng> {
+  return panggil<DaftarLonceng>('/notifications');
+}
+
+/** API-37 `POST /notifications/:id/read`. */
+export function tandaiLoncengDibaca(id: string): Promise<ButirLonceng> {
+  return panggil<ButirLonceng>(`/notifications/${id}/read`, { method: 'POST' });
+}
+
+/** `POST /notifications/read-all`. */
+export function tandaiSemuaLoncengDibaca(): Promise<{ ditandai: number }> {
+  return panggil<{ ditandai: number }>('/notifications/read-all', { method: 'POST' });
+}
