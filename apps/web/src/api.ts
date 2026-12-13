@@ -1617,3 +1617,46 @@ export function batalkanImpor(id: string): Promise<void> {
 export function ambilRiwayatImpor(): Promise<RiwayatImpor[]> {
   return panggil<RiwayatImpor[]>('/imports');
 }
+
+// ───────────────────────────────────────────────────────────────────────────────
+// US-67 — impor/ekspor Excel anggaran tahunan (FR-13).
+// ───────────────────────────────────────────────────────────────────────────────
+
+export interface HasilImporExcel {
+  diterapkan: boolean;
+  lembar: { nama: string; baris: number; selBerubah: number }[];
+  totalSelBerubah: number;
+  galat: { lembar: string; baris: number | null; pesan: string }[];
+  peringatan: string[];
+  contoh: {
+    lembar: string;
+    akun: string;
+    nama: string;
+    kategori: string | null;
+    bulan: string;
+    lama: string;
+    baru: string;
+  }[];
+}
+
+/** `GET /annual/:year/lines/export` — berkas .xlsx satu lembar per tab isian. */
+export async function ambilExcelAnggaran(year: number): Promise<{ blob: Blob; nama: string }> {
+  const res = await fetch(`${ALAMAT_API}/annual/${year}/lines/export`, { credentials: 'include' });
+  if (!res.ok) throw new GalatApi(res.status, null, `API menjawab ${res.status}`);
+  const nama =
+    /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ??
+    `Anggaran-Tahunan-${year}.xlsx`;
+  return { blob: await res.blob(), nama };
+}
+
+/** `POST /annual/:year/lines/import` — `terapkan: false` hanya memeriksa dan menampilkan pratinjau. */
+export function imporExcelAnggaran(
+  year: number,
+  isiBase64: string,
+  terapkan: boolean,
+): Promise<HasilImporExcel> {
+  return panggil<HasilImporExcel>(`/annual/${year}/lines/import`, {
+    method: 'POST',
+    body: JSON.stringify({ isi: isiBase64, terapkan }),
+  });
+}

@@ -33,3 +33,10 @@ export const skemaSalin = z.object({
   }),
 });
 export class DtoSalin extends createZodDto(skemaSalin) {}
+
+/** US-67 — impor Excel anggaran tahunan: berkas `.xlsx` dikirim sebagai base64. */
+export const skemaImporExcel = z.object({
+  isi: z.string().min(1, 'Berkas kosong.'),
+  terapkan: z.boolean().default(false),
+});
+export class DtoImporExcel extends createZodDto(skemaImporExcel) {}

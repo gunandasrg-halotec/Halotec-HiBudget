@@ -25,6 +25,7 @@ import { Catatan, Cip, Tab, Tombol, type ItemTab, type RagamCip } from '../kompo
 import { IsiHalaman, KepalaLayar } from './KepalaLayar';
 import { usePenggunaMasuk } from '../tataletak/sesi';
 import { TombolSalin } from './anggaran-tahunan/TombolSalin';
+import { TombolEkspor, TombolImporExcel } from './anggaran-tahunan/TombolExcel';
 import { TombolTransisi } from './anggaran-tahunan/TombolTransisi';
 import { TabLabaRugi } from './anggaran-tahunan/TabLabaRugi';
 import { TabCapex } from './anggaran-tahunan/TabCapex';
@@ -175,6 +176,8 @@ export function HalamanAnggaranTahunan() {
             <div className="flex flex-wrap gap-2">
               <Tombol onClick={presentasi.masuk}>⛶ Mode presentasi</Tombol>
               {bolehSalin && year !== null ? <TombolSalin year={year} dok={dok} /> : null}
+              {dok.hak.isi && year !== null ? <TombolImporExcel year={year} /> : null}
+              {year !== null ? <TombolEkspor year={year} /> : null}
               {year !== null ? <TombolTransisi year={year} dok={dok} /> : null}
             </div>
           ) : null

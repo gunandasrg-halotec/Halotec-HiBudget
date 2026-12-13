@@ -170,7 +170,12 @@ export class BarisAnggaranService {
   }
 
   /** API-13 — penyuntingan massal; semua atau tidak sama sekali. */
-  async ubah(year: number, perubahan: PerubahanSel[], aktor: Aktor): Promise<{ diubah: number }> {
+  async ubah(
+    year: number,
+    perubahan: PerubahanSel[],
+    aktor: Aktor,
+    sumber: 'layar' | 'excel' = 'layar',
+  ): Promise<{ diubah: number }> {
     const { dok } = await this.anggaran.dokumen(year);
     const idAkun = [...new Set(perubahan.map((p) => p.accountId))];
     const daftarAkun = await this.prisma.akun.findMany({ where: { id: { in: idAkun } } });
@@ -252,10 +257,11 @@ export class BarisAnggaranService {
           {
             actorUserId: aktor.id,
             actorRole: aktor.peranAktor,
-            action: 'anggaran_tahunan.nilai_diubah',
+            action:
+              sumber === 'excel' ? 'anggaran_tahunan.impor_excel' : 'anggaran_tahunan.nilai_diubah',
             entity: 'annual_budget',
             entityId: dok.id,
-            summary: `Mengubah anggaran tahunan ${year} v${dok.version}: ${ringkas}${tandaBerlaku(dok.status)}`,
+            summary: `${sumber === 'excel' ? 'Impor Excel — mengubah' : 'Mengubah'} anggaran tahunan ${year} v${dok.version}: ${ringkas}${tandaBerlaku(dok.status)}`,
             before: { sel: sebelum },
             after: { sel: sesudah },
           },
