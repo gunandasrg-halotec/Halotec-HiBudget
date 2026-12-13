@@ -18,6 +18,7 @@ import {
 } from '../api';
 import { Catatan, Cip, Tab, type ItemTab, type RagamCip } from '../komponen';
 import { IsiHalaman, KepalaLayar } from './KepalaLayar';
+import { TabBiaya } from './anggaran-tahunan/TabBiaya';
 import { TabPendapatan } from './anggaran-tahunan/TabPendapatan';
 
 const RAGAM_STATUS: Record<StatusTampilTahunan, RagamCip> = {
@@ -47,6 +48,9 @@ export interface PropIsiTab {
 /** Tab yang sudah dibangun; tab lain diisi cerita berikutnya. */
 export const ISI_TAB: Partial<Record<string, (p: PropIsiTab) => ReactNode>> = {
   pend: (p) => <TabPendapatan {...p} />,
+  hpp: (p) => <TabBiaya {...p} bagian="hpp" />,
+  opex: (p) => <TabBiaya {...p} bagian="opex" />,
+  lain: (p) => <TabBiaya {...p} bagian="lain" />,
 };
 
 function pesanGalat(e: unknown): string {

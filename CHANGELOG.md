@@ -5,6 +5,14 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-21 — Tab HPP, Beban Operasional, Lain-lain
+
+- API-12 menyertakan `induk` per baris: akun induk menurut susunan `IS (Rp)` (`5-31100` →
+  `5-30000`; bagian 8/9 → `8-00000`/`9-00000`, seperti `G` mockup).
+- Web: tab **HPP**, **Beban Operasional**, dan **Lain-lain** sesuai `costTab` mockup — baris
+  bagian, kelompok dengan jumlah per bulan yang dapat dibuka/ditutup, akun dengan cip lokasi,
+  sel isian juta rupiah, baris terkunci di luar cakupan staf (K-15), dan TOTAL bagian.
+
 ### Perbandingan visual Sprint 2
 
 - Angka anggaran ditampilkan dan diisi dalam **juta rupiah satu desimal** (SRS-U07) pada tab

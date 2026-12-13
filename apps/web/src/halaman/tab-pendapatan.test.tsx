@@ -33,6 +33,7 @@ function baris(code: string, k: KategoriPendapatan, jan: string, boleh = true): 
     type: 'revenue',
     location: 'bersama',
     kelompok: null,
+    induk: { code, name: 'x' },
     category: k,
     bulan,
     total: jan,

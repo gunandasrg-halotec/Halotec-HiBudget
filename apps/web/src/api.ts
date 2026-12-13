@@ -554,6 +554,8 @@ export interface BarisTab {
   type: string;
   location: 'medan' | 'jakarta' | 'bersama';
   kelompok: { code: string; name: string } | null;
+  /** Akun induk untuk pengelompokan tab biaya (US-21). */
+  induk: { code: string; name: string };
   category: KategoriPendapatan | null;
   bulan: string[];
   total: string;

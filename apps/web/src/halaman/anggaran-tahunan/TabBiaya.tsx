@@ -1,0 +1,169 @@
+/**
+ * Tab HPP, Beban Operasional, dan Lain-lain (US-21, FR-06, FR-14a, SRS-S05) — mockup
+ * `costTab`: baris kepala bagian, baris kelompok (akun induk) dengan jumlah per bulan yang
+ * dapat dibuka/ditutup, baris akun yang dapat diisi per bulan, dan baris TOTAL bagian.
+ *
+ * Hak per baris datang dari API (`bolehSunting`): staf hanya mengisi akun berlokasi sama
+ * dengan cakupannya (K-15); baris lain tampil terkunci (`tr.lock`).
+ */
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { BULAN_PENDEK } from '@hibudget/shared';
+import {
+  GalatApi,
+  ambilBarisAnggaran,
+  ubahBarisAnggaran,
+  type BarisTab,
+  type RingkasanAnggaranTahunan,
+  type TabAnggaran,
+} from '../../api';
+import { Baris, BungkusTabel, Catatan, Cip, Tabel, useToast } from '../../komponen';
+import { KepalaBulan } from './TabPendapatan';
+import { SelBulan, SelIsian, jumlahkan, juta } from './sel';
+
+export type BagianBiaya = Exclude<TabAnggaran['tab'], 'pendapatan'>;
+
+/** Judul bagian dan baris total, mengikuti `SEC` mockup. */
+export const BAGIAN_BIAYA: Record<BagianBiaya, { judul: string; total: string }> = {
+  hpp: { judul: 'Harga Pokok Penjualan (5-00000)', total: 'TOTAL HARGA POKOK PENJUALAN' },
+  opex: { judul: 'Beban Operasional (6-00000)', total: 'TOTAL BEBAN OPERASIONAL' },
+  lain: { judul: 'Pendapatan & Beban Lain (8/9-00000)', total: 'TOTAL PENDAPATAN & BEBAN LAIN' },
+};
+
+function pesanGalat(e: unknown): string {
+  return e instanceof GalatApi ? e.message : 'Permintaan gagal. Coba lagi.';
+}
+
+/** Mengelompokkan baris menurut akun induk, urut kode. */
+export function kelompokkan(baris: BarisTab[]): { induk: BarisTab['induk']; baris: BarisTab[] }[] {
+  const peta = new Map<string, { induk: BarisTab['induk']; baris: BarisTab[] }>();
+  for (const b of baris) {
+    const g = peta.get(b.induk.code) ?? { induk: b.induk, baris: [] };
+    g.baris.push(b);
+    peta.set(b.induk.code, g);
+  }
+  return [...peta.values()].sort((a, b) => a.induk.code.localeCompare(b.induk.code));
+}
+
+export function TabBiaya({
+  year,
+  dok,
+  bagian,
+}: {
+  year: number;
+  dok: RingkasanAnggaranTahunan;
+  bagian: BagianBiaya;
+}) {
+  const klien = useQueryClient();
+  const { tampilkan } = useToast();
+  const kunciKueri = ['baris-anggaran', year, bagian];
+  const { data, error } = useQuery({
+    queryKey: kunciKueri,
+    queryFn: () => ambilBarisAnggaran(year, bagian),
+  });
+  const [tertutup, setTertutup] = useState<Set<string>>(new Set());
+  const segarkan = () => void klien.invalidateQueries({ queryKey: kunciKueri });
+
+  const mutasiSel = useMutation({
+    mutationFn: (v: { b: BarisTab; month: number; amount: string }) =>
+      ubahBarisAnggaran(year, [
+        { accountId: v.b.accountId, category: null, month: v.month, amount: v.amount },
+      ]),
+    onSuccess: segarkan,
+    onError: (e) => {
+      segarkan();
+      tampilkan(pesanGalat(e));
+    },
+  });
+
+  const baris = data?.baris ?? [];
+  const grup = kelompokkan(baris);
+  const { judul, total } = BAGIAN_BIAYA[bagian];
+
+  const alihkan = (kode: string) => {
+    const baru = new Set(tertutup);
+    if (baru.has(kode)) baru.delete(kode);
+    else baru.add(kode);
+    setTertutup(baru);
+  };
+
+  return (
+    <>
+      {error ? <Catatan ragam="bahaya">{pesanGalat(error)}</Catatan> : null}
+      <BungkusTabel>
+        <Tabel>
+          <KepalaBulan />
+          <tbody>
+            <Baris ragam="bagian">
+              <td className="lekat1" colSpan={2}>
+                {judul}
+              </td>
+              <td colSpan={13} />
+            </Baris>
+            {grup.length === 0 ? (
+              <tr>
+                <td colSpan={15}>Belum ada akun pada bagian ini.</td>
+              </tr>
+            ) : null}
+            {grup.map((g) => {
+              const buka = !tertutup.has(g.induk.code);
+              return [
+                <Baris key={g.induk.code} ragam="kelompok">
+                  <td className="lekat1 font-mono">{g.induk.code}</td>
+                  <td className="lekat2">
+                    <button
+                      type="button"
+                      aria-expanded={buka}
+                      aria-label={`${buka ? 'Tutup' : 'Buka'} kelompok ${g.induk.name}`}
+                      className="mr-1.5 inline-block w-3 cursor-pointer bg-transparent p-0 text-redup"
+                      onClick={() => alihkan(g.induk.code)}
+                    >
+                      {buka ? '▾' : '▸'}
+                    </button>
+                    {g.induk.name}
+                  </td>
+                  <SelBulan bulan={jumlahkan(g.baris.map((b) => b.bulan))} />
+                </Baris>,
+                ...(buka
+                  ? g.baris.map((b) => {
+                      const boleh = dok.hak.isi && b.bolehSunting;
+                      return (
+                        <tr key={b.accountId} className={boleh ? undefined : 'kunci'}>
+                          <td className="lekat1 font-mono text-xs">{b.code}</td>
+                          <td className="lekat2 pl-5">
+                            {b.name}{' '}
+                            {b.location !== 'bersama' ? (
+                              <Cip className="text-[10px]">
+                                {b.location === 'medan' ? 'Medan' : 'Jakarta'}
+                              </Cip>
+                            ) : null}
+                          </td>
+                          {b.bulan.map((v, i) => (
+                            <SelIsian
+                              key={i}
+                              nilai={v}
+                              boleh={boleh}
+                              label={`${b.code} ${BULAN_PENDEK[i]}`}
+                              onSimpan={(amount) => mutasiSel.mutate({ b, month: i + 1, amount })}
+                            />
+                          ))}
+                          <td className="text-right tabular-nums">
+                            <b>{juta(b.total)}</b>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  : []),
+              ];
+            })}
+            <Baris ragam="jumlah">
+              <td className="lekat1" />
+              <td className="lekat2">{total}</td>
+              <SelBulan bulan={jumlahkan(baris.map((b) => b.bulan))} />
+            </Baris>
+          </tbody>
+        </Tabel>
+      </BungkusTabel>
+    </>
+  );
+}
