@@ -310,9 +310,7 @@ function Rincian({ d }: { d: ButirKotakPersetujuan }) {
           {d.jenis === 'annual' ? (
             <Tombol onClick={() => pergiKe('tahunan')}>Buka dokumen</Tombol>
           ) : (
-            <Tombol disabled title="Layar Anggaran Kas Mingguan dibangun pada US-42">
-              Buka dokumen
-            </Tombol>
+            <Tombol onClick={() => pergiKe(`kas?bulan=${d.month ?? 1}`)}>Buka dokumen</Tombol>
           )}
           {d.menungguSaya ? (
             <>

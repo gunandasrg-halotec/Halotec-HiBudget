@@ -49,3 +49,21 @@ export function hakAnggaranKas(
     bukaKembali: bolehKemampuan(peran, superUser, 'buka_kembali_dokumen') && status === 'ditutup',
   };
 }
+
+/** RUL-13 — minggu dalam bulan: 1 = tgl 1–7, 2 = 8–14, 3 = 15–21, 4 = 22–akhir bulan. */
+export const JUMLAH_MINGGU = 4;
+export const NAMA_MINGGU = [
+  'Minggu 1 (1–7)',
+  'Minggu 2 (8–14)',
+  'Minggu 3 (15–21)',
+  'Minggu 4 (22–akhir)',
+] as const;
+
+/**
+ * Keadaan dokumen kas yang masih boleh disunting (mockup `kasEditable`, FR-23a, K-20, K-21):
+ * `draf` dan `disetujui` boleh; `diajukan` dan `ditutup` terkunci (ERR-03).
+ */
+export const KEADAAN_KAS_DAPAT_DISUNTING: readonly StatusAnggaranKas[] = ['draf', 'disetujui'];
+
+export const bolehSuntingKas = (status: StatusAnggaranKas): boolean =>
+  KEADAAN_KAS_DAPAT_DISUNTING.includes(status);

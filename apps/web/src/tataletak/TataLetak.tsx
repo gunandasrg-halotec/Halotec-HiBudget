@@ -9,6 +9,7 @@ import { ambilKesehatan, ambilTahunAnggaran } from '../api';
 import { Catatan, Kartu, IsiKartu, KepalaKartu, PenyediaToast } from '../komponen';
 import { GaleriKomponen } from '../halaman/GaleriKomponen';
 import { HalamanAkun } from '../halaman/HalamanAkun';
+import { HalamanAnggaranKas } from '../halaman/HalamanAnggaranKas';
 import { HalamanAnggaranTahunan } from '../halaman/HalamanAnggaranTahunan';
 import { HalamanAsetCapex } from '../halaman/HalamanAsetCapex';
 import { HalamanAturanKas } from '../halaman/HalamanAturanKas';
@@ -49,6 +50,7 @@ function Isi({ kunci, pergiKe }: { kunci: string; pergiKe: (kunci: string) => vo
   if (kunci === 'proyek') return <HalamanProyek />;
   if (kunci === 'aturan') return <HalamanAturanKas />;
   if (kunci === 'tahunan') return <HalamanAnggaranTahunan />;
+  if (kunci === 'kas') return <HalamanAnggaranKas />;
   if (kunci === 'aset') return <HalamanAsetCapex />;
   if (kunci === 'setuju') return <HalamanPersetujuan />;
 

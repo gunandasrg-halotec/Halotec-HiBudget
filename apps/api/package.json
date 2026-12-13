@@ -37,6 +37,7 @@
     "fastify": "^5.12.9",
     "nestjs-zod": "^5.6.0",
     "nodemailer": "^10.6.6",
+    "pdfkit": "^0.15.2",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "zod": "^3.25.76"
@@ -49,6 +50,7 @@
     "@testcontainers/postgresql": "^10.16.0",
     "@types/node": "^22.10.5",
     "@types/nodemailer": "^8.0.2",
+    "@types/pdfkit": "^0.17.7",
     "@types/supertest": "^6.0.2",
     "csv-parse": "^7.0.3",
     "exceljs": "^4.4.0",

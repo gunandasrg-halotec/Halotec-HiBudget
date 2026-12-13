@@ -15,6 +15,7 @@ import {
   type PenontonKas,
   type RingkasanAnggaranKas,
 } from './anggaran-kas.service.js';
+import type { RincianAnggaranKas } from './tipe.js';
 import { TransisiKasService, type AktorKas } from './transisi.service.js';
 import { DtoBukaKembaliKas, DtoTolakKas, DtoTutupKas } from './dto.js';
 
@@ -40,8 +41,20 @@ export class AnggaranKasController {
     @Param('year', ParseIntPipe) year: number,
     @Param('month', ParseIntPipe) month: number,
     @PenggunaSaatIni() p: MuatanAkses,
-  ): Promise<RingkasanAnggaranKas> {
-    return this.anggaran.ringkas(year, month, penonton(p));
+  ): Promise<RincianAnggaranKas> {
+    return this.anggaran.rinci(year, month, penonton(p));
+  }
+
+  /** US-42 — membuat dokumen draf bulan itu (FR-15). */
+  @Post(':year/:month')
+  @Butuh('isi_anggaran_kas')
+  async buat(
+    @Param('year', ParseIntPipe) year: number,
+    @Param('month', ParseIntPipe) month: number,
+    @PenggunaSaatIni() p: MuatanAkses,
+  ): Promise<RincianAnggaranKas> {
+    await this.anggaran.buat(year, month, aktor(p));
+    return this.anggaran.rinci(year, month, penonton(p));
   }
 
   @Post(':year/:month/submit')

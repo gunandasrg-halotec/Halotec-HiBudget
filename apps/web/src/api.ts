@@ -793,6 +793,83 @@ export function tolakAnggaranKas(
   });
 }
 
+// US-42 — dokumen anggaran kas per bulan dengan baris, nilai per minggu, dan saldo berantai (API-22).
+
+export interface BarisKasBulanan {
+  id: string;
+  jenis: 'penerimaan' | 'pengeluaran';
+  sumber: SumberKas;
+  label: string;
+  keterangan: string | null;
+  akun: string | null;
+  /** Empat nilai minggu (string desimal rupiah). */
+  minggu: string[];
+  total: string;
+  dariKasTahunan: string | null;
+  selisih: string | null;
+  diLuarAnggaran: boolean;
+  dapatDihapus: boolean;
+}
+
+export interface SaldoMinggu {
+  awal: string;
+  penerimaan: string;
+  tersedia: string;
+  pengeluaran: string;
+  akhir: string;
+}
+
+export interface RincianAnggaranKas extends RingkasanAnggaranKas {
+  bolehSunting: boolean;
+  saldoAwalBulan: string;
+  saldoAkhirBulan: string;
+  minggu: SaldoMinggu[];
+  totalPenerimaan: string;
+  totalPengeluaran: string;
+  totalDiLuarAnggaran: string;
+  penerimaan: BarisKasBulanan[];
+  pengeluaran: BarisKasBulanan[];
+}
+
+/** API-22 `GET /cash/:year/:month` — 404 bila dokumen bulan itu belum dibuat. */
+export function ambilAnggaranKas(year: number, month: number): Promise<RincianAnggaranKas> {
+  return panggil<RincianAnggaranKas>(`/cash/${year}/${month}`);
+}
+
+/** US-42 `POST /cash/:year/:month` — membuat dokumen draf bulan itu. */
+export function buatAnggaranKas(year: number, month: number): Promise<RincianAnggaranKas> {
+  return panggil<RincianAnggaranKas>(`/cash/${year}/${month}`, { method: 'POST' });
+}
+
+/** API-25 `POST /cash/:year/:month/submit`. */
+export function ajukanAnggaranKas(year: number, month: number): Promise<RingkasanAnggaranKas> {
+  return panggil<RingkasanAnggaranKas>(`/cash/${year}/${month}/submit`, { method: 'POST' });
+}
+
+/** API-25 `POST /cash/:year/:month/close` — catatan opsional (FR-23c). */
+export function tutupAnggaranKas(
+  year: number,
+  month: number,
+  catatan: string | null,
+): Promise<RingkasanAnggaranKas> {
+  return panggil<RingkasanAnggaranKas>(`/cash/${year}/${month}/close`, {
+    method: 'POST',
+    body: JSON.stringify({ catatan }),
+  });
+}
+
+/** API-25 `POST /cash/:year/:month/reopen` — alasan wajib, khusus Direktur. */
+export function bukaKembaliAnggaranKas(
+  year: number,
+  month: number,
+  alasan: string,
+): Promise<RingkasanAnggaranKas> {
+  return panggil<RingkasanAnggaranKas>(`/cash/${year}/${month}/reopen`, {
+    method: 'POST',
+    body: JSON.stringify({ alasan }),
+  });
+}
+
 // US-34 — riwayat persetujuan pada dokumen (FR-26, ENT-23, ENT-24).
 
 import type { EntriRiwayatPersetujuan, JenisDokumenPersetujuan } from '@hibudget/shared';

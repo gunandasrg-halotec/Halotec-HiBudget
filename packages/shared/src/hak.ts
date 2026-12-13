@@ -16,6 +16,7 @@ export const KEMAMPUAN = [
   'lihat_anggaran',
   'isi_anggaran_tahunan',
   'isi_anggaran_kas_tahunan',
+  'isi_anggaran_kas',
   'ajukan_dokumen',
   'setujui_tahunan_tahap1',
   'setujui_tahunan_tahap2',
@@ -45,6 +46,9 @@ export const PERAN_BERKEMAMPUAN: Record<Kemampuan, readonly KodePeran[]> = {
   lihat_anggaran: ['dir', 'gaf', 'amf', 'ama', 'staff_mdn', 'staff_jkt', 'admin'],
   isi_anggaran_tahunan: ['amf', 'staff_mdn', 'staff_jkt'],
   isi_anggaran_kas_tahunan: ['amf'],
+  // US-42…US-45 — anggaran kas mingguan disusun dan disunting Asisten Manajer Finance (K-21).
+  // SRS §6.2 hanya menyebut kas tahunan; perluasan ini dicatat di DOCS/issues.
+  isi_anggaran_kas: ['amf'],
   ajukan_dokumen: ['amf'],
   setujui_tahunan_tahap1: ['gaf'],
   setujui_tahunan_tahap2: ['dir'],

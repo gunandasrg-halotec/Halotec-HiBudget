@@ -70,6 +70,41 @@ export function kasTahunanKosong(sisa: Partial<api.KasTahunan> = {}): api.KasTah
   };
 }
 
+/** Dokumen anggaran kas bulanan kosong (US-42); `sisa` menimpa sebagian. */
+export function kasBulananKosong(
+  sisa: Partial<api.RincianAnggaranKas> = {},
+): api.RincianAnggaranKas {
+  const nol = '0.00';
+  return {
+    id: 'k-1',
+    year: 2027,
+    month: 1,
+    status: 'draf',
+    statusTampil: 'Draf',
+    persetujuan: { gaf: null, dir: null },
+    diajukan: null,
+    catatanTolak: null,
+    catatanBukaKembali: null,
+    hak: { ajukan: false, setujui: false, tutup: false, bukaKembali: false },
+    bolehSunting: false,
+    saldoAwalBulan: '850000000.00',
+    saldoAkhirBulan: '850000000.00',
+    minggu: Array.from({ length: 4 }, () => ({
+      awal: '850000000.00',
+      penerimaan: nol,
+      tersedia: '850000000.00',
+      pengeluaran: nol,
+      akhir: '850000000.00',
+    })),
+    totalPenerimaan: nol,
+    totalPengeluaran: nol,
+    totalDiLuarAnggaran: nol,
+    penerimaan: [],
+    pengeluaran: [],
+    ...sisa,
+  };
+}
+
 /** Menggambar App pada jalur `#/<kunci>` dengan sesi, kesehatan, dan tahun 2027 tiruan. */
 export function gambarLayar(
   kunci: string,

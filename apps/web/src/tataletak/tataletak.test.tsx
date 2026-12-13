@@ -126,9 +126,9 @@ describe('TataLetak', () => {
     await gambar(profil({ peran: ['dir'], super: true }));
     // Layar yang belum dibangun menyebut cerita pembangunnya; Log Audit sendiri
     // sudah jadi sejak US-12 dan diuji di `halaman/audit.test.tsx`.
-    await userEvent.click(screen.getByRole('link', { name: 'Anggaran Kas Mingguan' }));
-    expect(screen.getByRole('heading', { name: 'Anggaran Kas Mingguan' })).toBeInTheDocument();
-    expect(screen.getByText(/US-42/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'Pendapatan: Invoice vs Kas' }));
+    expect(screen.getByRole('heading', { name: 'Pendapatan: Invoice vs Kas' })).toBeInTheDocument();
+    expect(screen.getByText(/US-5\d/)).toBeInTheDocument();
   });
 
   it('mengalihkan jalur yang tidak boleh dilihat ke menu pertama pengguna', async () => {
