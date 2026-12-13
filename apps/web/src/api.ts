@@ -882,6 +882,34 @@ export function hapusBarisKasBulanan(
   return panggil<RincianAnggaranKas>(`/cash/${year}/${month}/lines/${id}`, { method: 'DELETE' });
 }
 
+/**
+ * API-26 `GET /cash/:year/:month/export?format=pdf|xlsx` — lembar kas bertanda tangan GAF
+ * Manajer (US-46, FR-23). Mengembalikan Blob beserta nama berkas dari header.
+ */
+export async function ambilLembarKas(
+  year: number,
+  month: number,
+  format: 'pdf' | 'xlsx',
+): Promise<{ blob: Blob; nama: string }> {
+  const res = await fetch(`${ALAMAT_API}/cash/${year}/${month}/export?format=${format}`, {
+    credentials: 'include',
+  });
+  if (!res.ok) {
+    let pesan = `API menjawab ${res.status}`;
+    try {
+      const badan = (await res.json()) as { pesan?: string; message?: string };
+      pesan = badan.pesan ?? badan.message ?? pesan;
+    } catch {
+      // Jawaban tanpa JSON — pesan baku dipakai.
+    }
+    throw new GalatApi(res.status, null, pesan);
+  }
+  const nama =
+    /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ??
+    `anggaran-kas-${year}-${String(month).padStart(2, '0')}.${format}`;
+  return { blob: await res.blob(), nama };
+}
+
 /** API-25 `POST /cash/:year/:month/submit`. */
 export function ajukanAnggaranKas(year: number, month: number): Promise<RingkasanAnggaranKas> {
   return panggil<RingkasanAnggaranKas>(`/cash/${year}/${month}/submit`, { method: 'POST' });

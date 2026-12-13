@@ -6,6 +6,7 @@
  * alasan wajib (US-32, FR-23c, K-20).
  */
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -16,7 +17,11 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
+  Res,
+  StreamableFile,
 } from '@nestjs/common';
+import type { FastifyReply } from 'fastify';
 import { peranAktor, type KodePeran } from '@hibudget/shared';
 import { Butuh } from '../akses/dekorator.js';
 import { PenggunaSaatIni } from '../auth/publik.decorator.js';
@@ -27,6 +32,10 @@ import {
   type RingkasanAnggaranKas,
 } from './anggaran-kas.service.js';
 import type { RincianAnggaranKas } from './tipe.js';
+import { galat } from '../galat.js';
+import { namaBerkas, susunLembar } from './ekspor.js';
+import { lembarPdf } from './ekspor-pdf.js';
+import { lembarXlsx } from './ekspor-xlsx.js';
 import { BarisKasBulananService } from './baris.service.js';
 import { BangkitKasService } from './bangkit.service.js';
 import { TransisiKasService, type AktorKas } from './transisi.service.js';
@@ -64,6 +73,35 @@ export class AnggaranKasController {
     @PenggunaSaatIni() p: MuatanAkses,
   ): Promise<RincianAnggaranKas> {
     return this.anggaran.rinci(year, month, penonton(p));
+  }
+
+  /** API-26 — lembar kas PDF/XLSX dengan kolom tanda tangan GAF Manajer (US-46, FR-23, K-22). */
+  @Get(':year/:month/export')
+  @Butuh('lihat_anggaran')
+  async ekspor(
+    @Param('year', ParseIntPipe) year: number,
+    @Param('month', ParseIntPipe) month: number,
+    @Query('format') format: string | undefined,
+    @PenggunaSaatIni() p: MuatanAkses,
+    @Res({ passthrough: true }) balas: FastifyReply,
+  ): Promise<StreamableFile> {
+    if (format !== 'pdf' && format !== 'xlsx') {
+      throw new BadRequestException(galat('ERR-01', 'Format ekspor harus pdf atau xlsx.'));
+    }
+    const rinci = await this.anggaran.rinci(year, month, penonton(p));
+    const lembar = susunLembar(rinci, new Date());
+    const isi = format === 'pdf' ? await lembarPdf(lembar) : await lembarXlsx(lembar);
+    balas.header(
+      'Content-Type',
+      format === 'pdf'
+        ? 'application/pdf'
+        : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    balas.header(
+      'Content-Disposition',
+      `attachment; filename="${namaBerkas(year, month, format)}"`,
+    );
+    return new StreamableFile(isi);
   }
 
   /** US-42 — membuat dokumen draf bulan itu (FR-15). */

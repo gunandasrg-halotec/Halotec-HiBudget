@@ -201,6 +201,20 @@ describe('layar Anggaran Kas Mingguan', () => {
     expect(screen.queryByRole('button', { name: 'Hapus baris Gaji karyawan' })).toBeNull();
   });
 
+  it('Ekspor PDF dan Excel mengunduh lembar bulan itu (US-46)', async () => {
+    vi.spyOn(api, 'ambilAnggaranKas').mockResolvedValue(kasBulananKosong());
+    const ambil = vi
+      .spyOn(api, 'ambilLembarKas')
+      .mockResolvedValue({ blob: new Blob(['x']), nama: 'anggaran-kas-2027-01.pdf' });
+    URL.createObjectURL = vi.fn(() => 'blob:uji');
+    URL.revokeObjectURL = vi.fn();
+    gambarLayar('kas', profil({ peran: ['gaf'] }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Ekspor PDF' }));
+    expect(ambil).toHaveBeenCalledWith(2027, 1, 'pdf');
+    await userEvent.click(screen.getByRole('button', { name: 'Ekspor Excel' }));
+    expect(ambil).toHaveBeenLastCalledWith(2027, 1, 'xlsx');
+  });
+
   it('tautan Kotak Persetujuan membuka bulan yang dimaksud', async () => {
     const ambil = vi
       .spyOn(api, 'ambilAnggaranKas')

@@ -20,6 +20,7 @@ import {
 import {
   GalatApi,
   ambilAnggaranKas,
+  ambilLembarKas,
   ambilTahunAnggaran,
   bangkitkanAnggaranKas,
   hapusBarisKasBulanan,
@@ -132,6 +133,7 @@ export function HalamanAnggaranKas() {
 
   const aksi = data ? (
     <div className="flex flex-wrap gap-2">
+      <TombolEkspor dok={data} />
       {data.bolehSunting ? <TombolBarisManual dok={data} /> : null}
       {data.bolehSunting && data.status === 'draf' ? <TombolBangkitkan dok={data} /> : null}
       <TombolTransisiKas dok={data} />
@@ -171,6 +173,35 @@ export function HalamanAnggaranKas() {
       {year !== null && belumAda ? <BelumAda year={year} bulan={bulan} boleh={bolehBuat} /> : null}
       {data ? <IsiDokumen dok={data} /> : null}
     </IsiHalaman>
+  );
+}
+
+/** US-46 — mengunduh lembar kas (PDF/XLSX) dengan kolom tanda tangan GAF Manajer (FR-23, K-22). */
+function TombolEkspor({ dok }: { dok: RincianAnggaranKas }) {
+  const { tampilkan } = useToast();
+  const unduh = useMutation({
+    mutationFn: async (format: 'pdf' | 'xlsx') => {
+      const { blob, nama } = await ambilLembarKas(dok.year, dok.month, format);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = nama;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    },
+    onError: (e) => tampilkan(pesanGalat(e)),
+  });
+  return (
+    <>
+      <Tombol disabled={unduh.isPending} onClick={() => unduh.mutate('pdf')}>
+        Ekspor PDF
+      </Tombol>
+      <Tombol disabled={unduh.isPending} onClick={() => unduh.mutate('xlsx')}>
+        Ekspor Excel
+      </Tombol>
+    </>
   );
 }
 
