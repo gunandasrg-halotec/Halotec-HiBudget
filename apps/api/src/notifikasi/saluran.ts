@@ -1,9 +1,9 @@
 /**
  * Saluran notifikasi (antarmuka `NotificationChannel`, FR-28).
  *
- * Pengiriman surel sesungguhnya dibangun pada US-61. Sampai itu ada, implementasi
- * bawaan hanya mencatat isi pesan ke log server, sehingga tautan undangan dapat
- * dipakai saat pengembangan tanpa menambah ketergantungan pengirim surel.
+ * Pengiriman surel lewat SMTP ada di `saluran-surel.ts` (US-61). `SaluranLog` di sini
+ * dipakai bila `SMTP_HOST` kosong: isi pesan hanya dicatat ke log server, sehingga
+ * tautan undangan tetap dapat dipakai saat pengembangan tanpa server surel.
  */
 import { Injectable, Logger } from '@nestjs/common';
 
