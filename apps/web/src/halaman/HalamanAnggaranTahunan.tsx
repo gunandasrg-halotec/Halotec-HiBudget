@@ -9,7 +9,12 @@
  */
 import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { NAMA_STATUS_TAMPIL, type StatusTampilTahunan } from '@hibudget/shared';
+import {
+  NAMA_STATUS_TAMPIL,
+  penyusunUtama,
+  type KodePeran,
+  type StatusTampilTahunan,
+} from '@hibudget/shared';
 import {
   GalatApi,
   ambilAnggaranTahunan,
@@ -18,6 +23,8 @@ import {
 } from '../api';
 import { Catatan, Cip, Tab, type ItemTab, type RagamCip } from '../komponen';
 import { IsiHalaman, KepalaLayar } from './KepalaLayar';
+import { usePenggunaMasuk } from '../tataletak/sesi';
+import { TombolSalin } from './anggaran-tahunan/TombolSalin';
 import { TabLabaRugi } from './anggaran-tahunan/TabLabaRugi';
 import { TabCapex } from './anggaran-tahunan/TabCapex';
 import { TabBiaya } from './anggaran-tahunan/TabBiaya';
@@ -63,6 +70,7 @@ function pesanGalat(e: unknown): string {
 }
 
 export function HalamanAnggaranTahunan() {
+  const saya = usePenggunaMasuk();
   const { data: tahun } = useQuery({ queryKey: ['tahun-anggaran'], queryFn: ambilTahunAnggaran });
   const year = tahun?.aktif ?? null;
   const { data: dok, error } = useQuery({
@@ -113,12 +121,24 @@ export function HalamanAnggaranTahunan() {
     catatan = (
       <Catatan ragam="ok">
         <b>Pengisian anggaran.</b> Ketik nilai langsung pada sel bulan Januari–Desember; subtotal,
-        total tahun, dan tab Laba Rugi dihitung otomatis.
+        total tahun, dan tab Laba Rugi dihitung otomatis. Nilai awal juga dapat diambil lewat{' '}
+        <b>Salin dari tahun lalu</b>, lalu disesuaikan per sel.
       </Catatan>
     );
   }
 
   const staf = dok && dok.cakupan !== 'all' && dok.hak.isi;
+  // US-25: hanya penyusun utama yang menyalin nilai awal (API-16).
+  const bolehSalin = !!dok?.hak.isi && penyusunUtama(saya.peran as KodePeran[], saya.super);
+
+  const isiTab =
+    Isi && year !== null && dok ? (
+      Isi({ year, dok, pindahTab: setTab })
+    ) : (
+      <Catatan>
+        Tab <b>{tabAktif.label}</b> belum dibangun. Dijadwalkan pada <b>{tabAktif.cerita}</b>.
+      </Catatan>
+    );
 
   return (
     <IsiHalaman>
@@ -126,6 +146,13 @@ export function HalamanAnggaranTahunan() {
         judul={`Anggaran Tahunan ${year ?? ''}`}
         keterangan="Basis akrual. Struktur mengikuti laporan laba rugi (IS Rp) ditambah CAPEX. Angka dalam jutaan Rupiah."
         kode={['FR-06…FR-14', 'FR-14a', 'BR-01', 'BR-02', 'BR-03', 'K-06', 'K-09', 'K-10']}
+        aksi={
+          bolehSalin && year !== null && dok ? (
+            <div className="flex flex-wrap gap-2">
+              <TombolSalin year={year} dok={dok} />
+            </div>
+          ) : null
+        }
       />
       {error ? <Catatan ragam="bahaya">{pesanGalat(error)}</Catatan> : null}
 
@@ -151,13 +178,7 @@ export function HalamanAnggaranTahunan() {
 
       <Tab className="mt-3.5" item={TAB_TAHUNAN} aktif={tab} onPilih={setTab} />
 
-      {Isi && year !== null && dok ? (
-        Isi({ year, dok, pindahTab: setTab })
-      ) : (
-        <Catatan>
-          Tab <b>{tabAktif.label}</b> belum dibangun. Dijadwalkan pada <b>{tabAktif.cerita}</b>.
-        </Catatan>
-      )}
+      {isiTab}
     </IsiHalaman>
   );
 }

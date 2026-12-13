@@ -5,6 +5,17 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-25 — Salin dari anggaran/realisasi tahun lalu
+
+- API-16 `POST /annual/:year/copy-from` (`sumber: anggaran|realisasi`, `timpa: true` wajib):
+  menimpa seluruh baris laba rugi dokumen tahun ini dengan anggaran tahun lalu (kategori ikut)
+  atau realisasi Jurnal tahun lalu (pendapatan ke kategori Berkontrak). Akun nonaktif/kelompok
+  dilewati dan disebutkan; CAPEX dan nilai proyek tidak disalin. Hanya penyusun utama; dicatat
+  di Log Audit (`anggaran_tahunan.disalin`) dengan total sebelum/sesudah.
+- Web: tombol **Salin dari tahun lalu** di kepala Anggaran Tahunan dengan modal pilihan sumber
+  dan peringatan penimpaan.
+- Keputusan kecil Sprint 3 dicatat di `DOCS/issues/2026-12-13_pertanyaan-po-sprint-3.md`.
+
 ### US-27 — Penyuntingan setelah Berlaku dan pencatatan audit
 
 - Dokumen **berlaku** tetap dapat disunting (K-24); setiap perubahan nilai (baris anggaran,

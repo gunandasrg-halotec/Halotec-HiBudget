@@ -13,7 +13,8 @@ import {
 import { Butuh, ButuhKeadaan } from '../akses/dekorator.js';
 import { PenggunaSaatIni } from '../auth/publik.decorator.js';
 import type { MuatanAkses } from '../auth/auth.service.js';
-import { DtoSaringanBaris, DtoTambahAkun, DtoUbahBaris } from './dto.js';
+import { DtoSalin, DtoSaringanBaris, DtoTambahAkun, DtoUbahBaris } from './dto.js';
+import { SalinAnggaranService, type HasilSalin } from './salin.service.js';
 import {
   BarisAnggaranService,
   type Aktor,
@@ -39,7 +40,10 @@ const KEADAAN_TAHUN = {
 
 @Controller('annual')
 export class BarisAnggaranController {
-  constructor(private readonly baris: BarisAnggaranService) {}
+  constructor(
+    private readonly baris: BarisAnggaranService,
+    private readonly salinan: SalinAnggaranService,
+  ) {}
 
   @Get(':year/lines')
   @Butuh('lihat_anggaran')
@@ -75,5 +79,17 @@ export class BarisAnggaranController {
     @PenggunaSaatIni() p: MuatanAkses,
   ): Promise<BarisTab[]> {
     return this.baris.tambahAkun(year, b.accountId, aktorDari(p));
+  }
+
+  /** API-16 — salin dari anggaran atau realisasi tahun lalu (US-25, FR-12). */
+  @Post(':year/copy-from')
+  @Butuh('isi_anggaran_tahunan')
+  @ButuhKeadaan(KEADAAN_TAHUN)
+  salin(
+    @Param('year', ParseIntPipe) year: number,
+    @Body() b: DtoSalin,
+    @PenggunaSaatIni() p: MuatanAkses,
+  ): Promise<HasilSalin> {
+    return this.salinan.salin(year, b.sumber, aktorDari(p));
   }
 }
