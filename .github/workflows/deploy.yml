@@ -1,0 +1,127 @@
+# Penerapan produksi HiBudget ke hibudget.halotec.my.id (SRS-O01, SRS-O02, SRS-O03).
+# Hanya dijalankan manual (Actions → Deploy produksi → Run workflow); tidak ada penerapan otomatis.
+#
+# GitHub Secrets yang dibutuhkan:
+#   SSH_HOST, SSH_USER, SSH_PRIVATE_KEY, SSH_KNOWN_HOSTS
+#   DB_HOST, DB_NAME, DB_USER, DB_PASSWORD, JWT_SECRET
+# Opsional: DB_PORT, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM, SEED_ADMIN_EMAIL
+name: Deploy produksi
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-produksi
+  cancel-in-progress: false
+
+env:
+  APP_DIR: /var/www/hibudget
+  EDGE_DIR: /var/www/hibudget-deployment
+  COMPOSE: docker compose -f infra/docker/compose.prod.yml --env-file .env
+
+jobs:
+  deploy:
+    name: Terapkan ke server
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: production
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Periksa kelengkapan rahasia
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          DB_HOST: ${{ secrets.DB_HOST }}
+          DB_NAME: ${{ secrets.DB_NAME }}
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+        run: |
+          kurang=0
+          for v in SSH_HOST SSH_USER SSH_PRIVATE_KEY SSH_KNOWN_HOSTS DB_HOST DB_NAME DB_USER DB_PASSWORD JWT_SECRET; do
+            if [ -z "${!v}" ]; then echo "::error::Secret $v belum diisi"; kurang=1; fi
+          done
+          if [ -n "$JWT_SECRET" ] && [ "${#JWT_SECRET}" -lt 32 ]; then
+            echo "::error::JWT_SECRET minimal 32 karakter"; kurang=1
+          fi
+          exit $kurang
+
+      - name: Siapkan SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          echo "SSH=ssh -i $HOME/.ssh/id_deploy -o BatchMode=yes -o StrictHostKeyChecking=yes" >> "$GITHUB_ENV"
+
+      - name: Salin kode ke server
+        env:
+          TUJUAN: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
+        run: |
+          rsync -az --delete -e "$SSH" \
+            --exclude '.git/' --exclude 'node_modules/' --exclude '.env' --exclude 'DOCS/' \
+            ./ "$TUJUAN:$APP_DIR/"
+
+      - name: Tulis .env di server
+        env:
+          TUJUAN: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
+          DB_HOST: ${{ secrets.DB_HOST }}
+          DB_PORT: ${{ secrets.DB_PORT }}
+          DB_NAME: ${{ secrets.DB_NAME }}
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}
+          SEED_ADMIN_EMAIL: ${{ secrets.SEED_ADMIN_EMAIL }}
+        run: |
+          for v in DB_HOST DB_NAME DB_USER DB_PASSWORD JWT_SECRET; do
+            case "${!v}" in *"'"*|*$'\n'*) echo "::error::$v tidak boleh berisi kutip tunggal atau baris baru"; exit 1;; esac
+          done
+          case "$DB_USER$DB_PASSWORD" in *[@:/?#%]*)
+            echo "::error::DB_USER/DB_PASSWORD berisi karakter yang merusak DATABASE_URL (@ : / ? # %)"; exit 1;; esac
+          {
+            for v in DB_HOST DB_PORT DB_NAME DB_USER DB_PASSWORD JWT_SECRET \
+                     SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASS SMTP_FROM SEED_ADMIN_EMAIL; do
+              # Kutip tunggal: Compose membaca nilai apa adanya tanpa interpolasi.
+              if [ -n "${!v}" ]; then printf "%s='%s'\n" "$v" "${!v}"; fi
+            done
+          } | $SSH "$TUJUAN" "umask 077 && cat > $APP_DIR/.env"
+
+      - name: Bangun, migrasi, dan jalankan
+        env:
+          TUJUAN: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
+        run: |
+          $SSH "$TUJUAN" "set -e
+            cd $APP_DIR
+            $COMPOSE build
+            $COMPOSE up -d db
+            $COMPOSE --profile migrate run --rm migrate
+            $COMPOSE up -d --remove-orphans api web"
+
+      - name: Arahkan Caddy edge ke aplikasi
+        env:
+          TUJUAN: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
+        run: |
+          $SSH "$TUJUAN" "set -e
+            cd $EDGE_DIR
+            cmp -s config/Caddyfile config/http || ./switch http"
+
+      - name: Periksa situs
+        run: |
+          for i in $(seq 1 12); do
+            kode=$(curl -s -o /dev/null -w '%{http_code}' https://hibudget.halotec.my.id/ || true)
+            [ "$kode" = "200" ] && echo "Situs menjawab 200" && exit 0
+            sleep 5
+          done
+          echo "::error::Situs tidak menjawab 200 (terakhir: $kode)"; exit 1
