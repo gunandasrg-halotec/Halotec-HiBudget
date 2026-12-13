@@ -211,7 +211,7 @@ export function HalamanSinkronisasi() {
         <Kpi
           label="Pembaruan terakhir"
           nilai={<span className="text-xl">{waktuSinkron(s.terakhirBerhasil)}</span>}
-          keterangan={`Terjadwal ${s.jadwal.toLowerCase()} · dapat dipicu manual`}
+          keterangan={`Terjadwal: ${s.jadwal} · dapat dipicu manual`}
         />
         <Kpi
           label="Periode realisasi tercakup"
@@ -245,7 +245,7 @@ export function HalamanSinkronisasi() {
                   <tr>
                     <th>Data</th>
                     <th>Dipakai untuk</th>
-                    <th className="n">Tersimpan</th>
+                    <th className="text-right tabular-nums">Tersimpan</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -255,7 +255,7 @@ export function HalamanSinkronisasi() {
                         <b>{d.nama}</b>
                       </td>
                       <td>{d.dipakaiUntuk}</td>
-                      <td className="n">
+                      <td className="text-right tabular-nums">
                         {d.jumlah.toLocaleString('id-ID')} {d.satuan}
                       </td>
                     </tr>

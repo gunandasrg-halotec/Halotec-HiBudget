@@ -54,8 +54,8 @@ function BarisProduk({
           <div className="font-mono text-xs text-redup">{baris.produkId}</div>
         ) : null}
       </td>
-      <td className="n">{baris.jumlahInvoice}</td>
-      <td className="n">{formatJutaRp(baris.totalInvoice)}</td>
+      <td className="text-right tabular-nums">{baris.jumlahInvoice}</td>
+      <td className="text-right tabular-nums">{formatJutaRp(baris.totalInvoice)}</td>
       <td>
         {!baris.produkId ? (
           <span className="text-xs text-redup">Invoice tidak membawa produk</span>
@@ -149,8 +149,8 @@ export function KartuPemetaanProduk() {
               <thead>
                 <tr>
                   <th>Produk di Jurnal</th>
-                  <th className="n">Invoice</th>
-                  <th className="n">Nilai (Rp juta)</th>
+                  <th className="text-right tabular-nums">Invoice</th>
+                  <th className="text-right tabular-nums">Nilai (Rp juta)</th>
                   <th>Proyek HiBudget</th>
                 </tr>
               </thead>
@@ -189,7 +189,7 @@ export function KartuPemetaanProduk() {
                         <b>{p.kode}</b> — {p.nama}
                       </td>
                       <td>{p.produkNama ?? p.produkId}</td>
-                      <td className="n">
+                      <td className="text-right tabular-nums">
                         {boleh ? (
                           <Tombol
                             disabled={lepas.isPending}
