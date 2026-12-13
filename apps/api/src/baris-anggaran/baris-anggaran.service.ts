@@ -186,7 +186,7 @@ export class BarisAnggaranService {
       const kategori = p.category ?? null;
       if (a.type === 'revenue' && kategori === null) {
         throw new UnprocessableEntityException(
-          galat('ERR-04', `Kategori pendapatan wajib untuk akun ${a.code} (FR-08).`),
+          galat('ERR-04', `Kategori pendapatan wajib untuk akun ${a.code}.`),
         );
       }
       if (a.type !== 'revenue' && kategori !== null) {

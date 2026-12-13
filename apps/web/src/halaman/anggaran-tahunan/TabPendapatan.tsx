@@ -130,13 +130,13 @@ export function TabPendapatan({ year, dok }: { year: number; dok: RingkasanAngga
           </Tombol>
           <span className="text-xs text-redup">
             Baris = akun pendapatan dari COA Jurnal. Akun baru dibuat di Jurnal, lalu ditarik ke
-            sini (BR-04).
+            sini.
           </span>
         </div>
       ) : null}
       <Catatan className="mb-3">
-        Anggaran pendapatan diisi per <b>kategori × akun</b>, tanpa rincian per proyek (K-09).
-        Kategori setiap proyek ditetapkan di <a href="#/proyek">Proyek &amp; Kategori</a>.{' '}
+        Anggaran pendapatan diisi per <b>kategori × akun</b>, tanpa rincian per proyek. Kategori
+        setiap proyek ditetapkan di <a href="#/proyek">Proyek &amp; Kategori</a>.{' '}
         {bolehIsi ? null : 'Hanya Asisten Manajer Finance yang dapat mengisi pendapatan.'}
       </Catatan>
       {error ? <Catatan ragam="bahaya">{pesanGalat(error)}</Catatan> : null}
@@ -251,8 +251,8 @@ export function TabPendapatan({ year, dok }: { year: number; dok: RingkasanAngga
           </Bidang>
         )}
         <p className="mt-3 mb-0 text-xs text-redup">
-          Akun dibuat di Mekari Jurnal, bukan di HiBudget (BR-04). Setelah ditambahkan, isi nilainya
-          per kategori pendapatan dan per bulan.
+          Akun dibuat di Mekari Jurnal, bukan di HiBudget. Setelah ditambahkan, isi nilainya per
+          kategori pendapatan dan per bulan.
         </p>
       </Modal>
     </>

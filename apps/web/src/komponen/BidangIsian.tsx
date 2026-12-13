@@ -1,5 +1,5 @@
 /** Isian borang — mengikuti `.f label`, `.fl input`, dan `.fl select` pada mockup v1.0. */
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import type {
   InputHTMLAttributes,
   ReactNode,
@@ -49,6 +49,49 @@ export function Bidang({ label, galat, petunjuk, children }: PropBidang) {
 
 export function Isian({ className, ...sisa }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={gabung(GAYA_ISIAN, className)} {...sisa} />;
+}
+
+/**
+ * Isian kata sandi dengan tombol mata (US-69, FR-44e): bawaannya tersembunyi, klik menukar
+ * `type` antara `password` dan `text` tanpa mengubah nilai. Tiap isian diatur sendiri.
+ */
+export function IsianKataSandi({
+  className,
+  ...sisa
+}: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
+  const [terlihat, setTerlihat] = useState(false);
+  return (
+    <div className="relative">
+      <input
+        className={gabung(GAYA_ISIAN, 'pr-10', className)}
+        {...sisa}
+        type={terlihat ? 'text' : 'password'}
+      />
+      <button
+        type="button"
+        className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-redup hover:text-[#25262b] focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
+        aria-label={terlihat ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+        aria-pressed={terlihat}
+        onClick={() => setTerlihat((v) => !v)}
+      >
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+          <circle cx="12" cy="12" r="3" />
+          {terlihat ? null : <path d="M3 3l18 18" />}
+        </svg>
+      </button>
+    </div>
+  );
 }
 
 export function Pilihan({ className, ...sisa }: SelectHTMLAttributes<HTMLSelectElement>) {

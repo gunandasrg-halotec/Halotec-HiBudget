@@ -30,15 +30,12 @@ import { useKotakPersetujuan } from './kotak';
 import { useRute } from './rute';
 import { usePenggunaMasuk } from './sesi';
 
-function HalamanBelumDibangun({ judul, cerita }: { judul: string; cerita: string }) {
+function HalamanBelumDibangun({ judul }: { judul: string }) {
   return (
     <Kartu>
       <KepalaKartu judul={judul} />
       <IsiKartu>
-        <Catatan>
-          Layar ini belum dibangun. Dijadwalkan pada <b>{cerita}</b>; kerangka, menu, dan hak
-          lihatnya sudah siap.
-        </Catatan>
+        <Catatan>Layar ini belum tersedia.</Catatan>
       </IsiKartu>
     </Kartu>
   );
@@ -71,7 +68,7 @@ function Isi({ kunci, pergiKe }: { kunci: string; pergiKe: (kunci: string) => vo
       <div className="mb-4">
         <h1 className="m-0 text-[22px] font-bold tracking-[-0.01em]">{menu.label}</h1>
       </div>
-      <HalamanBelumDibangun judul={menu.label} cerita={menu.cerita} />
+      <HalamanBelumDibangun judul={menu.label} />
     </div>
   );
 }

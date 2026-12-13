@@ -231,11 +231,11 @@ export function BagianPendapatan({ d, pergiKe }: { d: Dasbor; pergiKe: (kunci: s
               </div>
               <div className="mt-0.75 text-[11px] text-redup">
                 Pendapatannya sudah diakui tahun lalu, jadi tidak masuk anggaran pendapatan tahun
-                ini — tetapi termasuk omzet (K-35).
+                ini — tetapi termasuk omzet.
               </div>
             </div>
             <div className="mt-2 text-[11px] text-redup">
-              Kategori mengikuti pemetaan master proyek (K-09).{' '}
+              Kategori mengikuti pemetaan master proyek.{' '}
               <a
                 href="#/pend"
                 className="font-semibold text-merek-tua underline underline-offset-2"

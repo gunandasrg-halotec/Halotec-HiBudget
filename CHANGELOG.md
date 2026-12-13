@@ -5,6 +5,31 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-72 — Pesan server dan berkas ekspor tanpa kode acuan (NFR-06)
+
+- Alasan realisasi kosong (`packages/shared/src/realisasi.ts`), catatan kaki ekspor PDF/XLSX
+  (Anggaran Kas, Anggaran vs Realisasi, Pendapatan), pesan validasi impor, pesan galat, dan
+  ringkasan Log Audit **baru** tidak lagi memuat kode acuan dokumen (`BR-`, `K-`, `FR-`, dll.).
+  Catatan audit lama tidak diubah; kode galat internal `ERR-01`…`ERR-06` tetap ada. Tanpa migrasi.
+
+### US-71 — Teks layar web tanpa kode acuan (NFR-06)
+
+- Kode acuan dibuang dari keterangan, catatan, kaki tabel, petunjuk isian, label dialog, tooltip,
+  dan teks layar "belum tersedia"; kalimat penjelas tetap utuh. Komentar dan nama uji tidak diubah.
+- Uji penjaga `apps/web/src/tanpa-kode-acuan.test.ts` gagal bila teks di luar komentar memuat pola
+  kode acuan.
+
+### US-70 — Cip kode acuan di kepala layar dihapus (NFR-06)
+
+- `KepalaLayar` tidak lagi menerima prop `kode`; cip kode juga dihapus dari layar Pengguna dan
+  Log Audit.
+
+### US-69 — Tampilkan/sembunyikan kata sandi (FR-44e)
+
+- Komponen `IsianKataSandi` (tombol mata, bawaan tersembunyi, `type="button"`, label
+  "Tampilkan/Sembunyikan kata sandi") dipakai pada layar Masuk dan Aktivasi/setel ulang (kata
+  sandi baru dan pengulangannya diatur sendiri-sendiri).
+
 ### PB-04 — Pemilih tahun anggaran
 
 - Bilah atas memuat **pemilih tahun anggaran** (mockup v1.0 rev. 1): daftar tahun beserta statusnya

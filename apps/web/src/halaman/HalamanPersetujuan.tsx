@@ -85,7 +85,6 @@ export function HalamanPersetujuan() {
       <KepalaLayar
         judul="Kotak Persetujuan"
         keterangan="Dua alur: anggaran tahunan berjenjang (GAF Manajer → Direktur); anggaran kas paralel (GAF Manajer dan Direktur sekaligus)."
-        kode={['FR-24…FR-29', 'BR-02', 'BR-07', 'K-04', 'K-12']}
       />
       {error ? <Catatan ragam="bahaya">{pesanGalat(error)}</Catatan> : null}
 
@@ -339,7 +338,7 @@ function Rincian({ d }: { d: ButirKotakPersetujuan }) {
           )}
           {d.jenis === 'monthly_cash' ? (
             <span className="text-xs text-redup">
-              Layar anggaran kas menyusul (US-42); keputusan dapat diambil di sini.
+              Layar anggaran kas menyusul; keputusan dapat diambil di sini.
             </span>
           ) : null}
         </div>
@@ -358,7 +357,7 @@ function Rincian({ d }: { d: ButirKotakPersetujuan }) {
           </>
         }
       >
-        <Bidang label="Alasan penolakan (wajib — BR-07)" galat={galatAlasan}>
+        <Bidang label="Alasan penolakan (wajib)" galat={galatAlasan}>
           {(prop) => (
             <IsianPanjang
               {...prop}

@@ -104,23 +104,23 @@ export function HalamanAnggaranTahunan() {
     catatan = (
       <Catatan ragam="ingat">
         <b>Ditutup dan terkunci.</b> Anggaran tahunan {year} dan perbandingan realisasinya final.
-        Hanya <b>Direktur</b> yang dapat membuka kembali bila diperlukan (K-24).
+        Hanya <b>Direktur</b> yang dapat membuka kembali bila diperlukan.
       </Catatan>
     );
   } else if (terkunci) {
     catatan = (
       <Catatan ragam="ingat">
         <b>Tabel terkunci — menunggu keputusan.</b> Dokumen berstatus{' '}
-        <b>{NAMA_STATUS_TAMPIL[status]}</b>; selama diajukan, nilai anggaran tidak dapat disunting
-        (BR-02). Pengisian terbuka kembali bila dokumen disetujui atau dikembalikan ke penyusun.
+        <b>{NAMA_STATUS_TAMPIL[status]}</b>; selama diajukan, nilai anggaran tidak dapat disunting.
+        Pengisian terbuka kembali bila dokumen disetujui atau dikembalikan ke penyusun.
       </Catatan>
     );
   } else if (status === 'berlaku') {
     catatan = (
       <Catatan ragam="ok">
-        <b>Berlaku — anggaran tahunan tetap dapat diubah.</b> Sama seperti anggaran kas (K-24):
-        Asisten Manajer Finance masih dapat menyesuaikan nilai, dan setiap perubahan tercatat di Log
-        Audit. Dokumen terkunci setelah <b>Ditutup</b> oleh GAF Manajer atau Direktur.
+        <b>Berlaku — anggaran tahunan tetap dapat diubah.</b> Sama seperti anggaran kas: Asisten
+        Manajer Finance masih dapat menyesuaikan nilai, dan setiap perubahan tercatat di Log Audit.
+        Dokumen terkunci setelah <b>Ditutup</b> oleh GAF Manajer atau Direktur.
       </Catatan>
     );
   } else if (dok?.hak.isi && tab !== 'lr' && tab !== 'kasy') {
@@ -142,7 +142,7 @@ export function HalamanAnggaranTahunan() {
       Isi({ year, dok, pindahTab: setTab })
     ) : (
       <Catatan>
-        Tab <b>{tabAktif.label}</b> belum dibangun. Dijadwalkan pada <b>{tabAktif.cerita}</b>.
+        Tab <b>{tabAktif.label}</b> belum tersedia.
       </Catatan>
     );
 
@@ -171,7 +171,6 @@ export function HalamanAnggaranTahunan() {
       <KepalaLayar
         judul={`Anggaran Tahunan ${year ?? ''}`}
         keterangan="Basis akrual. Struktur mengikuti laporan laba rugi (IS Rp) ditambah CAPEX. Angka dalam jutaan Rupiah."
-        kode={['FR-06…FR-14', 'FR-14a', 'BR-01', 'BR-02', 'BR-03', 'K-06', 'K-09', 'K-10']}
         aksi={
           dok ? (
             <div className="flex flex-wrap gap-2">
@@ -212,8 +211,8 @@ export function HalamanAnggaranTahunan() {
         {catatan}
         {staf ? (
           <Catatan>
-            Anda hanya dapat mengisi akun <b>{dok.cakupan === 'medan' ? 'Medan' : 'Jakarta'}</b>{' '}
-            (K-15). Baris lain terkunci.
+            Anda hanya dapat mengisi akun <b>{dok.cakupan === 'medan' ? 'Medan' : 'Jakarta'}</b>.
+            Baris lain terkunci.
           </Catatan>
         ) : null}
       </div>

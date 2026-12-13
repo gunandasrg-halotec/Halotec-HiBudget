@@ -105,7 +105,7 @@ export function ModalBarisKasBulanan({
         </Bidang>
         <Bidang
           label="Keterangan dasar"
-          petunjuk="mis. Basis Sep, Tetap, Est. Nilai per minggu diisi pada tabel; baris ini dilaporkan sebagai di luar anggaran (FR-21)."
+          petunjuk="mis. Basis Sep, Tetap, Est. Nilai per minggu diisi pada tabel; baris ini dilaporkan sebagai di luar anggaran."
         >
           {(prop) => (
             <Isian

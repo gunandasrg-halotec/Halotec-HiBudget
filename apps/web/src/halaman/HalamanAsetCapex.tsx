@@ -124,7 +124,6 @@ export function HalamanAsetCapex() {
       <KepalaLayar
         judul="Item Aset CAPEX"
         keterangan="Daftar item aset yang dianggarkan. Item ditambahkan langsung di HiBudget; hanya anggaran perolehan (tanpa penyusutan)."
-        kode={['FR-09', 'K-10']}
         aksi={
           bolehUbah ? (
             <Tombol ragam="utama" onClick={() => setTambahTerbuka(true)}>
@@ -205,7 +204,7 @@ export function HalamanAsetCapex() {
       </BungkusTabel>
       <p className="mt-2 text-xs text-redup">
         Nilai per bulan dapat disunting pada tab CAPEX di Anggaran Tahunan. CAPEX ditampilkan
-        sebagai memo di luar laba rugi (FR-14b). Perubahan tercatat di Log Audit.
+        sebagai memo di luar laba rugi. Perubahan tercatat di Log Audit.
       </p>
 
       {tahun !== null ? (

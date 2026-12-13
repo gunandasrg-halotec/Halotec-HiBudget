@@ -139,7 +139,7 @@ export function TabBiaya({
           </Tombol>
           <span className="text-xs text-redup">
             {calon.length} akun di COA Jurnal belum dianggarkan. HiBudget tidak membuat akun baru:
-            buat di Jurnal lalu sinkron (BR-04).
+            buat di Jurnal lalu sinkron.
           </span>
         </div>
       ) : null}
@@ -257,8 +257,8 @@ export function TabBiaya({
           </Bidang>
           <p className="m-0 text-xs text-redup">
             Baris anggaran selalu berupa akun yang sudah ada di Mekari Jurnal. HiBudget tidak
-            membuat atau mengubah akun (BR-04); bila akun yang Anda butuhkan belum ada, buat di
-            Jurnal lalu jalankan <b>Sinkronisasi Jurnal</b>.
+            membuat atau mengubah akun; bila akun yang Anda butuhkan belum ada, buat di Jurnal lalu
+            jalankan <b>Sinkronisasi Jurnal</b>.
           </p>
         </div>
       </Modal>

@@ -179,7 +179,7 @@ export class SinkronisasiService {
           counts: counts as Prisma.InputJsonValue,
           note: hasil.tahunDiproses.length
             ? null
-            : 'Tidak ada tahun anggaran berstatus Berlaku/Ditutup yang realisasinya dapat ditarik (BR-25).',
+            : 'Tidak ada tahun anggaran berstatus Berlaku/Ditutup yang realisasinya dapat ditarik.',
         },
       });
       await this.audit.catat({

@@ -153,18 +153,6 @@ export function HalamanAnggaranKas() {
             juta.
           </>
         }
-        kode={[
-          'FR-15…FR-23c',
-          'FR-25',
-          'BR-06',
-          'BR-13',
-          'BR-21…BR-23',
-          'K-05',
-          'K-11',
-          'K-12',
-          'K-20',
-          'K-21',
-        ]}
         aksi={aksi}
       />
       {tab}
@@ -283,7 +271,7 @@ function CatatanStatus({ dok }: { dok: RincianAnggaranKas }) {
     return (
       <Catatan ragam="ingat">
         <b>Menunggu keputusan</b> — dokumen terkunci sementara sampai GAF Manajer dan Direktur
-        memutuskan (BR-02). Realisasi dari Jurnal belum ditarik untuk bulan ini.
+        memutuskan. Realisasi dari Jurnal belum ditarik untuk bulan ini.
       </Catatan>
     );
   }
@@ -291,7 +279,7 @@ function CatatanStatus({ dok }: { dok: RincianAnggaranKas }) {
     return (
       <Catatan>
         Dokumen masih <b>draf</b>: realisasi belum ditarik dari Jurnal. Realisasi baru mengalir
-        setelah dokumen <b>Disetujui</b> (K-20).
+        setelah dokumen <b>Disetujui</b>.
       </Catatan>
     );
   }
@@ -301,14 +289,14 @@ function CatatanStatus({ dok }: { dok: RincianAnggaranKas }) {
         <b>Disetujui — anggaran kas tetap dapat diubah.</b> Anggaran kas mingguan bersifat dinamis:
         Asisten Manajer Finance masih dapat menyesuaikan nilai dan menambah baris manual, dan setiap
         perubahan tercatat di Log Audit. Realisasi dari Jurnal sudah ditarik untuk bulan ini.
-        Dokumen terkunci setelah <b>Ditutup</b> oleh GAF Manajer atau Direktur (K-20).
+        Dokumen terkunci setelah <b>Ditutup</b> oleh GAF Manajer atau Direktur.
       </Catatan>
     );
   }
   return (
     <Catatan ragam="ingat">
       <b>Ditutup dan terkunci.</b> Angka anggaran maupun realisasi bulan ini final. Hanya{' '}
-      <b>Direktur</b> yang dapat membuka kembali bila diperlukan (K-20).
+      <b>Direktur</b> yang dapat membuka kembali bila diperlukan.
     </Catatan>
   );
 }
@@ -507,8 +495,8 @@ function IsiDokumen({ dok }: { dok: RincianAnggaranKas }) {
         </Tabel>
       </BungkusTabel>
       <p className="mt-2 text-xs text-redup">
-        Baris kuning: total berbeda dari nilai turunan anggaran tahunan (BR-13). Baris MANUAL tidak
-        berasal dari anggaran tahunan dan dilaporkan sebagai “di luar anggaran” (FR-21)
+        Baris kuning: total berbeda dari nilai turunan anggaran tahunan. Baris MANUAL tidak berasal
+        dari anggaran tahunan dan dilaporkan sebagai “di luar anggaran”
         {Number(dok.totalDiLuarAnggaran) !== 0 ? (
           <>: total {juta(dok.totalDiLuarAnggaran)}</>
         ) : null}

@@ -175,7 +175,7 @@ describe('US-59 Laporan Kas Mingguan', () => {
     const res = await ambil(ama.kuki, 2);
     expect(res.status).toBe(200);
     expect(res.body.gerbang.terbuka).toBe(false);
-    expect(res.body.gerbang.sebab).toContain('BR-22');
+    expect(res.body.gerbang.sebab).toContain('Disetujui');
     expect(res.body.adaRealisasi).toBe(false);
     expect(res.body.baris[0].bulan.realisasi).toBeNull();
   });

@@ -31,7 +31,7 @@ describe('US-50 gerbang realisasi', () => {
     const res = await minta(l, ama.kuki).get('realization/2027/gate');
     expect(res.status).toBe(200);
     expect(res.body.akrual.terbuka).toBe(false);
-    expect(res.body.akrual.sebab).toContain('BR-25');
+    expect(res.body.akrual.sebab).toContain('setelah Berlaku');
     expect(res.body.bulan).toHaveLength(12);
     expect(res.body.bulan.every((b: { kas: { terbuka: boolean } }) => !b.kas.terbuka)).toBe(true);
   });

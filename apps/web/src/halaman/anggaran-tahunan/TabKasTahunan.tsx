@@ -291,7 +291,7 @@ export function TabKasTahunan({ year }: { year: number; dok: RingkasanAnggaranTa
             {BULAN_PANJANG[data.saldoTerendah.bulan - 1]} {rupiahRingkas(data.saldoTerendah.nilai)}
           </b>
           ; saldo akhir tahun {rupiahRingkas(data.saldoAkhir[11] ?? 0)}. Anggaran Kas Mingguan per
-          bulan diturunkan dari dokumen ini (K-18).
+          bulan diturunkan dari dokumen ini.
         </p>
       ) : null}
     </>

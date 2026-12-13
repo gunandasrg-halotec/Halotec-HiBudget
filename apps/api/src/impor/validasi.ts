@@ -263,7 +263,7 @@ export function validasiBukuBesar(m: MasukanValidasi): HasilValidasi {
   let bulanKas: number[] = [];
   if (periodeBersih && m.gerbang) {
     if (!m.gerbang.akrual.terbuka) {
-      galat('gerbang_tertutup', m.gerbang.akrual.sebab ?? 'Gerbang realisasi tertutup (BR-25).');
+      galat('gerbang_tertutup', m.gerbang.akrual.sebab ?? 'Gerbang realisasi tertutup.');
     } else {
       const dalam = m.gerbang.bulan.filter(
         (g) => g.bulan >= periodeBersih.dariBulan && g.bulan <= periodeBersih.sampaiBulan,
@@ -283,7 +283,7 @@ export function validasiBukuBesar(m: MasukanValidasi): HasilValidasi {
       if (kasTertahan.length > 0) {
         peringatan(
           'kas_tertahan',
-          `Kas bulan ${kasTertahan.join(', ')} tidak diterapkan: dokumen anggaran kas belum Disetujui/Ditutup (BR-22).`,
+          `Kas bulan ${kasTertahan.join(', ')} tidak diterapkan: dokumen anggaran kas belum Disetujui/Ditutup.`,
         );
       }
       if (bulanAkrual.length === 0 && dalam.length > 0) {

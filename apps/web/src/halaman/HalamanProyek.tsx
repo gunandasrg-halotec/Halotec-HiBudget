@@ -163,7 +163,6 @@ export function HalamanProyek() {
       <KepalaLayar
         judul="Proyek & Kategori Pendapatan"
         keterangan="Di Jurnal, proyek dimasukkan sebagai produk dan dikelompokkan sebagai kategori produk. Empat kategori pendapatan — Carry Over, Berkontrak, Committed Work, dan Leads — ditetapkan di sini per tahun anggaran. Memindahkan proyek antarkategori ikut memindahkan nilai anggarannya."
-        kode={['FR-03', 'FR-04', 'FR-04a', 'K-07', 'K-09', 'K-16', 'K-26']}
         aksi={
           bolehUbah ? (
             <Tombol ragam="utama" onClick={bukaTambah}>
@@ -178,7 +177,7 @@ export function HalamanProyek() {
         dan yang peluang menangnya dinilai cukup tinggi; <b>Committed Work</b> adalah pekerjaan yang
         hampir pasti diperoleh meski belum berkontrak. Keduanya belum punya kontrak/invoice,
         sehingga <b>belum ditautkan</b> ke produk Jurnal. Setelah kontrak terbit: tautkan ke produk
-        Jurnal dan pindahkan kategori ke Berkontrak (BR-10).{' '}
+        Jurnal dan pindahkan kategori ke Berkontrak.{' '}
         {bolehUbah
           ? null
           : 'Perubahan kategori hanya oleh Asisten Manajer Finance saat anggaran masih draf.'}
@@ -303,7 +302,7 @@ export function HalamanProyek() {
       </BungkusTabel>
       <p className="mt-2 text-xs text-redup">
         Mengubah kategori memindahkan <b>nilai anggaran proyek</b> dari kategori lama ke kategori
-        baru pada akun yang sama, bulan per bulan (K-26). Total anggaran pendapatan tidak berubah.
+        baru pada akun yang sama, bulan per bulan. Total anggaran pendapatan tidak berubah.
         Perubahan tercatat di Log Audit.
       </p>
 
@@ -325,7 +324,7 @@ export function HalamanProyek() {
             <p className="text-xs text-redup">
               {nilaiProyek.p.name} · akun {nilaiProyek.p.akun.code} ·{' '}
               {NAMA_KATEGORI[nilaiProyek.p.category]}. Nilai ini rincian anggaran kategori; ikut
-              berpindah bila kategori proyek diubah (K-26).
+              berpindah bila kategori proyek diubah.
             </p>
             {galatNilai ? <Catatan ragam="bahaya">{galatNilai}</Catatan> : null}
             <div className="grid grid-cols-3 gap-2">

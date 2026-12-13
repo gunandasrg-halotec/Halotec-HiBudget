@@ -111,8 +111,8 @@ export function TabLabaRugi({
         ; subtotal dan laba di sini dihitung otomatis.
       </Catatan>
       <p className="baris-aksi mb-3 text-xs text-redup">
-        Susunan dan subtotal mengikuti laporan laba rugi <b>IS (Rp)</b> di Mekari Jurnal (FR-07).
-        Klik nama kelompok untuk membuka akun.
+        Susunan dan subtotal mengikuti laporan laba rugi <b>IS (Rp)</b> di Mekari Jurnal. Klik nama
+        kelompok untuk membuka akun.
       </p>
       {error ? <Catatan ragam="bahaya">{pesanGalat(error)}</Catatan> : null}
       {data ? (

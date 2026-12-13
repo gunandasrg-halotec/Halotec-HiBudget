@@ -122,7 +122,7 @@ export function TombolTransisi({ year, dok }: { year: number; dok: RingkasanAngg
             <div className="grid gap-3">
               <p className="text-xs text-redup">
                 Setelah ditutup, nilai anggaran tahunan dan perbandingan realisasinya terkunci.
-                Hanya Direktur yang dapat membuka kembali (K-24).
+                Hanya Direktur yang dapat membuka kembali.
               </p>
               <Bidang label="Catatan penutupan (opsional)" galat={galatTutup ?? undefined}>
                 {(prop) => (

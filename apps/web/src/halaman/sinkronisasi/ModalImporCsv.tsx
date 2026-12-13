@@ -402,7 +402,7 @@ export function ModalImporCsv({ terbuka, onTutup }: PropModalImporCsv) {
             <div className="mt-2 text-xs text-redup">
               <b>Menerapkan impor akan mengganti</b> realisasi periode tersebut, bukan
               menambahkannya. Anggaran tidak pernah diubah oleh impor. Daftar piutang terbuka per
-              invoice tidak ada di buku besar (BR-29).
+              invoice tidak ada di buku besar.
             </div>
           </section>
         ) : null}

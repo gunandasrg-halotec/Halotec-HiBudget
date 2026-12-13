@@ -173,7 +173,6 @@ export function HalamanPendapatan() {
           invoice tahun lalu).
         </>
       }
-      kode={['FR-32', 'FR-33', 'FR-55', 'BR-05', 'BR-30', 'K-07', 'K-35']}
       aksi={aksi}
     />
   );
@@ -259,7 +258,7 @@ export function HalamanPendapatan() {
                     />
                   ) : null}
                   <tr className="bagian">
-                    <td colSpan={kolom}>Omzet — seluruh kas diterima (K-35)</td>
+                    <td colSpan={kolom}>Omzet — seluruh kas diterima</td>
                   </tr>
                   <tr>
                     <td className="pl-5">
@@ -299,7 +298,7 @@ export function HalamanPendapatan() {
                     </td>
                   </tr>
                   <tr>
-                    <td className="pl-5">Piutang akhir periode, seluruh invoice (RUL-21)</td>
+                    <td className="pl-5">Piutang akhir periode, seluruh invoice</td>
                     <Sel d={t.piutang} bulan={bulan} />
                     <td className="text-xs text-redup">
                       {t.piutangAwal === null
@@ -390,7 +389,7 @@ export function HalamanPendapatan() {
         </IsiKartu>
       </Kartu>
       <div className="mt-2 text-xs text-redup">
-        Rupiah juta. Pendapatan dan omzet adalah dua ukuran berbeda dan tidak dijumlahkan (BR-30).
+        Rupiah juta. Pendapatan dan omzet adalah dua ukuran berbeda dan tidak dijumlahkan.
       </div>
     </IsiHalaman>
   );

@@ -120,7 +120,7 @@ describe('Kotak Persetujuan (US-33)', () => {
     expect(within(dialog).getByText('Alasan wajib diisi')).toBeInTheDocument();
 
     await userEvent.type(
-      within(dialog).getByLabelText('Alasan penolakan (wajib — BR-07)'),
+      within(dialog).getByLabelText('Alasan penolakan (wajib)'),
       'Biaya terlalu tinggi.',
     );
     await userEvent.click(within(dialog).getByRole('button', { name: 'Tolak' }));

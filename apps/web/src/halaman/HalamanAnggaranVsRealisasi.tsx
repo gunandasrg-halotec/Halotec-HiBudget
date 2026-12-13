@@ -184,7 +184,7 @@ export function TabelAvr({ data }: { data: LaporanAvr }) {
 }
 
 const CATATAN_AMBANG =
-  'Rupiah juta. Ambang serapan (K-23): di bawah 70% merah, 70–90% kuning, di atas 90% hijau; peringatan bila serapan di bawah 50%. Pembanding mengikuti periode yang dipilih. Tidak ada pemblokiran pagu — HiBudget hanya menandai, karena pengeluaran terjadi di Jurnal.';
+  'Rupiah juta. Ambang serapan: di bawah 70% merah, 70–90% kuning, di atas 90% hijau; peringatan bila serapan di bawah 50%. Pembanding mengikuti periode yang dipilih. Tidak ada pemblokiran pagu — HiBudget hanya menandai, karena pengeluaran terjadi di Jurnal.';
 
 export function HalamanAnggaranVsRealisasi() {
   const { data: tahun } = useQuery({ queryKey: ['tahun-anggaran'], queryFn: ambilTahunAnggaran });
@@ -263,7 +263,6 @@ export function HalamanAnggaranVsRealisasi() {
       <KepalaLayar
         judul="Anggaran vs Realisasi"
         keterangan="Realisasi akrual per akun, bersumber dari Mekari Jurnal (hanya-baca). Varians biaya = anggaran − realisasi; varians pendapatan = realisasi − anggaran."
-        kode={['FR-31', 'FR-38', 'FR-54', 'BR-04', 'BR-12']}
         aksi={
           <>
             {year !== null ? (

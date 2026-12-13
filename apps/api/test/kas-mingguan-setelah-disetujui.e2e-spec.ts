@@ -86,7 +86,7 @@ describe('US-45 penyuntingan setelah Disetujui', () => {
     });
     expect(log.actorRole).toBe('amf');
     expect(log.summary).toContain('Anggaran Kas Januari 2027');
-    expect(log.summary).toContain('penyesuaian setelah Disetujui (K-21)');
+    expect(log.summary).toContain('penyesuaian setelah Disetujui');
     expect(log.before).toMatchObject({
       sel: [{ baris: 'Gaji karyawan', minggu: 'Mg 1', nilai: '0.00' }],
     });
@@ -100,7 +100,7 @@ describe('US-45 penyuntingan setelah Disetujui', () => {
       where: { action: 'anggaran_kas.nilai_diubah', entityId: dokId },
       orderBy: { at: 'desc' },
     });
-    expect(log.summary).not.toContain('K-21');
+    expect(log.summary).not.toMatch(/\bK-\d+/);
     await l.prisma.anggaranKasBulanan.update({
       where: { id: dokId },
       data: { status: 'disetujui' },

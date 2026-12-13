@@ -107,7 +107,6 @@ export function HalamanTahunAnggaran() {
       <KepalaLayar
         judul="Tahun Anggaran"
         keterangan="Siklus hidup anggaran: Penyusunan → Diajukan → Berlaku → Ditutup. Satu versi Berlaku per tahun."
-        kode={['FR-01', 'BR-01']}
         aksi={
           bolehBuat ? (
             <Tombol
@@ -219,7 +218,7 @@ export function HalamanTahunAnggaran() {
             </Bidang>
             <p className="m-0 text-xs text-redup">
               Tahun baru dimulai berstatus <b>Penyusunan</b>. Statusnya berikutnya mengikuti dokumen
-              anggaran tahunan: diajukan, disetujui menjadi Berlaku, lalu Ditutup (FR-01).
+              anggaran tahunan: diajukan, disetujui menjadi Berlaku, lalu Ditutup.
             </p>
           </div>
         ) : null}

@@ -99,8 +99,8 @@ export function susunLembar(d: RincianAnggaranKas, dicetak: Date): Lembar {
   );
 
   const catatan = [
-    'Rupiah juta. Baris kuning: total berbeda dari nilai turunan anggaran tahunan (BR-13).',
-    `Baris manual dilaporkan sebagai "di luar anggaran" (FR-21): total ${j(d.totalDiLuarAnggaran)}.`,
+    'Rupiah juta. Baris kuning: total berbeda dari nilai turunan anggaran tahunan.',
+    `Baris manual dilaporkan sebagai "di luar anggaran": total ${j(d.totalDiLuarAnggaran)}.`,
   ];
   return {
     judul: `Anggaran Kas ${bulan} ${d.year}`,
