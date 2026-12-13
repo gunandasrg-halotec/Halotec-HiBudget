@@ -5,6 +5,14 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-24 — Tambah baris akun dari COA
+
+- Tab HPP, Beban Operasional, dan Lain-lain mendapat tombol **+ Tambah baris akun** (mockup
+  `addRow`): jumlah akun COA bagian itu yang belum dianggarkan, modal pemilihan akun, dan baris
+  baru bernilai nol (API-14, sudah ada sejak US-20). Hanya penyusun utama; bila semua akun
+  sudah dianggarkan, layar memberi tahu tanpa membuka modal.
+- Modal tambah akun pendapatan memakai label dan catatan BR-04 dari mockup `addRev`.
+
 ### US-21 — Tab HPP, Beban Operasional, Lain-lain
 
 - API-12 menyertakan `induk` per baris: akun induk menurut susunan `IS (Rp)` (`5-31100` →

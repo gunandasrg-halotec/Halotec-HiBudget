@@ -4,20 +4,35 @@
  * dapat dibuka/ditutup, baris akun yang dapat diisi per bulan, dan baris TOTAL bagian.
  *
  * Hak per baris datang dari API (`bolehSunting`): staf hanya mengisi akun berlokasi sama
- * dengan cakupannya (K-15); baris lain tampil terkunci (`tr.lock`).
+ * dengan cakupannya (K-15); baris lain tampil terkunci (`tr.lock`). Tombol "+ Tambah baris
+ * akun" (US-24, FR-06a) memilih akun COA bagian ini yang belum dianggarkan.
  */
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BULAN_PENDEK } from '@hibudget/shared';
+import { BULAN_PENDEK, penyusunUtama, type KodePeran } from '@hibudget/shared';
 import {
   GalatApi,
+  ambilAkun,
   ambilBarisAnggaran,
+  tambahAkunAnggaran,
   ubahBarisAnggaran,
   type BarisTab,
   type RingkasanAnggaranTahunan,
   type TabAnggaran,
 } from '../../api';
-import { Baris, BungkusTabel, Catatan, Cip, Tabel, useToast } from '../../komponen';
+import {
+  Baris,
+  Bidang,
+  BungkusTabel,
+  Catatan,
+  Cip,
+  Modal,
+  Pilihan,
+  Tabel,
+  Tombol,
+  useToast,
+} from '../../komponen';
+import { usePenggunaMasuk } from '../../tataletak/sesi';
 import { KepalaBulan } from './TabPendapatan';
 import { SelBulan, SelIsian, jumlahkan, juta } from './sel';
 
@@ -64,6 +79,34 @@ export function TabBiaya({
   const [tertutup, setTertutup] = useState<Set<string>>(new Set());
   const segarkan = () => void klien.invalidateQueries({ queryKey: kunciKueri });
 
+  // US-24 (FR-06a): menambah akun COA yang belum dianggarkan; hanya penyusun utama (`okAdd`).
+  const saya = usePenggunaMasuk();
+  const bolehTambah = dok.hak.isi && penyusunUtama(saya.peran as KodePeran[], saya.super);
+  const { data: belum } = useQuery({
+    queryKey: ['akun', bagian, 'belum-dianggarkan'],
+    queryFn: () => ambilAkun({ section: bagian, unbudgeted: true }),
+    enabled: bolehTambah,
+  });
+  const calon = (belum?.akun ?? []).filter((a) => a.isActive);
+  const [pilihAkun, setPilihAkun] = useState<string | null>(null);
+  const mutasiTambah = useMutation({
+    mutationFn: (id: string) => tambahAkunAnggaran(year, id),
+    onSuccess: () => {
+      segarkan();
+      void klien.invalidateQueries({ queryKey: ['akun'] });
+      setPilihAkun(null);
+      tampilkan('Baris akun ditambahkan — isi nilainya per bulan');
+    },
+    onError: (e) => tampilkan(pesanGalat(e)),
+  });
+  const bukaTambah = () => {
+    if (calon.length === 0) {
+      tampilkan(`Semua akun ${judulBagian(bagian)} di COA Jurnal sudah ada di anggaran`);
+      return;
+    }
+    setPilihAkun(calon[0]!.id);
+  };
+
   const mutasiSel = useMutation({
     mutationFn: (v: { b: BarisTab; month: number; amount: string }) =>
       ubahBarisAnggaran(year, [
@@ -89,6 +132,17 @@ export function TabBiaya({
 
   return (
     <>
+      {bolehTambah ? (
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <Tombol ragam="utama" ukuran="kecil" onClick={bukaTambah}>
+            + Tambah baris akun
+          </Tombol>
+          <span className="text-xs text-redup">
+            {calon.length} akun di COA Jurnal belum dianggarkan. HiBudget tidak membuat akun baru:
+            buat di Jurnal lalu sinkron (BR-04).
+          </span>
+        </div>
+      ) : null}
       {error ? <Catatan ragam="bahaya">{pesanGalat(error)}</Catatan> : null}
       <BungkusTabel>
         <Tabel>
@@ -164,6 +218,54 @@ export function TabBiaya({
           </tbody>
         </Tabel>
       </BungkusTabel>
+
+      <Modal
+        terbuka={pilihAkun !== null}
+        judul={`Tambah baris akun — ${judul}`}
+        onTutup={() => setPilihAkun(null)}
+        kaki={
+          <>
+            <Tombol onClick={() => setPilihAkun(null)}>Batal</Tombol>
+            <Tombol
+              ragam="utama"
+              disabled={!pilihAkun || mutasiTambah.isPending}
+              onClick={() => pilihAkun && mutasiTambah.mutate(pilihAkun)}
+            >
+              Tambah
+            </Tombol>
+          </>
+        }
+      >
+        <div className="grid gap-3">
+          <Bidang label="Akun dari Daftar Akun (COA) Jurnal">
+            {(prop) => (
+              <Pilihan
+                {...prop}
+                value={pilihAkun ?? ''}
+                onChange={(e) => {
+                  const id = e.currentTarget.value;
+                  setPilihAkun(id);
+                }}
+              >
+                {calon.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.code} — {a.name}
+                  </option>
+                ))}
+              </Pilihan>
+            )}
+          </Bidang>
+          <p className="m-0 text-xs text-redup">
+            Baris anggaran selalu berupa akun yang sudah ada di Mekari Jurnal. HiBudget tidak
+            membuat atau mengubah akun (BR-04); bila akun yang Anda butuhkan belum ada, buat di
+            Jurnal lalu jalankan <b>Sinkronisasi Jurnal</b>.
+          </p>
+        </div>
+      </Modal>
     </>
   );
+}
+
+function judulBagian(b: BagianBiaya): string {
+  return BAGIAN_BIAYA[b].judul.split(' (')[0]!;
 }

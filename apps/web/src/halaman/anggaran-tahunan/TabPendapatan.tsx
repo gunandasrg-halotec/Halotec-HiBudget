@@ -228,9 +228,9 @@ export function TabPendapatan({ year, dok }: { year: number; dok: RingkasanAngga
         }
       >
         {calon.length === 0 ? (
-          <p>Semua akun pendapatan di COA Jurnal sudah dianggarkan.</p>
+          <p>Semua akun pendapatan di COA Jurnal sudah ada di anggaran.</p>
         ) : (
-          <Bidang label="Akun COA yang belum dianggarkan">
+          <Bidang label="Akun pendapatan dari COA Jurnal">
             {(prop) => (
               <Pilihan
                 {...prop}
@@ -243,13 +243,17 @@ export function TabPendapatan({ year, dok }: { year: number; dok: RingkasanAngga
                 <option value="">— pilih akun —</option>
                 {calon.map((a) => (
                   <option key={a.id} value={a.id}>
-                    {a.code} {a.name}
+                    {a.code} — {a.name}
                   </option>
                 ))}
               </Pilihan>
             )}
           </Bidang>
         )}
+        <p className="mt-3 mb-0 text-xs text-redup">
+          Akun dibuat di Mekari Jurnal, bukan di HiBudget (BR-04). Setelah ditambahkan, isi nilainya
+          per kategori pendapatan dan per bulan.
+        </p>
       </Modal>
     </>
   );
