@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { App } from '../App';
 import { periodeSinkron, waktuSinkron } from './HalamanSinkronisasi';
 import * as api from '../api';
-import type { ProfilSaya, RunSinkron, StatusSinkron } from '../api';
+import type { LaporanPemetaan, ProfilSaya, RunSinkron, StatusSinkron } from '../api';
 
 const profil = (peran: string, sisa: Partial<ProfilSaya> = {}): ProfilSaya => ({
   id: `p-${peran}`,
@@ -63,7 +63,31 @@ function status(sisa: Partial<StatusSinkron> = {}): StatusSinkron {
   };
 }
 
-async function gambar(p: ProfilSaya, s: StatusSinkron) {
+const PEMETAAN: LaporanPemetaan = {
+  takTerpetakan: [
+    {
+      produkId: 'P-BPA',
+      produkNama: 'BPA Semen Grobogan',
+      jumlahInvoice: 1,
+      totalInvoice: '450000000.00',
+    },
+    { produkId: null, produkNama: null, jumlahInvoice: 2, totalInvoice: '30000000.00' },
+  ],
+  jumlahInvoiceTakTerpetakan: 3,
+  proyek: [
+    {
+      id: 'pr-1',
+      kode: 'PGGT',
+      nama: 'Autogate PGGT',
+      produkId: 'P-AUTOGATE',
+      produkNama: 'Autogate PGGT',
+    },
+    { id: 'pr-2', kode: 'BPA', nama: 'BPA Grobogan', produkId: null, produkNama: null },
+  ],
+};
+
+async function gambar(p: ProfilSaya, s: StatusSinkron, pemetaan: LaporanPemetaan = PEMETAAN) {
+  vi.spyOn(api, 'ambilPemetaanProduk').mockResolvedValue(pemetaan);
   window.location.hash = '#/sync';
   vi.spyOn(api, 'ambilSaya').mockResolvedValue(p);
   vi.spyOn(api, 'ambilLonceng').mockResolvedValue({ belumDibaca: 0, butir: [] });
@@ -172,6 +196,54 @@ describe('Sinkronisasi Jurnal (US-51)', () => {
   it('Admin melihat layar tetapi API melarang memicu hanya bila tanpa hak (Admin berhak)', async () => {
     await gambar(profil('admin'), status());
     expect(screen.getByRole('button', { name: 'Sinkronkan sekarang' })).toBeInTheDocument();
+  });
+});
+
+describe('Pemetaan produk → proyek (US-52)', () => {
+  it('mendaftarkan produk belum terpetakan beserta jumlah dan nilainya', async () => {
+    await gambar(profil('amf'), status());
+    expect(await screen.findByText('Pemetaan produk Jurnal → proyek')).toBeInTheDocument();
+    expect(screen.getByText('3 invoice belum terpetakan')).toBeInTheDocument();
+    expect(screen.getByText('BPA Semen Grobogan')).toBeInTheDocument();
+    expect(screen.getByText('450,0')).toBeInTheDocument();
+    expect(screen.getByText('(tanpa produk)')).toBeInTheDocument();
+    expect(screen.getByText('Invoice tidak membawa produk')).toBeInTheDocument();
+  });
+
+  it('Asisten Manajer Finance memetakan produk ke proyek yang belum bertaut', async () => {
+    const petakan = vi.spyOn(api, 'petakanProduk').mockResolvedValue({ invoiceDiperbarui: 1 });
+    await gambar(profil('amf'), status());
+    const pilih = await screen.findByLabelText('Proyek untuk BPA Semen Grobogan');
+    // proyek yang sudah bertaut produk tidak ditawarkan
+    expect(screen.queryByRole('option', { name: /PGGT/ })).not.toBeInTheDocument();
+    await userEvent.selectOptions(pilih, 'pr-2');
+    await userEvent.click(screen.getByRole('button', { name: 'Petakan BPA Semen Grobogan' }));
+    await waitFor(() => expect(petakan).toHaveBeenCalledWith('P-BPA', 'pr-2'));
+    expect(await screen.findByText('Produk dipetakan; 1 invoice diperbarui.')).toBeInTheDocument();
+  });
+
+  it('melepas pemetaan yang berlaku', async () => {
+    const lepas = vi.spyOn(api, 'lepasPemetaanProduk').mockResolvedValue({ invoiceDiperbarui: 2 });
+    await gambar(profil('amf'), status());
+    await userEvent.click(await screen.findByRole('button', { name: 'Lepas pemetaan PGGT' }));
+    await waitFor(() => expect(lepas).toHaveBeenCalledWith('pr-1'));
+  });
+
+  it('GAF Manajer melihat laporan tetapi tidak dapat memetakan', async () => {
+    await gambar(profil('gaf'), status());
+    expect(await screen.findByText('BPA Semen Grobogan')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Petakan/ })).not.toBeInTheDocument();
+    expect(screen.getByText('Dipetakan oleh Asisten Manajer Finance')).toBeInTheDocument();
+  });
+
+  it('semua terpetakan: cip hijau dan tanpa tabel', async () => {
+    await gambar(profil('amf'), status(), {
+      ...PEMETAAN,
+      takTerpetakan: [],
+      jumlahInvoiceTakTerpetakan: 0,
+    });
+    expect(await screen.findByText('Semua invoice terpetakan')).toBeInTheDocument();
+    expect(screen.getByText('Tidak ada invoice yang menunggu pemetaan.')).toBeInTheDocument();
   });
 });
 

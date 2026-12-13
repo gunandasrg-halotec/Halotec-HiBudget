@@ -31,6 +31,7 @@ import {
 } from '../komponen';
 import { usePenggunaMasuk } from '../tataletak/sesi';
 import { IsiHalaman, KepalaLayar } from './KepalaLayar';
+import { KartuPemetaanProduk } from './sinkronisasi/KartuPemetaanProduk';
 
 const JEDA_POLLING_MS = 2000;
 
@@ -320,6 +321,9 @@ export function HalamanSinkronisasi() {
           </BungkusTabel>
         </IsiKartu>
       </Kartu>
+
+      {/* US-52 — produk Jurnal yang belum dipetakan ke proyek */}
+      {adaData ? <KartuPemetaanProduk /> : null}
     </IsiHalaman>
   );
 }

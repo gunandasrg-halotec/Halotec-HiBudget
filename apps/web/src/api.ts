@@ -1152,3 +1152,50 @@ export function ambilStatusSinkron(): Promise<StatusSinkron> {
 export function picuSinkron(): Promise<RunSinkron> {
   return panggil<RunSinkron>('/sync/run', { method: 'POST' });
 }
+
+// ───────────────────────────────────────────────────────────────────────────────
+// US-52 — pemetaan produk Jurnal → proyek (SRS-I06, K-16).
+// ───────────────────────────────────────────────────────────────────────────────
+
+export interface ProdukTakTerpetakan {
+  produkId: string | null;
+  produkNama: string | null;
+  jumlahInvoice: number;
+  /** String desimal rupiah penuh. */
+  totalInvoice: string;
+}
+
+export interface PilihanProyekPemetaan {
+  id: string;
+  kode: string;
+  nama: string;
+  produkId: string | null;
+  produkNama: string | null;
+}
+
+export interface LaporanPemetaan {
+  takTerpetakan: ProdukTakTerpetakan[];
+  jumlahInvoiceTakTerpetakan: number;
+  proyek: PilihanProyekPemetaan[];
+}
+
+/** `GET /sync/unmapped-products` — invoice yang produknya belum dipetakan ke proyek. */
+export function ambilPemetaanProduk(): Promise<LaporanPemetaan> {
+  return panggil<LaporanPemetaan>('/sync/unmapped-products');
+}
+
+/** `POST /sync/product-mapping` — memetakan produk Jurnal ke proyek (hak kelola_master). */
+export function petakanProduk(
+  produkId: string,
+  projectId: string,
+): Promise<{ invoiceDiperbarui: number }> {
+  return panggil('/sync/product-mapping', {
+    method: 'POST',
+    body: JSON.stringify({ produkId, projectId }),
+  });
+}
+
+/** `DELETE /sync/product-mapping/:projectId` — melepas pemetaan sebuah proyek. */
+export function lepasPemetaanProduk(projectId: string): Promise<{ invoiceDiperbarui: number }> {
+  return panggil(`/sync/product-mapping/${projectId}`, { method: 'DELETE' });
+}
