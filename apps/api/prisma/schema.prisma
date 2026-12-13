@@ -231,8 +231,9 @@ model Proyek {
   createdBy             String?  @map("created_by") @db.Uuid
   updatedBy             String?  @map("updated_by") @db.Uuid
 
-  akunPendapatan Akun          @relation(fields: [revenueAccountId], references: [id])
+  akunPendapatan Akun               @relation(fields: [revenueAccountId], references: [id])
   perTahun       ProyekTahun[]
+  invoice        RealisasiInvoice[]
 
   @@map("project")
 }
@@ -493,7 +494,8 @@ model ItemCapex {
   createdBy     String?  @map("created_by") @db.Uuid
   updatedBy     String?  @map("updated_by") @db.Uuid
 
-  baris BarisCapex[]
+  baris     BarisCapex[]
+  realisasi RealisasiCapex[]
 
   @@map("capex_item")
 }
@@ -549,6 +551,7 @@ model Akun {
 
   kelompok        KelompokAkun?          @relation(fields: [groupCode], references: [code])
   realisasi       RealisasiAkunBulan[]
+  invoice         RealisasiInvoice[]
   saldoBank       RealisasiSaldoBank[]
   proyek          Proyek[]
   anggaran        BarisAnggaranTahunan[]
@@ -577,6 +580,7 @@ model SinkronisasiRun {
 
   realisasiAkun RealisasiAkunBulan[]
   invoice       RealisasiInvoice[]
+  capex         RealisasiCapex[]
   penerimaan    RealisasiPenerimaan[]
   saldoBank     RealisasiSaldoBank[]
   piutangAwal   PiutangTerbuka[]
@@ -607,19 +611,46 @@ model RealisasiAkunBulan {
 /// ENT-28 — invoice penjualan. Ekspor buku besar tidak memuat pelanggan maupun
 /// produk/proyek, sehingga kolom itu kosong sampai ekspor daftar invoice tersedia (RSK-02).
 model RealisasiInvoice {
-  id        String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  number    String
-  issueDate DateTime   @map("issue_date") @db.Date
-  customer  String?
-  amount    Decimal    @db.Decimal(18, 2)
-  source    SumberData
-  syncRunId String     @map("sync_run_id") @db.Uuid
+  id                String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  number            String
+  issueDate         DateTime   @map("issue_date") @db.Date
+  customer          String?
+  amount            Decimal    @db.Decimal(18, 2)
+  paidAmount        Decimal    @default(0) @map("paid_amount") @db.Decimal(18, 2)
+  accountId         String?    @map("account_id") @db.Uuid
+  jurnalProductId   String?    @map("jurnal_product_id")
+  jurnalProductName String?    @map("jurnal_product_name")
+  /// Hasil pemetaan produk Jurnal → proyek (SRS-I06, US-52); kosong bila belum terpetakan.
+  projectId         String?    @map("project_id") @db.Uuid
+  source            SumberData
+  syncRunId         String     @map("sync_run_id") @db.Uuid
 
+  akun    Akun?           @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  proyek  Proyek?         @relation(fields: [projectId], references: [id], onDelete: SetNull)
   sinkron SinkronisasiRun @relation(fields: [syncRunId], references: [id], onDelete: Cascade)
 
   @@unique([number, issueDate])
   @@index([issueDate])
+  @@index([projectId])
+  @@index([jurnalProductId])
   @@map("real_invoice")
+}
+
+/// ENT-31 — perolehan aset tetap (FR-35). `capex_item_id` terisi bila nama aset cocok dengan item CAPEX.
+model RealisasiCapex {
+  id          String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  assetName   String     @map("asset_name")
+  acquiredAt  DateTime   @map("acquired_date") @db.Date
+  amount      Decimal    @db.Decimal(18, 2)
+  capexItemId String?    @map("capex_item_id") @db.Uuid
+  source      SumberData
+  syncRunId   String     @map("sync_run_id") @db.Uuid
+
+  item    ItemCapex?      @relation(fields: [capexItemId], references: [id], onDelete: SetNull)
+  sinkron SinkronisasiRun @relation(fields: [syncRunId], references: [id], onDelete: Cascade)
+
+  @@index([acquiredAt])
+  @@map("real_capex")
 }
 
 /// ENT-29 — penerimaan pembayaran; menyimpan nomor invoice agar pemisahan omzet
