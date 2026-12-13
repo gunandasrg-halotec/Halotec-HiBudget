@@ -1,7 +1,7 @@
 # PRD — HiBudget v1.0
 
 **Pemilik produk** : Direktur PT Halotec Indonesia (Gunanda Siregar) — menyetujui PRD (K-36) · **Status** : BERLAKU — dasar implementasi
-**Tanggal** : 2026-12-12 · **Penyusun** : Arsitek (sesi perencanaan)
+**Tanggal** : 2026-12-14 · **Penyusun** : Arsitek (sesi perencanaan)
 **Selaras dengan** : Mockup v1.0 (`design/mockup/index.html`) — mockup adalah acuan utama (K-01)
 **Turunan** : SRS HiBudget v1.0 (`specs/SRS_HiBudget_v1.0.md`)
 **Menggantikan** : PRD v0.1 DRAFT rev. 6 (`archive/product/PRD_HiBudget_v0.1.md`)
@@ -9,13 +9,20 @@
 > **[Asumsi]** = usulan arsitek, perlu dikonfirmasi. **[Terbuka]** = belum diputuskan, tercatat di §11.
 > **[R2]** = disepakati tetapi **ditunda** ke rilis berikutnya, tidak termasuk lingkup rilis pertama.
 > Nomor versi tidak dinaikkan tanpa instruksi pemilik produk (K-02).
+>
+> **Keadaan terbangun (rev. 9).** Seluruh cerita backlog v1.0 (US-01 … US-68, sembilan sprint) sudah dibangun,
+> digabung ke `main` lewat 54 PR, dan diterapkan ke produksi <https://hibudget.halotec.my.id> pada
+> 13 Desember 2026 — R1 maupun R2. Rev. 9 menyelaraskan dokumen ini dengan yang benar-benar berjalan,
+> berdasarkan `handover/2026-12-13_catatan-arsitek-sprint-1-9.md`. Kebutuhan yang **belum terpenuhi
+> sepenuhnya** ditandai **[Celah]**, dan pertanyaan yang muncul selama pembangunan ada di §11.
+> Aplikasi belum melewati UAT dengan pengguna sungguhan.
 
 ### Lingkup rilis
 
 | Rilis | Isi |
 | :--- | :--- |
 | **R1** (rilis pertama) | Seluruh kebutuhan dalam dokumen ini kecuali yang ditandai **[R2]**. |
-| **R2** | Sinkronisasi luring lewat impor CSV buku besar (FR-36a, FR-36b) — **ditunda** sampai contoh berkas ekspor Mekari Jurnal diterima dan format kolomnya dipastikan; impor/ekspor Excel anggaran tahunan (FR-13); notifikasi WhatsApp (FR-28). |
+| **R2** *(sudah diterapkan 13 Des 2026)* | Sinkronisasi luring lewat impor CSV buku besar (FR-36a, FR-36b) — **ditunda** sampai contoh berkas ekspor Mekari Jurnal diterima dan format kolomnya dipastikan; impor/ekspor Excel anggaran tahunan (FR-13); notifikasi WhatsApp (FR-28). |
 
 ## 1. Ringkasan
 
@@ -87,6 +94,7 @@ Menu dan hak akses di bawah mengikuti mockup. Kode peran: Dir = Direktur, MK = G
 
 | Grup menu | Layar | Modul | Peran yang melihat | Keterangan |
 | :--- | :--- | :--- | :--- | :--- |
+| Akses (tanpa menu) | Masuk; Aktivasi akun; Setel ulang kata sandi | M7 | Semua pengguna | Isian kata sandi dapat ditampilkan atau disembunyikan (FR-44e) |
 | Beranda | Dasbor | M6 | Dir, MK, AMF, AMA, SM, SJ, Adm | Spesifikasi di §7 M6 (FR-46–FR-57) |
 | Penganggaran | Anggaran Tahunan | M2 | Dir, MK, AMF, AMA, SM, SJ | Tujuh tab: Laba Rugi, Kas Tahunan, Pendapatan, HPP, Beban Operasional, Lain-lain, CAPEX |
 | Penganggaran | Anggaran Kas Mingguan | M3 | Dir, MK, AMF, AMA, SM, SJ | Satu dokumen per bulan, kolom per minggu |
@@ -148,7 +156,7 @@ CAPEX tidak ada di COA laba rugi sehingga dimodelkan sebagai kelompok tambahan d
 - FR-14c **Mode presentasi** (tersedia pada layar Anggaran Tahunan dan Anggaran vs Realisasi): tombol membuka tabel pada satu layar penuh tanpa menu dan kepala halaman, menyisakan baris alat berisi judul, versi, status, dan pemindah tab. Ditutup dengan tombol keluar atau tombol Esc.
 - FR-14d **Anggaran kas tahunan** (tab Kas Tahunan, K-18) disusun per bulan Januari–Desember dengan susunan: saldo awal kas, penerimaan kas, total kas tersedia, pengeluaran kas, surplus (defisit) kas, saldo akhir kas, dan bagian memo bawaan ke tahun berikutnya. Dokumen ini bagian dari anggaran tahunan: disusun Asisten Manajer Finance dan disetujui dalam satu alur yang sama (§4).
 - FR-14e **Penerimaan kas** terdiri dari tiga bagian: (1) **penagihan piutang awal tahun** — piutang terbuka per 31 Desember tahun sebelumnya ditarik dari Jurnal, **per nomor invoice bila tersedia** dan **per pelanggan bila laporan umur piutang hanya menyediakan tingkat itu**, lalu tiap baris dijadwalkan ke bulan perkiraan pembayaran oleh Asisten Manajer Finance; (2) **penagihan invoice tahun berjalan — per invoice** (K-19): daftar rencana invoice 2027 dengan nomor, proyek, nilai, dan bulan terbit; jadwal penerimaan kas tiap invoice diisi per bulan oleh Asisten Manajer Finance. Invoice dikelompokkan per kategori pendapatan, dan tiap kategori menunjukkan perbandingan **anggaran pendapatan** dengan **total nilai invoice yang direncanakan** beserta selisihnya; (3) **penerimaan lain** — bunga bank dari anggaran tahunan dan baris manual (penjualan aset, pinjaman, setoran modal).
-- FR-14f **Pengeluaran kas** terdiri dari: (1) **pembayaran hutang dan kewajiban awal tahun** — hutang usaha terbuka dari laporan umur hutang, **ditambah saldo kewajiban dari neraca** (pajak penghasilan, BPJS, hutang lain) karena laporan umur hutang dapat kosong sementara kewajiban tetap ada, lalu dijadwalkan per bulan; (2) **pembayaran biaya tahun berjalan** — dihitung otomatis dari anggaran tahunan akrual lewat Aturan Waktu Kas, dengan akun non-kas (penyusutan) dikecualikan; (3) **CAPEX**; (4) **pajak dan setoran lain** — baris manual, misalnya setoran PPN masa. **BPJS dan PPh 21 tidak dibuat baris tersendiri** karena sudah termasuk pada akun gaji di anggaran akrual (K-19); hal yang sama berlaku pada anggaran kas mingguan.
+- FR-14f **Pengeluaran kas** terdiri dari: (1) **pembayaran hutang dan kewajiban awal tahun** — hutang usaha terbuka dari laporan umur hutang, **ditambah saldo kewajiban dari neraca** (pajak penghasilan, BPJS, hutang lain) karena laporan umur hutang dapat kosong sementara kewajiban tetap ada, lalu dijadwalkan per bulan. **(K-38)** Potret kewajiban diambil **per 31 Desember setelah tutup buku**; bila yang tersedia bertanggal lebih awal, layar memperingatkan bahwa akrual Desember belum tercakup. Untuk setiap akun yang punya saldo pada potret ini, nilai **Januari** pada pengeluaran biaya (butir 2) **dinolkan** agar kewajiban yang sama tidak terhitung dua kali; (2) **pembayaran biaya tahun berjalan** — dihitung otomatis dari anggaran tahunan akrual lewat Aturan Waktu Kas, dengan akun non-kas (penyusutan) dikecualikan; (3) **CAPEX**; (4) **pajak dan setoran lain** — baris manual, misalnya setoran PPN masa. **BPJS dan PPh 21 tidak dibuat baris tersendiri** karena sudah termasuk pada akun gaji di anggaran akrual (K-19); hal yang sama berlaku pada anggaran kas mingguan.
 - FR-14g **Memo bawaan ke tahun berikutnya**: piutang akhir bulan (= piutang awal + invoice tahun berjalan − penagihan) dan hutang/kewajiban akhir tahun yang dibayar tahun berikutnya. Nilai akhir tahun menjadi saldo awal anggaran kas tahun anggaran berikutnya.
 - FR-14h Anggaran Kas Mingguan (M3) **diturunkan dari anggaran kas tahunan**: nilai bulan yang bersangkutan menjadi titik awal penyusunan, dan selisihnya ditandai (BR-13).
 - FR-14j **Siklus status anggaran tahunan disamakan dengan anggaran kas mingguan** (K-24): **Draf** → **Diajukan** (menunggu GAF Manajer lalu Direktur, terkunci sementara) → **Berlaku** → **Ditutup**, dengan kemungkinan **dibuka kembali** menjadi Berlaku.
@@ -179,7 +187,7 @@ CAPEX tidak ada di COA laba rugi sehingga dimodelkan sebagai kelompok tambahan d
   - *Diajukan*: terkunci sementara menunggu keputusan GAF Manajer dan Direktur (BR-02).
   - *Disetujui*: **tetap dapat disunting** oleh Asisten Manajer Finance karena anggaran kas bersifat dinamis; setiap perubahan dicatat di log audit; perubahan ini **tidak memerlukan persetujuan ulang** (K-21). Peran yang menyunting setelah Disetujui tetap **Asisten Manajer Finance** (K-21).
   - *Ditutup*: anggaran dan perbandingan realisasi bulan itu final dan terkunci.
-- FR-23b **Realisasi kas hanya mengalir untuk dokumen yang sudah Disetujui atau Ditutup** (K-20). Selama dokumen berstatus Draf atau Diajukan, layar anggaran kas, Laporan Kas Mingguan, dan dasbor menampilkan proyeksi saja beserta keterangan sebabnya.
+- FR-23b **[Celah]** **Realisasi kas hanya mengalir untuk dokumen yang sudah Disetujui atau Ditutup** (K-20). *Keadaan terbangun:* realisasi **per baris dan per minggu belum tersedia** dan ditampilkan "—", karena tidak dapat diturunkan dari salinan realisasi yang ada. Yang sudah tampil: penerimaan per minggu, saldo awal dan akhir dari saldo bank, serta pengeluaran bulan sebagai turunan. *Keputusan K-41:* pengeluaran **per minggu** dihitung dari mutasi akun kas dan bank di buku besar (tanggalnya sudah tersedia, termasuk pada jalur impor CSV); rincian **per baris** menyusul saat MCP Jurnal dapat memberi lawan akun tiap pembayaran. Selama dokumen berstatus Draf atau Diajukan, layar anggaran kas, Laporan Kas Mingguan, dan dasbor menampilkan proyeksi saja beserta keterangan sebabnya.
 - FR-23c **Menutup dan membuka kembali**: dokumen berstatus Disetujui dapat ditutup oleh **GAF Manajer atau Direktur** (salah satu sudah cukup, tidak harus keduanya seperti pada persetujuan — K-21), dengan catatan penutupan opsional. Dokumen berstatus Ditutup hanya dapat dibuka kembali oleh **Direktur**, dengan alasan yang wajib diisi; dokumen kembali ke status Disetujui. Keduanya tercatat di log audit (FR-45).
 
 ### M4 Persetujuan
@@ -187,7 +195,7 @@ CAPEX tidak ada di COA laba rugi sehingga dimodelkan sebagai kelompok tambahan d
 - FR-25 Anggaran kas: pengajuan → GAF Manajer dan Direktur secara paralel (§4); status Disetujui bila keduanya menyetujui (K-12).
 - FR-26 Penolakan wajib beralasan dan mengembalikan ke Penyusun; riwayat tidak dapat diubah.
 - FR-27 Dokumen yang diajukan terkunci sampai diputuskan.
-- FR-28 **Notifikasi saat status dokumen berubah** (K-32): dikirim lewat **surel** pada R1 — pengajuan ke penyetuju, keputusan setuju/tolak ke penyusun, pengingat dokumen yang menunggu lebih dari 2 hari kerja, serta pemberitahuan penutupan dan pembukaan kembali. Notifikasi dalam aplikasi (lonceng) menyertai surel. Saluran **WhatsApp ditambahkan kemudian** **[R2]**, memakai antarmuka pengirim yang sama sehingga tidak mengubah modul lain.
+- FR-28 **[Celah]** **Notifikasi saat status dokumen berubah** (K-32): dikirim lewat **surel** pada R1. *Keadaan terbangun:* surel dikirim langsung setelah transaksi **tanpa percobaan ulang** — bila gagal, notifikasi ditandai gagal dan lonceng dalam aplikasi menjadi jalur cadangan. Pengingat dikirim sekali per dokumen per penyetuju setelah dua hari kerja, tanpa pengulangan dan **tanpa mengenali hari libur nasional**. WhatsApp tetap ditunda — pengajuan ke penyetuju, keputusan setuju/tolak ke penyusun, pengingat dokumen yang menunggu lebih dari 2 hari kerja, serta pemberitahuan penutupan dan pembukaan kembali. Notifikasi dalam aplikasi (lonceng) menyertai surel. Saluran **WhatsApp ditambahkan kemudian** **[R2]**, memakai antarmuka pengirim yang sama sehingga tidak mengubah modul lain.
 - FR-29 Perubahan pada dokumen berstatus Berlaku dilakukan langsung oleh penyusun dan tercatat di log audit, tanpa persetujuan ulang, sampai dokumen Ditutup (K-24).
 
 ### M5 Realisasi dari Mekari Jurnal
@@ -201,7 +209,7 @@ CAPEX tidak ada di COA laba rugi sehingga dimodelkan sebagai kelompok tambahan d
 - FR-36 Sinkron terjadwal dan manual; menampilkan waktu sinkron dan status; data realisasi hanya-baca.
 - FR-36a **[R2]** **Impor CSV buku besar sebagai jalur cadangan** (K-27). Bila akses MCP Jurnal tertutup atau terganggu, realisasi dapat diisi dari berkas **CSV buku besar** yang diekspor dari Mekari Jurnal, dengan alur: (1) ekspor buku besar seluruh akun untuk periode tertentu dari Jurnal; (2) unggah berkas ke HiBudget, yang menyimpannya sebagai lampiran impor beserta pengunggah dan waktunya; (3) **pemetaan kolom** (Tanggal, No. Transaksi, Kode Akun, Nama Akun, Keterangan, Debit, Kredit, Produk/Proyek, Tag/Lokasi) yang dapat disesuaikan bila format ekspor berubah; (4) **pratinjau dan validasi**: keseimbangan debit–kredit, periode tercakup, akun tidak dikenal, dan baris ganda; (5) **terapkan**. Dari buku besar dihitung realisasi akrual per akun, pendapatan basis invoice (akun 4-xxxxx), penerimaan kas (mutasi akun kas/bank), saldo bank, dan perolehan CAPEX. Impor dilakukan oleh GAF Manajer, Asisten Manajer Finance, atau Admin, dan tercatat di log audit beserta riwayat impor.
 - FR-36b **[R2]** **Penandaan sumber data**: setiap layar realisasi menampilkan sumber data yang sedang dipakai — **MCP Jurnal** atau **Impor CSV** — beserta periode dan waktu pembaruannya. Begitu MCP tersedia kembali, sinkronisasi otomatis mengambil alih dan hasil impor menjadi riwayat.
-- FR-37 Bila MCP belum tersedia, modul ini nonaktif dan fitur lain tetap berjalan.
+- FR-37 Bila MCP belum tersedia, modul ini nonaktif dan fitur lain tetap berjalan. **[Celah]** *Keadaan terbangun:* inilah keadaan produksi sekarang — MCP Jurnal belum terbit, tombol "Sinkronkan sekarang" nonaktif, dan **satu-satunya cara mengisi realisasi di produksi adalah impor CSV buku besar (FR-36a)**.
 
 ### M6 Dasbor & laporan
 - FR-38 Anggaran vs realisasi per akun × bulan; serapan (%) dan varians (nilai, %).
@@ -228,6 +236,7 @@ CAPEX tidak ada di COA laba rugi sehingga dimodelkan sebagai kelompok tambahan d
 - FR-44a **Cakupan pengguna** (K-30): setiap pengguna wajib memiliki satu cakupan — **Semua unit**, **Kantor Medan**, atau **Kantor Jakarta** — yang disimpan pada pengguna, bukan diturunkan dari perannya. Peran menentukan tindakan yang boleh dilakukan; cakupan menentukan akun mana yang boleh disentuh. Pengguna bercakupan kantor hanya dapat mengisi akun berlokasi sama; **akun bersama** (pembelian, marketing, GAF) hanya dapat diisi pengguna bercakupan Semua unit (FR-05a). Cakupan ditetapkan dan diubah oleh Admin atau Direktur, dan perubahannya tercatat di log audit.
 - FR-44b **Administrasi pengguna**: menambah pengguna (nama, surel, peran, cakupan), mengubah peran dan cakupan, serta menonaktifkan dan mengaktifkan kembali pengguna. Surel harus sah dan belum terdaftar. Layar memperingatkan bila ada **peran tanpa pengguna aktif**, karena dokumen tidak dapat berjalan bila peran penyusun atau penyetuju kosong.
 - FR-44d **Kata sandi tidak ditetapkan Admin.** Pengguna baru berstatus **Menunggu aktivasi** dan menerima **tautan undangan** lewat surel; pengguna sendiri menetapkan kata sandinya saat aktivasi, sehingga Admin tidak pernah mengetahui kata sandi siapa pun. Tautan berlaku 72 jam dan dapat dikirim ulang. Untuk pengguna aktif tersedia **Setel ulang kata sandi** yang mengirim tautan, bukan kata sandi. Syarat kata sandi dan penyimpanannya ditetapkan di SRS (SRS-S01).
+- FR-44e **Lihat/sembunyikan kata sandi** (K-43): setiap isian kata sandi — layar Masuk, Aktivasi akun, dan Setel ulang kata sandi (termasuk isian pengulangan) — memiliki tombol untuk menampilkan atau menyembunyikan yang diketik. Bawaannya tersembunyi; tiap isian diatur sendiri; menekan tombol tidak mengubah isinya.
 - FR-44c **Direktur adalah Super User** (K-31): seluruh menu dan seluruh tindakan terbuka baginya, termasuk menyusun anggaran, mengelola master dan pengguna, serta memicu sinkronisasi. Urutan persetujuan tetap ditegakkan: Direktur tidak dapat menyetujui tahap yang menjadi kewenangan GAF Manajer.
 - FR-45 Log audit atas perubahan anggaran, persetujuan, dan sinkron.
 
@@ -290,20 +299,39 @@ produk dan kategori produk pada baris invoice (dasar tautan ke master proyek HiB
 - NFR-03 Audit lengkap perubahan data dan keputusan.
 - NFR-04 Data keuangan hanya untuk pengguna berwenang; rahasia tidak disimpan di repo.
 - NFR-05 Selaras dokumen: mockup → PRD → SRS (K-01); teknologi ditetapkan di SRS.
+- NFR-06 **Tanpa kode acuan bagi pengguna** (K-42): kode dokumen (`FR-`, `NFR-`, `BR-`, `K-`, `RUL-`, `SRS-`, `US-`, `PB-`, `Q-`, dan sejenisnya) tidak muncul pada layar, pesan, notifikasi, maupun berkas ekspor. Penelusuran tetap ada di dokumen, kode sumber, dan commit.
 
 ## 11. Pertanyaan terbuka
 
-Rancangan **sinkronisasi luring** (FR-36a, FR-36b) ditunda ke R2: polanya sudah disepakati (K-27) dan panduan
-ekspornya ada di `data/Panduan_Ekspor_Jurnal.md`, tetapi pemetaan kolom yang pasti baru dapat dikunci setelah
-contoh berkas ekspor dari Jurnal HALOTEC diterima.
+Pertanyaan rancangan awal **Q-01 … Q-22 seluruhnya tertutup** dan tercatat sebagai keputusan K-01 … K-37.
+Pembangunan Sprint 1–9 memunculkan pertanyaan baru. Tidak ada yang memblokir — semuanya dikerjakan dengan
+asumsi tertulis yang tercatat di `issues/2026-12-1x_pertanyaan-po-sprint-N.md`.
 
-**Tidak ada pertanyaan terbuka yang menghambat implementasi.** Seluruh Q-01 … Q-22 sudah terjawab dan
-tercatat sebagai keputusan K-01 … K-37.
+**Q-23 … Q-26 sudah diputuskan pemilik produk pada 13 Desember 2026** dan menjadi K-38 … K-41; rinciannya
+ada di `decisions/2026-12-13_Keputusan_Tertunda_Q23-Q26.md`. Pekerjaan yang timbul dari K-38, K-39, dan K-41
+tercatat sebagai cerita perbaikan di `planning/Backlog_Perbaikan_HiBudget.md`. Sisanya di bawah masih terbuka.
 
-Satu hal yang masih menunggu bahan, bukan keputusan: pemetaan kolom berkas ekspor Jurnal untuk sinkronisasi
-luring **[R2]**, yang dikunci setelah contoh berkas diterima.
+| No | Pertanyaan | Perilaku sekarang | Asal |
+| :--- | :--- | :--- | :--- |
+| ~~Q-23~~ | **Hitung ganda Januari.** | **Ditutup (K-38)**: saldo neraca menang — nilai Januari pada D2 dinolkan untuk akun yang punya saldo di D1; potret wajib per 31 Desember setelah tutup buku | Sprint 5, 6 |
+| ~~Q-24~~ | **Prioritas sumber realisasi.** | **Ditutup (K-39)**: sinkron dan impor hanya mengganti bulan yang benar-benar dikembalikan sumbernya; bulan lain tidak pernah dikosongkan | Sprint 7, 9 |
+| ~~Q-25~~ | **Cakupan hak lihat Dasbor.** | **Ditutup (K-40)**: dipertahankan terbuka — seluruh pengguna yang boleh melihat anggaran melihat angka perusahaan; pembatasan cakupan tetap berlaku untuk penyuntingan. Tanpa perubahan kode | Sprint 4, 8 |
+| ~~Q-26~~ | **Realisasi kas mingguan per baris dan per minggu.** | **Ditutup (K-41)**: bertahap — pengeluaran **per minggu** dihitung dari mutasi akun kas/bank di buku besar; rincian **per baris** menunggu MCP | Sprint 8 |
+| **Q-27** | **Pembangkitan ulang baris kas mingguan menimpa sel turunan yang sudah disunting pengguna.** Haruskah sel yang sudah disunting dipertahankan? | Ditimpa | Sprint 6 |
+| **Q-28** | **Akun neraca pembentuk D1**: PPN tidak dinetokan, dan akun `2-11` dipakai hanya bila umur hutang kosong. Satu proyek juga hanya boleh dipetakan ke satu produk Jurnal. | Sesuai asumsi di atas | Sprint 5, 7 |
+| **Q-29** | **Perlakuan impor CSV**: baris identik hanya diperingatkan (berkas nyata memuat 15 baris identik yang sah), akun baru dibuat otomatis, dan periode ditimpa utuh termasuk bulan awal/akhir yang tidak genap. | Sesuai asumsi di atas | Sprint 9 |
+| Q-30 | **Rekonsiliasi buku besar terhadap neraca saldo** saat impor (SRS-I08) belum dikerjakan. | Belum ada | Sprint 9 |
+| Q-31 | **Nama tool domain MCP Jurnal** (SRS-I02) belum ditetapkan bersama pemilik MCP. | Penjaga tempat | Sprint 7 |
+| Q-32 | **Temuan berkas ekspor Jurnal** (tujuh butir: total buku besar terpotong, toleransi rekonsiliasi Rp 5, tanda saldo kewajiban, ±10% penerimaan tanpa tahun pada nomor invoice). Empat usulannya mengubah backlog atau SRS. | Diasumsikan dan dicatat di PR | Sprint 1 |
+| Q-33 | **Rapian kecil**: lonceng notifikasi belum ada di mockup, tombol dialog tutup berlabel "Simpan", pemilih tahun belum ada. | Mockup rev. 1 menutup dua yang pertama | Sprint 4, 8 |
 
-Terjawab: Q-03 (K-04), Q-04 (K-05), Q-05 (tag/pusat biaya tersedia di Jurnal), Q-10 (sumber data diterima, §12), Q-11 (K-11), Q-12 (K-09), Q-13 (K-16), Q-16 (K-15), Q-15 (K-10: tanpa penyusutan), Q-17 (K-12), Q-04b (K-13), Q-21 dan Q-22 (K-19), Q-18 (K-22), Q-07 (K-23), Q-06 (K-24), Q-02 (K-29), Q-08 (K-32), Q-14 (K-33), Q-19 (K-34), Q-20 (K-35), Q-01 (K-36), Q-09 (K-37).
+### Celah yang diketahui, di luar pertanyaan di atas
+
+1. **Revisi versi dokumen tahunan** (versi 2 di samping versi 1 Berlaku) belum punya alur; kode memakai pola "versi berlaku, selain itu terbaru" di tiga tempat yang harus diubah bersamaan.
+2. **Impor/ekspor Excel** baru mencakup empat tab isian; CAPEX dan Kas Tahunan belum, dan impor tidak membuat akun baru di COA.
+3. **Ekspor PDF sederhana**: A4 lanskap, tanpa logo dan tanpa nama penanda tangan; Dasbor belum punya ekspor.
+4. **Kesiapan operasi belum lengkap**: belum ada cadangan terjadwal, pemantauan, maupun pembatasan laju pada layar masuk dan lupa kata sandi (SRS-O09).
+5. **UAT dengan pengguna sungguhan belum dilakukan**; peragaan baru lewat uji otomatis dan data uji dari ekspor Jurnal 30 November 2026.
 
 ## 12. Sumber data yang diterima
 
@@ -330,6 +358,9 @@ daftar invoice penjualan beserta produk, umur piutang per nomor invoice, serta d
 | 0.1 DRAFT (rev. 4) | 2026-12-12 | Master proyek dipertahankan (memetakan proyek ke kategori pendapatan); status kas Disetujui bila kedua penyetuju menyetujui (K-12); CAPEX tanpa penyusutan; aturan waktu kas dipelihara Asisten Manajer Finance (K-13); tidak ada input realisasi di HiBudget, staf hanya mengisi anggaran (K-14). |
 | 0.1 DRAFT (rev. 5) | 2026-12-12 | Staff Finance hanya mengisi akun/lokasi miliknya (K-15); proyek di Jurnal = produk, dikelompokkan sebagai kategori produk, ditautkan ke master proyek HiBudget (K-16). Q-13 dan Q-16 ditutup. |
 | 0.1 DRAFT (rev. 6) | 2026-12-12 | Jalur cadangan impor CSV buku besar saat MCP Jurnal tidak tersedia (FR-36a, FR-36b, BR-27–BR-29, K-27). Kategori pendapatan keempat **Leads** ditambahkan, terpisah dari Committed Work, tanpa pencatatan probabilitas; nilai anggaran melekat pada proyek dan ikut berpindah saat kategori diubah (FR-04, FR-04a, BR-10, BR-11, K-26). Laporan Kas Mingguan dirinci per baris seperti lembar anggaran kas, dengan kolom proyeksi, realisasi, dan selisih per minggu (FR-56). Mode presentasi juga pada layar Anggaran vs Realisasi dan Laporan Kas Mingguan (FR-14c, FR-54). Aturan waktu kas dapat ditambah dan dihapus, dengan penanda akun yang belum tercakup (FR-17a, K-25). Ambang serapan ditetapkan (K-23, menutup Q-07) dan siklus status anggaran tahunan disamakan dengan anggaran kas (K-24, menutup Q-06). Peran Manajer Keuangan diganti nama menjadi GAF Manajer, sama dengan penanda tangan lembar anggaran kas (K-22, menutup Q-18). K-21 menutup asumsi siklus kas (tanpa persetujuan ulang, penutupan oleh salah satu penyetuju, penyunting tetap Asisten Manajer Finance). Siklus status anggaran kas mingguan: Disetujui tetap dinamis, Ditutup mengunci, hanya Direktur dapat membuka kembali (FR-23a–FR-23c, BR-21–BR-23, K-20). Review layar Anggaran Tahunan selesai: tujuh tab dengan Laba Rugi di depan dan mode presentasi (FR-14a–FR-14c), keadaan pengisian dan keterangan sumber baris (FR-14i), menambah baris anggaran dari COA Jurnal (FR-06a). Anggaran kas tahunan sebagai tab pada Anggaran Tahunan (FR-14d–FR-14h, BR-18–BR-20, K-18); penagihan invoice tahun berjalan dirinci per invoice dan BPJS/PPh 21 hanya pada akun gaji (K-19). Filter periode dasbor (FR-57). Anggaran Tahunan: tab Laba Rugi menjadi tab pertama dengan susunan `IS (Rp)` seperti Anggaran vs Realisasi, dan mode presentasi (FR-14a–FR-14c). Menyelaraskan PRD dengan mockup: peta layar dan hak akses menu; spesifikasi Dasbor (FR-46–FR-57) termasuk pemisahan HPP dan Beban Operasional (K-17), laba kotor dan laba operasional; layar Anggaran vs Realisasi, Pendapatan Invoice vs Kas, Laporan Kas Mingguan (FR-54–FR-56); tab Anggaran Tahunan (FR-14a); BR-15–BR-17. |
+| 1.0 (rev. 10) | 2026-12-13 | Q-23 … Q-26 ditutup oleh keputusan pemilik produk (K-38 … K-41); FR-14f dan FR-23b disesuaikan; cerita perbaikan dicatat di `planning/Backlog_Perbaikan_HiBudget.md`. |
+| 1.0 (rev. 11) | 2026-12-14 | Perbaikan setelah review (Sprint 10): layar Masuk/Aktivasi/Setel ulang masuk peta layar; lihat/sembunyikan kata sandi (FR-44e, K-43); kode acuan tidak ditampilkan kepada pengguna (NFR-06, K-42); selaras Mockup v1.0 rev. 2. |
+| 1.0 (rev. 9) | 2026-12-13 | **Penyelarasan dengan keadaan terbangun Sprint 1–9 (R1 dan R2 sudah di produksi).** Catatan keadaan terbangun pada kepala dokumen; FR-23b, FR-28, dan FR-37 ditandai **[Celah]** beserta keadaan nyatanya; §11 ditulis ulang: Q-23 … Q-33 dari pembangunan, ditambah lima celah yang diketahui. |
 | 1.0 (rev. 8) | 2026-12-12 | Penyesuaian setelah berkas ekspor nyata diterima: sumber data §12 dilengkapi; piutang awal boleh per pelanggan bila ekspor tidak menyediakan per invoice (FR-14e); kewajiban awal tahun juga bersumber dari neraca karena umur hutang dapat kosong (FR-14f); pemisahan omzet dihitung dari nomor invoice pada penerimaan (BR-30a). |
 | 1.0 (rev. 7) | 2026-12-12 | Mockup dinaikkan ke v1.0 atas instruksi pemilik produk; rujukan di dokumen disesuaikan. |
 | 1.0 (rev. 6) | 2026-12-12 | Q-01 dan Q-09 ditutup: PRD disetujui Direktur sebagai pemilik produk (K-36); autentikasi memakai akun lokal, tanpa SSO pada v1.0 (FR-44, K-37). Tidak ada lagi pertanyaan terbuka. |
