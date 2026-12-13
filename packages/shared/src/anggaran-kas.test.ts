@@ -1,6 +1,6 @@
 // Uji hak dan sebutan anggaran kas bulanan (US-30, ENT-20, K-12).
 import { describe, expect, it } from 'vitest';
-import { hakAnggaranKas, sebutanAnggaranKas } from './anggaran-kas.js';
+import { bolehSuntingKas, hakAnggaranKas, sebutanAnggaranKas } from './anggaran-kas.js';
 import { kursiKas } from './persetujuan.js';
 
 const BELUM = { gaf: false, dir: false };
@@ -82,5 +82,14 @@ describe('hak atas anggaran kas', () => {
         bukaKembali: false,
       });
     }
+  });
+});
+
+describe('penyuntingan dokumen kas menurut keadaan (US-45, K-20, K-21)', () => {
+  it('draf dan disetujui boleh disunting; diajukan dan ditutup terkunci', () => {
+    expect(bolehSuntingKas('draf')).toBe(true);
+    expect(bolehSuntingKas('disetujui')).toBe(true);
+    expect(bolehSuntingKas('diajukan')).toBe(false);
+    expect(bolehSuntingKas('ditutup')).toBe(false);
   });
 });
