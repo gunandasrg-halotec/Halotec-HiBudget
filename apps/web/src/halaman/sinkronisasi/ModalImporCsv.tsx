@@ -133,7 +133,7 @@ export function ModalImporCsv({ terbuka, onTutup }: PropModalImporCsv) {
       lebar="w-[min(860px,96vw)]"
       kaki={kaki}
     >
-      <div className="grid gap-3.5">
+      <div className="grid min-w-0 gap-3.5">
         <div>
           <label htmlFor="berkas-impor" className="text-xs font-semibold text-[#4a5753]">
             1–2. Berkas CSV buku besar
@@ -167,8 +167,15 @@ export function ModalImporCsv({ terbuka, onTutup }: PropModalImporCsv) {
         {galat ? <Catatan ragam="bahaya">{galat}</Catatan> : null}
 
         {imp && peta ? (
-          <section aria-label="Pemetaan kolom">
+          <section aria-label="Pemetaan kolom" className="min-w-0">
             <h4 className="m-0 mb-1.5 text-sm font-bold">3. Pemetaan kolom</h4>
+            {imp.masalahPemetaan.length === 0 ? (
+              <div className="mb-1.5 text-xs text-redup">
+                Kolom berkas dikenali
+                {imp.profilDipakai ? ` dari profil “${imp.profilDipakai}”` : ' otomatis'}. Buka
+                bagian di bawah bila format ekspor berubah dan perlu disesuaikan.
+              </div>
+            ) : null}
             {imp.masalahPemetaan.length > 0 ? (
               <Catatan ragam="ingat">
                 <ul className="m-0 pl-4">
@@ -178,102 +185,114 @@ export function ModalImporCsv({ terbuka, onTutup }: PropModalImporCsv) {
                 </ul>
               </Catatan>
             ) : null}
-            <div className="grid grid-cols-2 gap-x-4 gap-y-2 max-[700px]:grid-cols-1">
-              {KOLOM_IMPOR.map((k) => (
-                <label key={k.kunci} className="grid gap-0.5 text-xs font-semibold text-[#4a5753]">
-                  {k.label}
-                  {k.wajib ? <span className="text-bahaya"> *</span> : null}
-                  <Pilihan
-                    aria-label={k.label}
-                    value={(peta[k.kunci] as string | null) ?? ''}
-                    onChange={(e) => ubahPeta(k.kunci, e.target.value)}
-                  >
-                    <option value="">— tidak dipakai —</option>
-                    {imp.kolom.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </Pilihan>
-                </label>
-              ))}
-              <label className="grid gap-0.5 text-xs font-semibold text-[#4a5753]">
-                Format tanggal
-                <Pilihan
-                  aria-label="Format tanggal"
-                  value={peta.formatTanggal}
-                  onChange={(e) =>
-                    setPeta({
-                      ...peta,
-                      formatTanggal: e.target.value as PemetaanKolom['formatTanggal'],
-                    })
-                  }
-                >
-                  <option value="dd/mm/yyyy">dd/mm/yyyy (05/01/2027)</option>
-                  <option value="dd-mm-yyyy">dd-mm-yyyy (05-01-2027)</option>
-                  <option value="yyyy-mm-dd">yyyy-mm-dd (2027-01-05)</option>
-                </Pilihan>
-              </label>
-              <label className="grid gap-0.5 text-xs font-semibold text-[#4a5753]">
-                Format angka
-                <Pilihan
-                  aria-label="Format angka"
-                  value={peta.formatAngka}
-                  onChange={(e) =>
-                    setPeta({
-                      ...peta,
-                      formatAngka: e.target.value as PemetaanKolom['formatAngka'],
-                    })
-                  }
-                >
-                  <option value="titik">Titik desimal (1234.56)</option>
-                  <option value="koma">Koma desimal (1.234,56)</option>
-                </Pilihan>
-              </label>
-            </div>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <Isian
-                aria-label="Nama profil pemetaan"
-                placeholder="Simpan sebagai profil (opsional)"
-                value={namaProfil}
-                onChange={(e) => setNamaProfil(e.target.value)}
-              />
-              <Tombol
-                disabled={sibuk}
-                onClick={() =>
-                  ubah.mutate({
-                    pemetaan: peta,
-                    ...(namaProfil.trim() ? { simpanProfil: namaProfil.trim() } : {}),
-                  })
-                }
-              >
-                {pemetaanBerubah ? 'Terapkan pemetaan' : 'Periksa ulang'}
-              </Tombol>
-            </div>
-            <div className="mt-2 overflow-auto rounded-lg border border-garis">
-              <table className="w-full text-xs">
-                <thead>
-                  <tr>
-                    {imp.kolom.map((c) => (
-                      <th key={c} className="px-2 py-1 text-left">
-                        {c}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {imp.contoh.map((r, i) => (
-                    <tr key={i} className="border-t border-garis2">
-                      {imp.kolom.map((c, j) => (
-                        <td key={c} className="max-w-[200px] truncate px-2 py-1">
-                          {r[j] ?? ''}
-                        </td>
-                      ))}
-                    </tr>
+            <details open={imp.masalahPemetaan.length > 0 || undefined}>
+              <summary className="cursor-pointer text-xs font-semibold text-merek-tua">
+                Sesuaikan pemetaan dan lihat contoh baris
+              </summary>
+              <div className="mt-2">
+                <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 gap-y-2 max-[700px]:grid-cols-1">
+                  {KOLOM_IMPOR.map((k) => (
+                    <label
+                      key={k.kunci}
+                      className="grid gap-0.5 text-xs font-semibold text-[#4a5753]"
+                    >
+                      <span>
+                        {k.label}
+                        {k.wajib ? <span className="text-bahaya"> *</span> : null}
+                      </span>
+                      <Pilihan
+                        aria-label={k.label}
+                        value={(peta[k.kunci] as string | null) ?? ''}
+                        onChange={(e) => ubahPeta(k.kunci, e.target.value)}
+                      >
+                        <option value="">— tidak dipakai —</option>
+                        {imp.kolom.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </Pilihan>
+                    </label>
                   ))}
-                </tbody>
-              </table>
-            </div>
+                  <label className="grid gap-0.5 text-xs font-semibold text-[#4a5753]">
+                    Format tanggal
+                    <Pilihan
+                      aria-label="Format tanggal"
+                      value={peta.formatTanggal}
+                      onChange={(e) =>
+                        setPeta({
+                          ...peta,
+                          formatTanggal: e.target.value as PemetaanKolom['formatTanggal'],
+                        })
+                      }
+                    >
+                      <option value="dd/mm/yyyy">dd/mm/yyyy (05/01/2027)</option>
+                      <option value="dd-mm-yyyy">dd-mm-yyyy (05-01-2027)</option>
+                      <option value="yyyy-mm-dd">yyyy-mm-dd (2027-01-05)</option>
+                    </Pilihan>
+                  </label>
+                  <label className="grid gap-0.5 text-xs font-semibold text-[#4a5753]">
+                    Format angka
+                    <Pilihan
+                      aria-label="Format angka"
+                      value={peta.formatAngka}
+                      onChange={(e) =>
+                        setPeta({
+                          ...peta,
+                          formatAngka: e.target.value as PemetaanKolom['formatAngka'],
+                        })
+                      }
+                    >
+                      <option value="titik">Titik desimal (1234.56)</option>
+                      <option value="koma">Koma desimal (1.234,56)</option>
+                    </Pilihan>
+                  </label>
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <Isian
+                    aria-label="Nama profil pemetaan"
+                    placeholder="Simpan sebagai profil (opsional)"
+                    value={namaProfil}
+                    onChange={(e) => setNamaProfil(e.target.value)}
+                  />
+                  <Tombol
+                    disabled={sibuk}
+                    onClick={() =>
+                      ubah.mutate({
+                        pemetaan: peta,
+                        ...(namaProfil.trim() ? { simpanProfil: namaProfil.trim() } : {}),
+                      })
+                    }
+                  >
+                    {pemetaanBerubah ? 'Terapkan pemetaan' : 'Periksa ulang'}
+                  </Tombol>
+                </div>
+                <div className="mt-2 overflow-auto rounded-lg border border-garis">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr>
+                        {imp.kolom.map((c) => (
+                          <th key={c} className="px-2 py-1 text-left">
+                            {c}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {imp.contoh.map((r, i) => (
+                        <tr key={i} className="border-t border-garis2">
+                          {imp.kolom.map((c, j) => (
+                            <td key={c} className="max-w-[200px] truncate px-2 py-1">
+                              {r[j] ?? ''}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </details>
           </section>
         ) : null}
 

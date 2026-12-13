@@ -202,6 +202,7 @@ export function HalamanSinkronisasi() {
   const s = data;
   const adaData = s.terakhirBerhasil !== null;
   const dariCsv = s.sumber === 'csv';
+  const imporTerakhir = riwayatImpor?.find((r) => r.hasil === 'diterapkan') ?? null;
   const sumberTeks =
     s.sumber === 'tidak_ada' ? (
       <span className="text-bahaya">Tidak ada</span>
@@ -234,12 +235,20 @@ export function HalamanSinkronisasi() {
         <Kpi
           label="Pembaruan terakhir"
           nilai={<span className="text-xl">{waktuSinkron(s.terakhirBerhasil)}</span>}
-          keterangan={`Terjadwal: ${s.jadwal} · dapat dipicu manual`}
+          keterangan={
+            dariCsv && imporTerakhir
+              ? `Berkas ${imporTerakhir.namaBerkas} · oleh ${imporTerakhir.diunggahOleh ?? '—'}`
+              : `Terjadwal: ${s.jadwal} · dapat dipicu manual`
+          }
         />
         <Kpi
           label="Periode realisasi tercakup"
           nilai={<span className="text-xl">{periodeSinkron(s.periodeDari, s.periodeSampai)}</span>}
-          keterangan="Hanya tahun anggaran Berlaku/Ditutup dan bulan kas Disetujui/Ditutup (RUL-25)"
+          keterangan={
+            dariCsv && imporTerakhir?.baris
+              ? `${imporTerakhir.baris.toLocaleString('id-ID')} baris jurnal · debit = kredit`
+              : 'Hanya tahun anggaran Berlaku/Ditutup dan bulan kas Disetujui/Ditutup (RUL-25)'
+          }
         />
       </div>
 
