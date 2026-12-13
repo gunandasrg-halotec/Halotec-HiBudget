@@ -198,6 +198,7 @@ model TahunAnggaran {
   proyek        ProyekTahun[]
   aturanTagih   AturanTagih[]
   anggaran      AnggaranTahunan[]
+  anggaranKas   AnggaranKasBulanan[]
 
   @@map("fiscal_year")
 }
@@ -729,4 +730,44 @@ model Persetujuan {
 
   @@index([docType, docId, decidedAt])
   @@map("approval")
+}
+
+/// ENT-20 `status` — siklus anggaran kas mingguan (FR-23a, K-20).
+enum StatusAnggaranKas {
+  draf
+  diajukan
+  disetujui
+  ditutup
+
+  @@map("status_anggaran_kas")
+}
+
+/// ENT-20 — dokumen anggaran kas per bulan (FR-15, FR-23a, FR-25, K-12, K-20). Disetujui bila
+/// GAF Manajer **dan** Direktur menyetujui, dalam urutan apa pun (paralel). Dibuat pada US-30
+/// untuk alur persetujuan; baris, pembentukan dari anggaran kas tahunan, dan saldo berantai
+/// menyusul pada US-42…US-46 dengan tabel yang sama. `submitted_*` mengikuti ENT-14.
+model AnggaranKasBulanan {
+  id             String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  fiscalYearId   String            @map("fiscal_year_id") @db.Uuid
+  month          Int               @db.SmallInt
+  status         StatusAnggaranKas @default(draf)
+  openingBalance Decimal           @default(0) @map("opening_balance") @db.Decimal(18, 2)
+  submittedAt    DateTime?         @map("submitted_at") @db.Timestamptz(3)
+  submittedBy    String?           @map("submitted_by") @db.Uuid
+  approvedGafAt  DateTime?         @map("approved_gaf_at") @db.Timestamptz(3)
+  approvedGafBy  String?           @map("approved_gaf_by") @db.Uuid
+  approvedDirAt  DateTime?         @map("approved_dir_at") @db.Timestamptz(3)
+  approvedDirBy  String?           @map("approved_dir_by") @db.Uuid
+  closedAt       DateTime?         @map("closed_at") @db.Timestamptz(3)
+  closedBy       String?           @map("closed_by") @db.Uuid
+  reopenedReason String?           @map("reopened_reason")
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy      String?           @map("created_by") @db.Uuid
+  updatedBy      String?           @map("updated_by") @db.Uuid
+
+  tahun TahunAnggaran @relation(fields: [fiscalYearId], references: [id])
+
+  @@unique([fiscalYearId, month])
+  @@map("monthly_cash_budget")
 }

@@ -1,0 +1,80 @@
+/**
+ * API-22 `GET /cash/:year/:month` — ringkasan dokumen, status, dan hak (US-30; baris menyusul US-42).
+ * API-25 `POST /cash/:year/:month/submit | approve | reject` — persetujuan paralel (US-30, K-12).
+ */
+import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, Post } from '@nestjs/common';
+import { peranAktor, type KodePeran } from '@hibudget/shared';
+import { Butuh } from '../akses/dekorator.js';
+import { PenggunaSaatIni } from '../auth/publik.decorator.js';
+import type { MuatanAkses } from '../auth/auth.service.js';
+import {
+  AnggaranKasService,
+  type PenontonKas,
+  type RingkasanAnggaranKas,
+} from './anggaran-kas.service.js';
+import { TransisiKasService, type AktorKas } from './transisi.service.js';
+import { DtoTolakKas } from './dto.js';
+
+function penonton(p: MuatanAkses): PenontonKas {
+  return { peran: p.peran as KodePeran[], super: p.super };
+}
+
+function aktor(p: MuatanAkses): AktorKas {
+  const peran = p.peran as KodePeran[];
+  return { id: p.sub, peran, super: p.super, peranAudit: peranAktor(peran, p.super) };
+}
+
+@Controller('cash')
+export class AnggaranKasController {
+  constructor(
+    private readonly anggaran: AnggaranKasService,
+    private readonly transisi: TransisiKasService,
+  ) {}
+
+  @Get(':year/:month')
+  @Butuh('lihat_anggaran')
+  async ringkas(
+    @Param('year', ParseIntPipe) year: number,
+    @Param('month', ParseIntPipe) month: number,
+    @PenggunaSaatIni() p: MuatanAkses,
+  ): Promise<RingkasanAnggaranKas> {
+    return this.anggaran.ringkas(year, month, penonton(p));
+  }
+
+  @Post(':year/:month/submit')
+  @HttpCode(200)
+  @Butuh('ajukan_dokumen')
+  async ajukan(
+    @Param('year', ParseIntPipe) year: number,
+    @Param('month', ParseIntPipe) month: number,
+    @PenggunaSaatIni() p: MuatanAkses,
+  ): Promise<RingkasanAnggaranKas> {
+    await this.transisi.ajukan(year, month, aktor(p));
+    return this.anggaran.ringkas(year, month, penonton(p));
+  }
+
+  @Post(':year/:month/approve')
+  @HttpCode(200)
+  @Butuh('setujui_kas')
+  async setujui(
+    @Param('year', ParseIntPipe) year: number,
+    @Param('month', ParseIntPipe) month: number,
+    @PenggunaSaatIni() p: MuatanAkses,
+  ): Promise<RingkasanAnggaranKas> {
+    await this.transisi.setujui(year, month, aktor(p));
+    return this.anggaran.ringkas(year, month, penonton(p));
+  }
+
+  @Post(':year/:month/reject')
+  @HttpCode(200)
+  @Butuh('setujui_kas')
+  async tolak(
+    @Param('year', ParseIntPipe) year: number,
+    @Param('month', ParseIntPipe) month: number,
+    @Body() badan: DtoTolakKas,
+    @PenggunaSaatIni() p: MuatanAkses,
+  ): Promise<RingkasanAnggaranKas> {
+    await this.transisi.tolak(year, month, aktor(p), badan.alasan);
+    return this.anggaran.ringkas(year, month, penonton(p));
+  }
+}

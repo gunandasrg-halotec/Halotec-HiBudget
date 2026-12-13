@@ -102,14 +102,31 @@ export function bolehMemutuskanKas(
   status: StatusDokumen,
   disetujui: PersetujuanTercatat,
 ): boolean {
-  if (status !== 'diajukan') return false;
-  if (!bolehKemampuan(peran, superUser, 'setujui_kas')) return false;
+  return kursiKas(peran, superUser, status, disetujui) !== null;
+}
 
-  // Kursi mana yang diisi pengguna ini. Direktur mengisi kursi Direktur walau ia
-  // juga Super User; cakupan super tidak menambah kursi.
-  if (peran.includes('gaf') && !disetujui.gaf) return true;
-  if (peran.includes('dir') && !disetujui.dir) return true;
-  return false;
+/** Kursi penyetuju anggaran kas (ENT-20 `approved_gaf_*` / `approved_dir_*`, K-12). */
+export type KursiKas = 'gaf' | 'dir';
+
+/**
+ * Kursi yang diisi pengguna ini bila ia memutuskan sekarang, atau `null` bila ia tidak
+ * dapat memutuskan (dokumen tidak diajukan, tanpa hak, atau kursinya sudah terisi).
+ *
+ * Direktur mengisi kursi Direktur walau ia juga Super User; cakupan super tidak menambah
+ * kursi. Pengguna yang memegang kedua peran mengisi kursi GAF Manajer lebih dulu, lalu
+ * kursi Direktur pada keputusan berikutnya — tetap dua keputusan terpisah.
+ */
+export function kursiKas(
+  peran: readonly KodePeran[],
+  superUser: boolean,
+  status: StatusDokumen,
+  disetujui: PersetujuanTercatat,
+): KursiKas | null {
+  if (status !== 'diajukan') return null;
+  if (!bolehKemampuan(peran, superUser, 'setujui_kas')) return null;
+  if (peran.includes('gaf') && !disetujui.gaf) return 'gaf';
+  if (peran.includes('dir') && !disetujui.dir) return 'dir';
+  return null;
 }
 
 /** Status anggaran kas setelah sebuah keputusan dicatat (K-12). */
