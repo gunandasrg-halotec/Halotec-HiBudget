@@ -136,8 +136,8 @@ describe('Tab Pendapatan', () => {
     await userEvent.click(screen.getByRole('button', { name: '+ Tambah akun pendapatan' }));
     const dialog = screen.getByRole('dialog');
     await userEvent.selectOptions(
-      await within(dialog).findByLabelText('Akun COA yang belum dianggarkan'),
-      '4-20000 BPA Sales',
+      await within(dialog).findByLabelText('Akun pendapatan dari COA Jurnal'),
+      '4-20000 — BPA Sales',
     );
     await userEvent.click(within(dialog).getByRole('button', { name: 'Tambah' }));
     expect(tambah).toHaveBeenCalledWith(2027, 'a-4-20000');

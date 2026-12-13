@@ -59,8 +59,20 @@ const BARIS = [
   baris('5-12000', 'Hardware', BELI, '683300000.00', { bolehSunting: false }),
 ];
 
-async function bukaHpp(peran: string, cakupan: 'all' | 'medan' = 'all') {
+const SUBKON = {
+  id: 'a-5-15000',
+  code: '5-15000',
+  name: 'Subcontractor Expense',
+  type: 'cogs' as const,
+  kelompok: null,
+  location: 'bersama' as const,
+  isActive: true,
+  belumDianggarkan: true,
+};
+
+async function bukaHpp(peran: string, cakupan: 'all' | 'medan' = 'all', calon = [SUBKON]) {
   vi.spyOn(api, 'ambilAnggaranTahunan').mockResolvedValue(dok(cakupan));
+  vi.spyOn(api, 'ambilAkun').mockResolvedValue({ sinkronTerakhir: null, akun: calon });
   const ambil = vi.spyOn(api, 'ambilBarisAnggaran').mockResolvedValue({
     tahun: 2027,
     dokumen: { id: 'd-1', version: 1, status: 'draf' },
@@ -113,5 +125,42 @@ describe('Tab HPP', () => {
     expect(ubah).toHaveBeenCalledWith(2027, [
       { accountId: 'a-5-31100', category: null, month: 2, amount: '46700000.00' },
     ]);
+  });
+
+  it('US-24: AMF menambah baris akun COA yang belum dianggarkan', async () => {
+    const ambil = await bukaHpp('amf');
+    const tambah = vi.spyOn(api, 'tambahAkunAnggaran').mockResolvedValue([]);
+    expect(api.ambilAkun).toHaveBeenCalledWith({ section: 'hpp', unbudgeted: true });
+    expect(await screen.findByText(/1 akun di COA Jurnal belum dianggarkan/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: '+ Tambah baris akun' }));
+    const dialog = screen.getByRole('dialog');
+    expect(
+      within(dialog).getByText('Tambah baris akun — Harga Pokok Penjualan (5-00000)'),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByLabelText('Akun dari Daftar Akun (COA) Jurnal')).toHaveValue(
+      'a-5-15000',
+    );
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Tambah' }));
+    expect(tambah).toHaveBeenCalledWith(2027, 'a-5-15000');
+    expect(
+      await screen.findByText('Baris akun ditambahkan — isi nilainya per bulan'),
+    ).toBeInTheDocument();
+    expect(ambil.mock.calls.length).toBeGreaterThan(1);
+  });
+
+  it('US-24: tanpa akun tersisa, tombol hanya memberi tahu', async () => {
+    await bukaHpp('amf', 'all', []);
+    await userEvent.click(await screen.findByRole('button', { name: '+ Tambah baris akun' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        'Semua akun Harga Pokok Penjualan di COA Jurnal sudah ada di anggaran',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('US-24: staf tidak melihat tombol tambah baris', async () => {
+    await bukaHpp('staff_mdn', 'medan');
+    expect(screen.queryByRole('button', { name: '+ Tambah baris akun' })).not.toBeInTheDocument();
   });
 });
