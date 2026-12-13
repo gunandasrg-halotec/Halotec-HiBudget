@@ -27,6 +27,7 @@ import {
   Tombol,
 } from '../komponen';
 import { IsiHalaman, KepalaLayar } from './KepalaLayar';
+import { TombolEksporLaporan } from './TombolEksporLaporan';
 import { useModePresentasi } from './HalamanAnggaranTahunan';
 import { LencanaSumber } from './anggaran-tahunan/TabKasTahunan';
 import { juta } from './anggaran-tahunan/sel';
@@ -271,8 +272,13 @@ export function HalamanLaporanKasMingguan() {
         keterangan="Anggaran kas (proyeksi) dibandingkan realisasi kas dari Jurnal, baris per baris dan minggu per minggu. Realisasi mengikuti tanggal transaksi di Jurnal; tidak ada input realisasi di HiBudget."
         kode={['FR-34', 'FR-40', 'FR-56', 'BR-14', 'BR-22']}
         aksi={
-          data && data.baris.length > 0 ? (
-            <Tombol onClick={presentasi.masuk}>⛶ Mode presentasi</Tombol>
+          year !== null ? (
+            <>
+              <TombolEksporLaporan jalur="cash-weekly" kueri={`year=${year}&month=${bulan}`} />
+              {data && data.baris.length > 0 ? (
+                <Tombol onClick={presentasi.masuk}>⛶ Mode presentasi</Tombol>
+              ) : null}
+            </>
           ) : null
         }
       />

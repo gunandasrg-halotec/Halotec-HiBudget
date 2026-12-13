@@ -108,6 +108,21 @@ describe('Anggaran vs Realisasi', () => {
     expect((screen.getByLabelText('Bulan awal') as HTMLSelectElement).value).toBe('2');
   });
 
+  it('Ekspor PDF/Excel memakai periode terpilih dan hilang di mode presentasi (US-60)', async () => {
+    await buka();
+    const ambil = vi
+      .spyOn(api, 'ambilBerkasLaporan')
+      .mockResolvedValue({ blob: new Blob(['x']), nama: 'laporan.pdf' });
+    URL.createObjectURL = vi.fn(() => 'blob:uji');
+    URL.revokeObjectURL = vi.fn();
+    await userEvent.click(screen.getByRole('button', { name: 'Ekspor PDF' }));
+    expect(ambil).toHaveBeenCalledWith('budget-vs-actual', 'year=2027&from=1&to=12', 'pdf');
+    await userEvent.click(screen.getByRole('button', { name: 'Ekspor Excel' }));
+    expect(ambil).toHaveBeenLastCalledWith('budget-vs-actual', 'year=2027&from=1&to=12', 'xlsx');
+    await userEvent.click(screen.getByRole('button', { name: '⛶ Mode presentasi' }));
+    expect(screen.queryByRole('button', { name: 'Ekspor PDF' })).toBeNull();
+  });
+
   it('mode presentasi memuat pemilih periode dan keluar dengan Esc', async () => {
     await buka();
     await userEvent.click(screen.getByRole('button', { name: '⛶ Mode presentasi' }));

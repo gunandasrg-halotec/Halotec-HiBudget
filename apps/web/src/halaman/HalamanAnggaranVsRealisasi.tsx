@@ -19,6 +19,7 @@ import { Baris, BungkusTabel, Catatan, Cip, Pilihan, Serapan, Tabel, Tombol } fr
 import { SelNilai } from './anggaran-tahunan/sel';
 import { useModePresentasi } from './HalamanAnggaranTahunan';
 import { IsiHalaman, KepalaLayar } from './KepalaLayar';
+import { TombolEksporLaporan } from './TombolEksporLaporan';
 
 const pesanGalat = (e: unknown) => (e instanceof GalatApi ? e.message : 'Laporan gagal dimuat.');
 
@@ -252,7 +253,17 @@ export function HalamanAnggaranVsRealisasi() {
         judul="Anggaran vs Realisasi"
         keterangan="Realisasi akrual per akun, bersumber dari Mekari Jurnal (hanya-baca). Varians biaya = anggaran − realisasi; varians pendapatan = realisasi − anggaran."
         kode={['FR-31', 'FR-38', 'FR-54', 'BR-04', 'BR-12']}
-        aksi={<Tombol onClick={presentasi.masuk}>⛶ Mode presentasi</Tombol>}
+        aksi={
+          <>
+            {year !== null ? (
+              <TombolEksporLaporan
+                jalur="budget-vs-actual"
+                kueri={`year=${year}&from=${dari}&to=${sampai}`}
+              />
+            ) : null}
+            <Tombol onClick={presentasi.masuk}>⛶ Mode presentasi</Tombol>
+          </>
+        }
       />
       <div className="mb-3 flex flex-wrap items-center gap-2">
         {pemilih}

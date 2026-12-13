@@ -1448,3 +1448,31 @@ export interface Dasbor {
 export function ambilDasbor(year: number, period: KodePeriodeDasbor): Promise<Dasbor> {
   return panggil<Dasbor>(`/dashboard?year=${year}&period=${period}`);
 }
+
+/**
+ * US-60 (API-31) — mengunduh laporan realisasi sebagai PDF/XLSX. `kueri` memuat parameter
+ * yang sama dengan titik akhir JSON laporannya. Mengembalikan Blob beserta nama berkas.
+ */
+export async function ambilBerkasLaporan(
+  jalur: 'budget-vs-actual' | 'revenue' | 'cash-weekly',
+  kueri: string,
+  format: 'pdf' | 'xlsx',
+): Promise<{ blob: Blob; nama: string }> {
+  const res = await fetch(`${ALAMAT_API}/reports/${jalur}/export?${kueri}&format=${format}`, {
+    credentials: 'include',
+  });
+  if (!res.ok) {
+    let pesan = `API menjawab ${res.status}`;
+    try {
+      const badan = (await res.json()) as { pesan?: string; message?: string };
+      pesan = badan.pesan ?? badan.message ?? pesan;
+    } catch {
+      // Jawaban tanpa JSON — pesan baku dipakai.
+    }
+    throw new GalatApi(res.status, null, pesan);
+  }
+  const nama =
+    /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ??
+    `${jalur}.${format}`;
+  return { blob: await res.blob(), nama };
+}

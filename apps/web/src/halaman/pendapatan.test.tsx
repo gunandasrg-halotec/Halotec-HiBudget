@@ -130,6 +130,17 @@ describe('Pendapatan: Invoice vs Kas (US-58)', () => {
     expect(screen.getByText('PGGT')).toBeInTheDocument();
   });
 
+  it('Ekspor PDF/Excel memakai rentang bulan terpilih (US-60)', async () => {
+    await gambar(profil('ama'), laporan());
+    const ambil = vi
+      .spyOn(api, 'ambilBerkasLaporan')
+      .mockResolvedValue({ blob: new Blob(['x']), nama: 'laporan.pdf' });
+    URL.createObjectURL = vi.fn(() => 'blob:uji');
+    URL.revokeObjectURL = vi.fn();
+    await userEvent.click(screen.getByRole('button', { name: 'Ekspor PDF' }));
+    expect(ambil).toHaveBeenCalledWith('revenue', 'year=2027&from=1&to=12', 'pdf');
+  });
+
   it('tahun belum berlaku: catatan sebab dan angka realisasi "—"', async () => {
     const sebab =
       'Anggaran tahunan 2027 masih Penyusunan; realisasi ditarik setelah Berlaku (BR-25).';

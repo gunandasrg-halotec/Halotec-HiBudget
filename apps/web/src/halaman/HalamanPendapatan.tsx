@@ -24,6 +24,7 @@ import {
 import { BungkusTabel, Catatan, IsiKartu, Kartu, KepalaKartu, Pilihan, Tabel } from '../komponen';
 import { GrafikPendapatan } from './pendapatan/GrafikPendapatan';
 import { IsiHalaman, KepalaLayar } from './KepalaLayar';
+import { TombolEksporLaporan } from './TombolEksporLaporan';
 
 const SEL = 'text-right tabular-nums';
 
@@ -130,6 +131,9 @@ export function HalamanPendapatan() {
 
   const aksi = (
     <div className="flex items-center gap-2 text-xs text-redup">
+      {year !== null ? (
+        <TombolEksporLaporan jalur="revenue" kueri={`year=${year}&from=${dari}&to=${sampai}`} />
+      ) : null}
       Periode
       {pilihBulan(
         dari,

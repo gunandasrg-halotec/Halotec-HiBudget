@@ -120,6 +120,20 @@ describe('Laporan Kas Mingguan (US-59)', () => {
     expect(screen.getByText('Ringkasan Januari 2027')).toBeInTheDocument();
   });
 
+  it('Ekspor PDF/Excel mengunduh bulan yang dipilih (US-60)', async () => {
+    vi.spyOn(api, 'ambilLaporanKasMingguan').mockResolvedValue(laporan());
+    const ambil = vi
+      .spyOn(api, 'ambilBerkasLaporan')
+      .mockResolvedValue({ blob: new Blob(['x']), nama: 'laporan.pdf' });
+    URL.createObjectURL = vi.fn(() => 'blob:uji');
+    URL.revokeObjectURL = vi.fn();
+    gambarLayar('lapkas', profil({ peran: ['ama'] }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Ekspor Excel' }));
+    expect(ambil).toHaveBeenCalledWith('cash-weekly', 'year=2027&month=1', 'xlsx');
+    await userEvent.click(screen.getByRole('button', { name: '⛶ Mode presentasi' }));
+    expect(screen.queryByRole('button', { name: 'Ekspor Excel' })).toBeNull();
+  });
+
   it('pindah bulan memuat ulang; gerbang tertutup menampilkan sebabnya', async () => {
     const spy = vi.spyOn(api, 'ambilLaporanKasMingguan').mockImplementation(async (_y, m) =>
       m === 2

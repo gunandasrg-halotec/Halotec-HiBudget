@@ -24,6 +24,7 @@ import { RealisasiModule } from './realisasi/realisasi.module.js';
 import { SinkronisasiModule } from './sinkronisasi/sinkronisasi.module.js';
 import { PengingatModule } from './pengingat/pengingat.module.js';
 import { LaporanModule } from './laporan/laporan.module.js';
+import { EksporLaporanModule } from './laporan/ekspor/ekspor.module.js';
 import { AvrModule } from './laporan/avr/avr.module.js';
 import { LaporanKasMingguanModule } from './laporan/kas-mingguan.module.js';
 
@@ -58,6 +59,7 @@ import { LaporanKasMingguanModule } from './laporan/kas-mingguan.module.js';
     LaporanModule,
     AvrModule,
     LaporanKasMingguanModule,
+    EksporLaporanModule,
     KesehatanModule,
   ],
 })
