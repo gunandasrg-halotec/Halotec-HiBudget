@@ -1,0 +1,106 @@
+# Penerapan produksi HiBudget (SRS-O01, SRS-O02, SRS-O03) — hibudget.halotec.my.id
+#
+# Dijalankan di server dari /var/www/hibudget (akar repositori):
+#   docker compose -f infra/docker/compose.prod.yml --env-file .env up -d --build
+#
+# Lalu lintas: Traefik (TLS) → Caddy edge (/var/www/hibudget-deployment, templat `http`)
+#   → wadah `web` dengan alias `hibudget-app:3000` di jaringan `hibudget-backend`
+#   → `/api/*` diteruskan ke wadah `api:3000`.
+# Tidak ada port yang dibuka ke host; basis data hanya terjangkau di jaringan internal.
+#
+# Variabel wajib di .env (ditulis oleh alur .github/workflows/deploy.yml dari GitHub Secrets):
+#   DB_HOST, DB_NAME, DB_USER, DB_PASSWORD, JWT_SECRET
+# Opsional: DB_PORT, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM, SEED_ADMIN_EMAIL
+
+name: hibudget
+
+x-api-env: &api-env
+  NODE_ENV: production
+  TZ: Asia/Jakarta
+  DATABASE_URL: postgresql://${DB_USER:?}:${DB_PASSWORD:?}@${DB_HOST:?}:${DB_PORT:-5432}/${DB_NAME:?}?schema=public
+  JWT_SECRET: ${JWT_SECRET:?JWT_SECRET wajib diisi, minimal 32 karakter}
+  API_PORT: '3000'
+  APP_BASE_URL: https://hibudget.halotec.my.id
+  API_CORS_ORIGIN: https://hibudget.halotec.my.id
+  SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@halotec.co.id}
+  SEED_ADMIN_NAME: ${SEED_ADMIN_NAME:-Admin HiBudget}
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASS: ${SMTP_PASS:-}
+  SMTP_FROM: ${SMTP_FROM:-}
+
+services:
+  # PostgreSQL 17 khusus HiBudget (SRS-O01). Dipakai bila DB_HOST=db.
+  db:
+    image: postgres:17-alpine
+    container_name: hibudget-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:?}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+      POSTGRES_DB: ${DB_NAME:?}
+      TZ: Asia/Jakarta
+      PGTZ: UTC
+    volumes:
+      - hibudget-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${DB_USER} -d ${DB_NAME}']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [default]
+
+  # Langkah terpisah sebelum API dimulai (SRS-O03): migrasi lalu data awal (idempoten).
+  migrate:
+    build:
+      context: ../..
+      dockerfile: infra/docker/api.Dockerfile
+    image: hibudget-api:latest
+    environment: *api-env
+    command:
+      ['sh', '-c', 'pnpm --filter @hibudget/api db:deploy && pnpm --filter @hibudget/api db:seed']
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: 'no'
+    profiles: [migrate]
+    networks: [default]
+
+  api:
+    build:
+      context: ../..
+      dockerfile: infra/docker/api.Dockerfile
+    image: hibudget-api:latest
+    container_name: hibudget-api
+    restart: unless-stopped
+    environment: *api-env
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [default]
+
+  web:
+    build:
+      context: ../..
+      dockerfile: infra/docker/web.Dockerfile
+      args:
+        VITE_API_BASE_URL: /api/v1
+    image: hibudget-web:latest
+    container_name: hibudget-web
+    restart: unless-stopped
+    environment:
+      WEB_PORT: '3000'
+      API_UPSTREAM: api:3000
+    depends_on: [api]
+    networks:
+      default: {}
+      hibudget-backend:
+        aliases: [hibudget-app]
+
+volumes:
+  hibudget-db-data:
+
+networks:
+  hibudget-backend:
+    external: true

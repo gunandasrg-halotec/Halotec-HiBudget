@@ -1,11 +1,8 @@
 # Caddy menyajikan berkas statis web dan meneruskan /api ke wadah API (SRS-O01).
-#
-# SITE_ADDRESS menentukan alamat situs:
-# - kosong (bawaan) → `:80`, HTTP biasa; dipakai CI dan bila TLS diurus proksi lain di depan;
-# - nama domain, mis. `hibudget.halotec.my.id` → Caddy mengambil sertifikat TLS otomatis
-#   (port 80 dan 443 harus terbuka ke internet dan DNS domain menunjuk ke server).
+# TLS ditangani di depan (Traefik + Caddy edge server); wadah ini hanya HTTP.
+# Port dengar diatur WEB_PORT (bawaan 80; produksi 3000 sesuai alias hibudget-app:3000).
 
-{$SITE_ADDRESS::80} {
+:{$WEB_PORT:80} {
 	encode gzip
 
 	handle /api/* {
