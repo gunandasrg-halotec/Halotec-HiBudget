@@ -18,6 +18,7 @@ import {
 } from '../api';
 import { Catatan, Cip, Tab, type ItemTab, type RagamCip } from '../komponen';
 import { IsiHalaman, KepalaLayar } from './KepalaLayar';
+import { TabLabaRugi } from './anggaran-tahunan/TabLabaRugi';
 import { TabCapex } from './anggaran-tahunan/TabCapex';
 import { TabBiaya } from './anggaran-tahunan/TabBiaya';
 import { TabPendapatan } from './anggaran-tahunan/TabPendapatan';
@@ -44,10 +45,12 @@ export const TAB_TAHUNAN: (ItemTab & { cerita: string })[] = [
 export interface PropIsiTab {
   year: number;
   dok: RingkasanAnggaranTahunan;
+  pindahTab?: (kunci: string) => void;
 }
 
 /** Tab yang sudah dibangun; tab lain diisi cerita berikutnya. */
 export const ISI_TAB: Partial<Record<string, (p: PropIsiTab) => ReactNode>> = {
+  lr: (p) => <TabLabaRugi {...p} />,
   pend: (p) => <TabPendapatan {...p} />,
   hpp: (p) => <TabBiaya {...p} bagian="hpp" />,
   opex: (p) => <TabBiaya {...p} bagian="opex" />,
@@ -149,7 +152,7 @@ export function HalamanAnggaranTahunan() {
       <Tab className="mt-3.5" item={TAB_TAHUNAN} aktif={tab} onPilih={setTab} />
 
       {Isi && year !== null && dok ? (
-        Isi({ year, dok })
+        Isi({ year, dok, pindahTab: setTab })
       ) : (
         <Catatan>
           Tab <b>{tabAktif.label}</b> belum dibangun. Dijadwalkan pada <b>{tabAktif.cerita}</b>.
