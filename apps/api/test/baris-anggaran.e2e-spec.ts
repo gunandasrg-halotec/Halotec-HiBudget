@@ -230,4 +230,24 @@ describe('API-12/API-13 tab Pendapatan (FR-08)', () => {
       data: { status: 'draf' },
     });
   });
+
+  it('tab Beban Operasional: induk akun dan hak sunting menurut cakupan (US-21)', async () => {
+    await l.prisma.akun.create({
+      data: { code: '6-60000', name: 'Jakarta Office Expenses', type: 'opex', isGroup: true },
+    });
+    const staf = await masukSebagai(l, 'staff_mdn', 'medan');
+    const res = await minta(l, staf.kuki).get('annual/2027/lines?tab=opex');
+    expect(res.status).toBe(200);
+    expect(res.body.baris).toEqual([
+      expect.objectContaining({
+        code: '6-60101',
+        category: null,
+        induk: { code: '6-60000', name: 'Jakarta Office Expenses' },
+        bolehSunting: true,
+      }),
+    ]);
+    const jkt = await masukSebagai(l, 'staff_jkt', 'jakarta');
+    const lain = await minta(l, jkt.kuki).get('annual/2027/lines?tab=opex');
+    expect(lain.body.baris[0].bolehSunting).toBe(false);
+  });
 });

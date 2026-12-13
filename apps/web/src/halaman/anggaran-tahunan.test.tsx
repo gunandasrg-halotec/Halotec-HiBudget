@@ -55,9 +55,9 @@ describe('Layar Anggaran Tahunan', () => {
   it('berpindah tab dan menunjukkan catatan pengisian', async () => {
     vi.spyOn(api, 'ambilAnggaranTahunan').mockResolvedValue(dok());
     gambarLayar('tahunan', profil({ peran: ['amf'] }));
-    await userEvent.click(await screen.findByRole('tab', { name: 'HPP' }));
+    await userEvent.click(await screen.findByRole('tab', { name: 'CAPEX' }));
     expect(screen.getByText('Pengisian anggaran.')).toBeInTheDocument();
-    expect(screen.getByText('US-21')).toBeInTheDocument();
+    expect(screen.getByText('US-22')).toBeInTheDocument();
   });
 
   it('mengunci tabel saat dokumen menunggu persetujuan', async () => {

@@ -43,6 +43,8 @@ export interface BarisTab {
   type: JenisAkun;
   location: KodeLokasiAkun;
   kelompok: { code: string; name: string } | null;
+  /** Akun induk untuk pengelompokan tab (mockup `G[sec][].c`), contoh 5-31100 → 5-30000. */
+  induk: { code: string; name: string };
   category: KategoriPendapatan | null;
   /** Nilai Januari–Desember (string desimal, SRS §7). */
   bulan: string[];
@@ -65,6 +67,18 @@ export interface PerubahanSel {
 }
 
 const NOL = new Prisma.Decimal(0);
+
+/**
+ * Kode akun induk menurut susunan COA Halotec (`IS (Rp)`): dua digit pertama tetap, sisanya
+ * nol — `5-31100` → `5-30000`, `6-61000` → `6-60000`. Bagian 8/9 (Pendapatan & Beban Lain)
+ * berinduk langsung pada kepala bagiannya: `8-10000` → `8-00000` (mockup `G.lain`). Kode di
+ * luar pola dikembalikan apa adanya.
+ */
+export function kodeIndukAkun(kode: string): string {
+  const m = /^(\d)-(\d)\d{4}$/.exec(kode);
+  if (!m) return kode;
+  return m[1] === '8' || m[1] === '9' ? `${m[1]}-00000` : `${m[1]}-${m[2]}0000`;
+}
 const nolDuaBelas = () => Array.from({ length: 12 }, () => NOL);
 
 @Injectable()
@@ -94,6 +108,16 @@ export class BarisAnggaranService {
       nilai.set(k, bulan);
     }
 
+    const kodeInduk = [...new Set([...akun.values()].map((a) => kodeIndukAkun(a.code)))];
+    const namaInduk = new Map(
+      (
+        await this.prisma.akun.findMany({
+          where: { code: { in: kodeInduk } },
+          select: { code: true, name: true },
+        })
+      ).map((a) => [a.code, a.name]),
+    );
+
     const hasil: BarisTab[] = [];
     for (const a of [...akun.values()].sort((x, y) => x.code.localeCompare(y.code))) {
       const kategori: (KategoriPendapatan | null)[] =
@@ -111,6 +135,10 @@ export class BarisAnggaranService {
           type: a.type as JenisAkun,
           location: a.location as KodeLokasiAkun,
           kelompok: a.kelompok,
+          induk: {
+            code: kodeIndukAkun(a.code),
+            name: namaInduk.get(kodeIndukAkun(a.code)) ?? kodeIndukAkun(a.code),
+          },
           category: k,
           bulan: bulan.map((v) => v.toFixed(2)),
           total: bulan.reduce((s, v) => s.add(v), NOL).toFixed(2),
