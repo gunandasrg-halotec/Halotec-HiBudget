@@ -1,11 +1,16 @@
 /**
  * Tombol tarik piutang & hutang terbuka dari Jurnal (US-36, API-21, FR-35a). Tidak ada di
- * mockup `kasTahunanTab`; ditambahkan agar baris B1 (dan kelak D1, US-39) dapat diisi ulang
+ * mockup `kasTahunanTab`; ditambahkan agar baris B1 dan D1 (US-39) dapat diisi ulang
  * dari potret terbaru tanpa menghapus jadwal yang sudah diisi.
  */
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { BULAN_PANJANG, formatJutaRp } from '@hibudget/shared';
-import { GalatApi, tarikAgingKas, type HasilTarikAging } from '../../../api';
+import {
+  GalatApi,
+  tarikAgingKas,
+  type HasilTarikAging,
+  type HasilTarikPiutang,
+} from '../../../api';
 import { Tombol, useToast } from '../../../komponen';
 
 /** "2026-11-30" → "30 November 2026". */
@@ -14,12 +19,17 @@ function tanggalPanjang(iso: string): string {
   return `${h} ${BULAN_PANJANG[(b ?? 1) - 1]} ${t}`;
 }
 
-export function ringkasanTarik(h: HasilTarikAging): string {
-  const p = h.piutang;
+function ringkasanBagian(nama: string, p: HasilTarikPiutang | null): string {
+  if (!p) return `${nama}: belum ada data dari Jurnal.`;
   return (
-    `Piutang per ${tanggalPanjang(p.potret)}: ${p.total} baris (sisa ${formatJutaRp(p.sisa)} jt) — ` +
+    `${nama} per ${tanggalPanjang(p.potret)}: ${p.total} baris (sisa ${formatJutaRp(p.sisa)} jt) — ` +
     `${p.ditambah} ditambah, ${p.diperbarui} diperbarui, ${p.dihapus} dihapus.`
   );
+}
+
+/** Ringkasan toast API-21: piutang (B1) lalu hutang & kewajiban (D1, US-39). */
+export function ringkasanTarik(h: HasilTarikAging): string {
+  return `${ringkasanBagian('Piutang', h.piutang)} ${ringkasanBagian('Hutang', h.hutang)}`;
 }
 
 export function TombolTarikJurnal({ year }: { year: number }) {

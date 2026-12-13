@@ -847,6 +847,8 @@ export interface BagianKas extends DeretKas {
   keterangan: string;
   baris: BarisKas[];
   kelompok: KelompokKas[];
+  /** Peringatan kecil, mis. akun tanpa Aturan Waktu Kas pada D2 (RUL-06, US-40). */
+  peringatan?: string[];
 }
 export interface KasTahunan {
   tahun: number;
@@ -861,7 +863,13 @@ export interface KasTahunan {
   surplus: DeretKas;
   saldoAkhir: string[];
   saldoTerendah: { bulan: number; nilai: string };
-  memo: { piutang: string[] | null; piutangAwal: string | null; hutang: string[] | null };
+  memo: {
+    piutang: string[] | null;
+    piutangAwal: string | null;
+    hutang: string[] | null;
+    /** BR-20 — nilai Desember memo dokumen tahun lalu (US-41). */
+    bawaanTahunLalu: { piutang: string; hutang: string } | null;
+  };
 }
 
 export function ambilKasTahunan(year: number): Promise<KasTahunan> {
@@ -920,11 +928,16 @@ export interface HasilTarikPiutang {
   total: number;
   sisa: string;
 }
+/** Bagian hutang & kewajiban (D1) jawaban API-21 (US-39). */
+export type HasilTarikHutang = HasilTarikPiutang;
 export interface HasilTarikAging {
-  piutang: HasilTarikPiutang;
+  /** `null` bila belum ada potret piutang terbuka. */
+  piutang: HasilTarikPiutang | null;
+  /** `null` bila belum ada potret hutang terbuka (US-39). */
+  hutang: HasilTarikHutang | null;
 }
 
-/** API-21 — tarik piutang (dan kelak hutang) terbuka dari Jurnal ke anggaran kas tahunan. */
+/** API-21 — tarik piutang (B1) dan hutang & kewajiban (D1) terbuka dari Jurnal. */
 export function tarikAgingKas(year: number): Promise<HasilTarikAging> {
   return panggil<HasilTarikAging>(`/annual/${year}/cash/pull-aging`, { method: 'POST' });
 }

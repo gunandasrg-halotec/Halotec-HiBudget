@@ -62,6 +62,8 @@ export interface BagianKas extends DeretKas {
   keterangan: string;
   baris: BarisKas[];
   kelompok: KelompokKas[];
+  /** Peringatan kecil pada bagian, mis. akun tanpa aturan pada D2 (RUL-06, US-40). */
+  peringatan?: string[];
 }
 
 export interface KasTahunan {
@@ -80,5 +82,11 @@ export interface KasTahunan {
   saldoAkhir: string[];
   saldoTerendah: { bulan: number; nilai: string };
   /** Memo bawaan ke tahun berikutnya (US-41, RUL-11); kosong sampai dihitung. */
-  memo: { piutang: string[] | null; piutangAwal: string | null; hutang: string[] | null };
+  memo: {
+    piutang: string[] | null;
+    piutangAwal: string | null;
+    hutang: string[] | null;
+    /** BR-20 — nilai Desember memo dokumen tahun lalu (versi berlaku, selain itu terbaru). */
+    bawaanTahunLalu: { piutang: string; hutang: string } | null;
+  };
 }
