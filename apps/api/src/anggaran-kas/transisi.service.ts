@@ -7,8 +7,11 @@
  *
  * US-31: **tutup** — disetujui → ditutup oleh GAF Manajer **atau** Direktur, salah satu
  * cukup (FR-23c, K-20, K-21); catatan penutupan opsional disimpan di log audit (ENT-20
- * tidak memiliki kolom catatan). Ditutup mengunci dokumen (BR-21). Buka kembali menyusul
- * (US-32).
+ * tidak memiliki kolom catatan). Ditutup mengunci dokumen (BR-21).
+ *
+ * US-32: **buka kembali** — ditutup → disetujui, hanya Direktur (`buka_kembali_dokumen`,
+ * FR-23c, K-20, K-31); alasan wajib disimpan di ENT-20 `reopened_reason` dan log audit.
+ * `closedAt/By` dikosongkan; riwayat penutupan tetap di log audit (`anggaran_kas.tutup`).
  *
  * Setiap pembaruan bersyarat pada keadaan yang dibaca, sehingga dua keputusan bersamaan
  * tidak sama-sama lolos; audit dan baris `approval` ditulis dalam transaksi yang sama, dan
@@ -290,6 +293,62 @@ export class TransisiKasService {
       kepada: await penggunaBerperan(this.prisma, ['amf', 'gaf', 'dir']),
       oleh: aktor.id,
       keterangan: catatan ?? 'Ditutup dan terkunci.',
+    });
+  }
+
+  /** US-32 — membuka kembali dokumen yang ditutup menjadi disetujui (FR-23c, K-20). */
+  async bukaKembali(year: number, month: number, aktor: AktorKas, alasan: string): Promise<void> {
+    const dok = await this.anggaran.dokumen(year, month);
+    const sebutan = sebutanAnggaranKas(year, month);
+
+    await this.prisma.$transaction(async (tx) => {
+      const hasil = await tx.anggaranKasBulanan.updateMany({
+        where: { id: dok.id, status: 'ditutup' },
+        data: {
+          status: 'disetujui',
+          reopenedReason: alasan,
+          closedAt: null,
+          closedBy: null,
+          updatedBy: aktor.id,
+        },
+      });
+      if (hasil.count === 0) {
+        throw new ConflictException(
+          galat(
+            'ERR-03',
+            `${sebutan} berstatus ${dok.status}; hanya dokumen ditutup yang dapat dibuka kembali.`,
+          ),
+        );
+      }
+      await this.audit.catat(
+        {
+          actorUserId: aktor.id,
+          actorRole: aktor.peranAudit,
+          action: 'anggaran_kas.buka_kembali',
+          entity: 'monthly_cash_budget',
+          entityId: dok.id,
+          summary: `Membuka kembali ${sebutan}: ${alasan}`,
+          before: {
+            status: dok.status,
+            closedAt: dok.closedAt?.toISOString() ?? null,
+            closedBy: dok.closedBy,
+          },
+          after: { status: 'disetujui', alasan },
+        },
+        tx,
+      );
+    });
+
+    // FR-28: penyusun dan GAF Manajer diberi tahu; pelaku disaring pemberitahu.
+    await this.pemberitahu.beritahu({
+      peristiwa: 'dibuka',
+      docType: 'monthly_cash',
+      docId: dok.id,
+      sebutan,
+      tautan: 'kas',
+      kepada: await penggunaBerperan(this.prisma, ['amf', 'gaf']),
+      oleh: aktor.id,
+      keterangan: alasan,
     });
   }
 

@@ -34,6 +34,8 @@ export interface RingkasanAnggaranKas {
   diajukan: string | null;
   /** Alasan penolakan terakhir selama dokumen kembali ke draf (FR-26, mockup "Dikembalikan dengan catatan"). */
   catatanTolak: string | null;
+  /** Alasan pembukaan kembali terakhir (ENT-20 `reopened_reason`, US-32). */
+  catatanBukaKembali: string | null;
   hak: HakAnggaranKas;
 }
 
@@ -82,6 +84,7 @@ export class AnggaranKasService {
       },
       diajukan: dok.status === 'draf' ? null : (dok.submittedAt?.toISOString() ?? null),
       catatanTolak: tolak?.reason ?? null,
+      catatanBukaKembali: dok.reopenedReason,
       hak: hakAnggaranKas(penonton.peran, penonton.super, dok.status, disetujui),
     };
   }

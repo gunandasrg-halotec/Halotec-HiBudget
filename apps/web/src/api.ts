@@ -686,6 +686,17 @@ export function tutupAnggaranTahunan(
   });
 }
 
+/** US-32 — membuka kembali anggaran tahunan ditutup; khusus Direktur, alasan wajib (K-24). */
+export function bukaKembaliAnggaranTahunan(
+  year: number,
+  alasan: string,
+): Promise<RingkasanAnggaranTahunan> {
+  return panggil<RingkasanAnggaranTahunan>(`/annual/${year}/reopen`, {
+    method: 'POST',
+    body: JSON.stringify({ alasan }),
+  });
+}
+
 // ───────────────────────────────────────────────────────────────────────────────
 // US-62 — lonceng notifikasi dalam aplikasi (API-37, FR-28).
 // ───────────────────────────────────────────────────────────────────────────────
@@ -760,6 +771,8 @@ export interface RingkasanAnggaranKas {
   persetujuan: { gaf: string | null; dir: string | null };
   diajukan: string | null;
   catatanTolak: string | null;
+  /** Alasan pembukaan kembali terakhir (ENT-20 `reopened_reason`, US-32). */
+  catatanBukaKembali?: string | null;
   hak: { ajukan: boolean; setujui: boolean; tutup: boolean; bukaKembali: boolean };
 }
 

@@ -15,6 +15,12 @@
  * K-24); catatan penutupan opsional disimpan di log audit (ENT-14 tidak memiliki kolom
  * catatan). Setelah ditutup seluruh penyuntingan ditolak (BR-24): titik akhir nilai hanya
  * menerima draf/berlaku. Hanya Direktur yang dapat membuka kembali (US-32).
+ *
+ * US-32: **buka kembali** — ditutup → berlaku, hanya Direktur (kemampuan
+ * `buka_kembali_dokumen`, K-24, K-31), alasan wajib disimpan di ENT-14 `reopened_reason`
+ * dan di log audit. `closedAt/By` dikosongkan agar ringkasan tidak lagi tampil ditutup;
+ * riwayat penutupan tetap utuh di log audit (`anggaran_tahunan.tutup`). Dokumen berlaku
+ * dapat disesuaikan lagi (US-27) dan ditutup kembali.
  */
 import { ConflictException, ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -308,6 +314,66 @@ export class TransisiTahunanService {
       kepada: await penggunaBerperan(this.prisma, ['amf', 'gaf', 'dir']),
       oleh: aktor.id,
       keterangan: catatan ?? 'Ditutup dan terkunci.',
+    });
+  }
+
+  /**
+   * US-32 — membuka kembali dokumen yang ditutup (FR-14j, FR-23c, BR-24, K-24). Pembaruan
+   * bersyarat pada status ditutup agar dua pembukaan bersamaan tidak sama-sama lolos.
+   */
+  async bukaKembali(year: number, aktor: AktorTransisi, alasan: string): Promise<void> {
+    const { tahun, dok } = await this.anggaran.dokumen(year);
+    const sebutan = `Anggaran Tahunan ${year} versi ${dok.version}`;
+
+    await this.prisma.$transaction(async (tx) => {
+      const hasil = await tx.anggaranTahunan.updateMany({
+        where: { id: dok.id, status: 'ditutup' },
+        data: {
+          status: 'berlaku',
+          reopenedReason: alasan,
+          closedAt: null,
+          closedBy: null,
+          updatedBy: aktor.id,
+        },
+      });
+      if (hasil.count === 0) {
+        throw new ConflictException(
+          galat(
+            'ERR-03',
+            `${sebutan} berstatus ${dok.status}; hanya dokumen ditutup yang dapat dibuka kembali.`,
+          ),
+        );
+      }
+      await selaraskanStatusTahun(tx, tahun.id, 'berlaku');
+      await this.audit.catat(
+        {
+          actorUserId: aktor.id,
+          actorRole: aktor.peran,
+          action: 'anggaran_tahunan.buka_kembali',
+          entity: 'annual_budget',
+          entityId: dok.id,
+          summary: `Membuka kembali ${sebutan}: ${alasan}`,
+          before: {
+            status: dok.status,
+            closedAt: dok.closedAt?.toISOString() ?? null,
+            closedBy: dok.closedBy,
+          },
+          after: { status: 'berlaku', alasan },
+        },
+        tx,
+      );
+    });
+
+    // FR-28: penyusun dan GAF Manajer diberi tahu; pelaku disaring pemberitahu.
+    await this.pemberitahu.beritahu({
+      peristiwa: 'dibuka',
+      docType: 'annual',
+      docId: dok.id,
+      sebutan,
+      tautan: 'tahunan',
+      kepada: await penggunaBerperan(this.prisma, ['amf', 'gaf']),
+      oleh: aktor.id,
+      keterangan: alasan,
     });
   }
 
