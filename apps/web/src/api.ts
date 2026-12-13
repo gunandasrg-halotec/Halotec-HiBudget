@@ -847,6 +847,8 @@ export interface BagianKas extends DeretKas {
   keterangan: string;
   baris: BarisKas[];
   kelompok: KelompokKas[];
+  /** Peringatan kecil, mis. akun tanpa Aturan Waktu Kas pada D2 (RUL-06, US-40). */
+  peringatan?: string[];
 }
 export interface KasTahunan {
   tahun: number;

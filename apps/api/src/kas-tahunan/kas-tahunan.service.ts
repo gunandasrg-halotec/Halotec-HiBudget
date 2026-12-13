@@ -136,7 +136,7 @@ export class KasTahunanService {
     const ketPiutang = await keteranganPiutang(this.prisma, year, tersimpan);
 
     const perBagian = new Map<KodeBagian, BarisKas[]>(KODE_BAGIAN.map((k) => [k, []]));
-    for (const [k, daftar] of Object.entries(turunan) as [KodeBagian, BarisKas[]][]) {
+    for (const [k, daftar] of Object.entries(turunan.baris) as [KodeBagian, BarisKas[]][]) {
       perBagian.get(k)!.push(...daftar);
     }
     for (const b of tersimpan) {
@@ -161,7 +161,15 @@ export class KasTahunanService {
       const baris = perBagian.get(kode)!;
       const bulan = baris.reduce((s, b) => tambahBulan(s, keDecimal(b)), nolBulan());
       nilaiBagian[kode] = bulan;
-      return { kode, ...kepalaBagian(kode, year), baris, kelompok: [], ...deretKas(bulan) };
+      const peringatan = turunan.peringatan[kode];
+      return {
+        kode,
+        ...kepalaBagian(kode, year),
+        baris,
+        kelompok: [],
+        ...(peringatan?.length ? { peringatan } : {}),
+        ...deretKas(bulan),
+      };
     });
     // US-37 — B2 per kategori pendapatan + rekonsiliasi RUL-12.
     await susunKelompokB2(

@@ -192,7 +192,8 @@ export function TabKasTahunan({ year }: { year: number; dok: RingkasanAnggaranTa
   };
 
   const bagian = (b: BagianKas) => {
-    const adaRincian = b.baris.length > 0 || b.kelompok.length > 0;
+    // D3 tidak punya rincian pada mockup; barisnya hanya membawa nilai CAPEX (US-40).
+    const adaRincian = b.kode !== 'D3' && (b.baris.length > 0 || b.kelompok.length > 0);
     return [
       <Baris key={b.kode} ragam="kelompok">
         <td className="lekat2">
@@ -212,6 +213,11 @@ export function TabKasTahunan({ year }: { year: number; dok: RingkasanAnggaranTa
         </td>
         <td>
           <Sumber sumber={b.sumber} keterangan={b.keterangan} />
+          {b.peringatan?.map((p) => (
+            <div key={p} role="note" className="text-xs font-normal text-ingat">
+              ⚠ {p}
+            </div>
+          ))}
         </td>
         <SelDeret bulan={b.bulan} total={b.total} />
       </Baris>,
