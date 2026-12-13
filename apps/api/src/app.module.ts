@@ -18,6 +18,7 @@ import { CapexModule } from './capex/capex.module.js';
 import { BarisAnggaranModule } from './baris-anggaran/baris-anggaran.module.js';
 import { LabaRugiModule } from './laba-rugi/laba-rugi.module.js';
 import { PersetujuanModule } from './persetujuan/persetujuan.module.js';
+import { KasTahunanModule } from './kas-tahunan/kas-tahunan.module.js';
 
 @Module({
   imports: [
@@ -42,6 +43,7 @@ import { PersetujuanModule } from './persetujuan/persetujuan.module.js';
     BarisAnggaranModule,
     LabaRugiModule,
     PersetujuanModule,
+    KasTahunanModule,
     KesehatanModule,
   ],
 })

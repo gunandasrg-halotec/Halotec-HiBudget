@@ -66,7 +66,7 @@ describe('Layar Anggaran Tahunan', () => {
     expect(screen.getByText('Pengisian anggaran.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('tab', { name: 'Kas Tahunan' }));
     expect(screen.queryByText('Pengisian anggaran.')).not.toBeInTheDocument();
-    expect(screen.getByText('US-35')).toBeInTheDocument();
+    expect(await screen.findByText('A. SALDO AWAL KAS')).toBeInTheDocument();
   });
 
   it('mengunci tabel saat dokumen menunggu persetujuan', async () => {
