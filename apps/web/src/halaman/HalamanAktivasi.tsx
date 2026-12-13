@@ -6,16 +6,7 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { GalatApi, aktifkanAkun, periksaUndangan, setelUlangKataSandi } from '../api';
 import type { KeadaanUndangan } from '../api';
-import {
-  Bidang,
-  Catatan,
-  IsiKartu,
-  Isian,
-  IsianKataSandi,
-  Kartu,
-  KepalaKartu,
-  Tombol,
-} from '../komponen';
+import { Bidang, Catatan, IsiKartu, IsianKataSandi, Kartu, KepalaKartu, Tombol } from '../komponen';
 
 export const PANJANG_KATA_SANDI_MINIMUM = 12;
 
