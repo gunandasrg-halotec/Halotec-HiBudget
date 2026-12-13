@@ -26,6 +26,7 @@ import { useRute } from '../../tataletak/rute';
 import { SelIsian, SelNilai, juta } from './sel';
 import { TombolTarikJurnal } from './kas/TombolTarikJurnal';
 import { TandaKategoriKas, useRencanaInvoice } from './ModalRencanaInvoice';
+import { ModalBarisKas, TombolHapusBarisKas, type BagianManualKas } from './ModalBarisKas';
 
 function pesanGalat(e: unknown): string {
   return e instanceof GalatApi ? e.message : 'Anggaran kas tahunan gagal dimuat.';
@@ -97,6 +98,8 @@ export function TabKasTahunan({ year }: { year: number; dok: RingkasanAnggaranTa
     queryFn: () => ambilKasTahunan(year),
   });
   const [terbuka, setTerbuka] = useState<Set<string>>(new Set());
+  // US-38 — bagian yang sedang ditambah baris manualnya.
+  const [tambahDi, setTambahDi] = useState<BagianManualKas | null>(null);
   const segarkan = () => void klien.invalidateQueries({ queryKey: ['kas-tahunan', year] });
 
   const mutasiSel = useMutation({
@@ -137,6 +140,9 @@ export function TabKasTahunan({ year }: { year: number; dok: RingkasanAnggaranTa
       <td className="lekat2" style={{ paddingLeft: indent }}>
         {b.label}
         {invoice.tombolHapus(b)}
+        {boleh && b.dapatDihapus ? (
+          <TombolHapusBarisKas year={year} baris={b} onDihapus={segarkan} />
+        ) : null}
       </td>
       <td>
         <Sumber sumber={b.sumber} keterangan={b.keterangan} />
@@ -189,7 +195,21 @@ export function TabKasTahunan({ year }: { year: number; dok: RingkasanAnggaranTa
     const adaRincian = b.baris.length > 0 || b.kelompok.length > 0;
     return [
       <Baris key={b.kode} ragam="kelompok">
-        <td className="lekat2">{adaRincian ? pemicu(b.kode, b.label) : b.label}</td>
+        <td className="lekat2">
+          {adaRincian ? pemicu(b.kode, b.label) : b.label}
+          {boleh && (b.kode === 'B3' || b.kode === 'D4') ? (
+            <>
+              {' '}
+              <TombolTautan
+                className="font-normal"
+                aria-label={`Tambah baris ${b.kode}`}
+                onClick={() => setTambahDi(b.kode as BagianManualKas)}
+              >
+                + baris
+              </TombolTautan>
+            </>
+          ) : null}
+        </td>
         <td>
           <Sumber sumber={b.sumber} keterangan={b.keterangan} />
         </td>
@@ -247,6 +267,15 @@ export function TabKasTahunan({ year }: { year: number; dok: RingkasanAnggaranTa
       {error ? <Catatan ragam="bahaya">{pesanGalat(error)}</Catatan> : null}
       {data ? <TabelKas data={data} bagian={bagian} judulBagian={judulBagian} /> : null}
       {invoice.modal}
+      <ModalBarisKas
+        year={year}
+        bagian={tambahDi}
+        onTutup={() => setTambahDi(null)}
+        onDitambah={(kode) => {
+          setTerbuka((t) => new Set(t).add(kode));
+          segarkan();
+        }}
+      />
       {data ? (
         <p className="mt-2 text-xs text-redup">
           Rupiah juta. Saldo kas terendah pada{' '}

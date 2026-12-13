@@ -928,3 +928,19 @@ export interface HasilTarikAging {
 export function tarikAgingKas(year: number): Promise<HasilTarikAging> {
   return panggil<HasilTarikAging>(`/annual/${year}/cash/pull-aging`, { method: 'POST' });
 }
+
+/** US-38 — menambah baris manual B3 (penerimaan lain) atau D4 (pajak & setoran lain). */
+export function tambahBarisKas(
+  year: number,
+  badan: { section: 'B3' | 'D4'; label: string },
+): Promise<BarisKas> {
+  return panggil<BarisKas>(`/annual/${year}/cash/lines`, {
+    method: 'POST',
+    body: JSON.stringify(badan),
+  });
+}
+
+/** US-38 — menghapus baris manual B3/D4 beserta jadwalnya. */
+export function hapusBarisKas(year: number, id: string): Promise<{ dihapus: string }> {
+  return panggil<{ dihapus: string }>(`/annual/${year}/cash/lines/${id}`, { method: 'DELETE' });
+}

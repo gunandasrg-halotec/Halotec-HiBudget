@@ -8,6 +8,7 @@
 import type { PrismaService } from '../prisma/prisma.service.js';
 import type { KodeBagian } from './hitung.js';
 import type { BarisKas } from './tipe.js';
+import { turunanB3 } from './bunga.js';
 
 export interface KonteksTurunan {
   prisma: PrismaService;
@@ -17,7 +18,7 @@ export interface KonteksTurunan {
 }
 
 export async function barisTurunan(
-  _k: KonteksTurunan,
+  k: KonteksTurunan,
 ): Promise<Partial<Record<KodeBagian, BarisKas[]>>> {
-  return {};
+  return { ...(await turunanB3(k)) };
 }
