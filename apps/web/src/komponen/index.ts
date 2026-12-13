@@ -21,3 +21,4 @@ export { Modal } from './Modal';
 export { PenyediaToast, useToast } from './Toast';
 export { TombolTautan } from './TombolTautan';
 export { Serapan, TEKS_SERAPAN_RENDAH } from './Serapan';
+export { PenandaSumberData } from './PenandaSumber';

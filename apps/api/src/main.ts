@@ -5,10 +5,13 @@ import { Logger } from '@nestjs/common';
 import fastifyCookie from '@fastify/cookie';
 import { ZodValidationPipe } from 'nestjs-zod';
 import { AppModule } from './app.module.js';
-import { AWALAN_API } from './konstanta.js';
+import { AWALAN_API, BATAS_BADAN_PERMINTAAN } from './konstanta.js';
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create<NestFastifyApplication>(AppModule, new FastifyAdapter());
+  const app = await NestFactory.create<NestFastifyApplication>(
+    AppModule,
+    new FastifyAdapter({ bodyLimit: BATAS_BADAN_PERMINTAAN }),
+  );
 
   app.setGlobalPrefix(AWALAN_API);
 

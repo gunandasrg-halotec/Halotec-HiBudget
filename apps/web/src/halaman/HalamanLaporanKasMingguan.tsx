@@ -23,6 +23,7 @@ import {
   Kartu,
   KepalaKartu,
   IsiKartu,
+  PenandaSumberData,
   Tabel,
   Tombol,
 } from '../komponen';
@@ -282,6 +283,7 @@ export function HalamanLaporanKasMingguan() {
           ) : null
         }
       />
+      <PenandaSumberData />
       {pemilih}
       {error ? <Catatan ragam="bahaya">{pesanGalat(error)}</Catatan> : null}
       {data && !data.gerbang.terbuka ? (

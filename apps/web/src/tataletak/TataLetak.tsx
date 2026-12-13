@@ -5,7 +5,7 @@
 import { useEffect } from 'react';
 import type { KodePeran } from '@hibudget/shared';
 import { useQuery } from '@tanstack/react-query';
-import { ambilKesehatan, ambilTahunAnggaran } from '../api';
+import { ambilKesehatan, ambilSumberData, ambilTahunAnggaran } from '../api';
 import { Catatan, Kartu, IsiKartu, KepalaKartu, PenyediaToast } from '../komponen';
 import { GaleriKomponen } from '../halaman/GaleriKomponen';
 import { HalamanAkun } from '../halaman/HalamanAkun';
@@ -95,10 +95,18 @@ export function TataLetak() {
   // "Satu tahun aktif" (US-13): tahun terbaru yang belum ditutup, ditetapkan API.
   const { data: tahun } = useQuery({ queryKey: ['tahun-anggaran'], queryFn: ambilTahunAnggaran });
 
-  // Status Jurnal yang sesungguhnya berasal dari US-33; sementara ini diambil dari
-  // kesiapan API dan basis data agar lencananya hidup.
-  const statusJurnal: StatusJurnal =
-    data?.basisData === 'ok'
+  // FR-36b — lencana sumber data realisasi dari `GET /sync/source` (sinkron MCP atau impor CSV).
+  // Bila status sumber belum terbaca, lencana memakai kesiapan API dan basis data.
+  const { data: sumber } = useQuery({ queryKey: ['sumber-data'], queryFn: ambilSumberData });
+  const tanggalPendek = (iso: string | null) =>
+    (iso ? new Date(iso) : new Date()).toLocaleDateString('id-ID');
+  const statusJurnal: StatusJurnal = sumber
+    ? sumber.sumber === 'csv'
+      ? { keadaan: 'csv', waktu: tanggalPendek(sumber.diperbarui) }
+      : sumber.sumber === 'mcp' && sumber.mcpTersedia
+        ? { keadaan: 'sinkron', waktu: tanggalPendek(sumber.diperbarui) }
+        : { keadaan: 'tidak-tersedia' }
+    : data?.basisData === 'ok'
       ? { keadaan: 'sinkron', waktu: new Date().toLocaleDateString('id-ID') }
       : { keadaan: 'tidak-tersedia' };
 

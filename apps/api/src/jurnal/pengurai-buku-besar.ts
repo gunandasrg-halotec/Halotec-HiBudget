@@ -49,12 +49,6 @@ export function uraiTanggal(nilai: string): Date {
   return new Date(Date.UTC(tahun, bulan - 1, hari, 12));
 }
 
-function uraiUang(nilai: string | undefined): Uang {
-  const bersih = (nilai ?? '').trim();
-  if (bersih === '') return NOL;
-  return new Uang(bersih);
-}
-
 /** Membuang awalan `NO. ` pada nomor invoice agar nomor yang sama tidak terhitung dua kali. */
 export function normalkanNomorInvoice(nomor: string): string {
   return nomor.trim().replace(/^NO\.\s*/i, '');
@@ -107,40 +101,181 @@ export function bersaldoKredit(kode: string): boolean {
   return ['2', '3', '4', '8'].includes(kode[0] ?? '');
 }
 
-export function uraiBarisBukuBesar(isi: string): BarisBukuBesar[] {
-  const rekaman = parse(isi, {
-    columns: true,
+/**
+ * Pemetaan kolom berkas buku besar (US-64, FR-36a). Nilai kolom berupa nama kepala kolom
+ * pada berkas; `null` = tidak dipakai. Ekspor Jurnal baku memakai `PEMETAAN_JURNAL`.
+ */
+export type FormatTanggal = 'dd/mm/yyyy' | 'dd-mm-yyyy' | 'yyyy-mm-dd';
+export type FormatAngka = 'titik' | 'koma';
+
+export interface PemetaanKolom {
+  /** Kolom gabungan `(1-11200) Nama akun`; dipakai bila `kodeAkun` kosong. */
+  akun: string | null;
+  kodeAkun: string | null;
+  namaAkun: string | null;
+  tanggal: string | null;
+  transaksi: string | null;
+  nomor: string | null;
+  keterangan: string | null;
+  debit: string | null;
+  kredit: string | null;
+  saldo: string | null;
+  produk: string | null;
+  tags: string | null;
+  formatTanggal: FormatTanggal;
+  /** `titik` = `1234.56` (ekspor Jurnal); `koma` = `1.234,56`. */
+  formatAngka: FormatAngka;
+}
+
+export const PEMETAAN_JURNAL: PemetaanKolom = {
+  akun: 'Nama Akun',
+  kodeAkun: null,
+  namaAkun: null,
+  tanggal: 'Tanggal',
+  transaksi: 'Transaksi',
+  nomor: 'Nomor',
+  keterangan: 'Keterangan',
+  debit: 'Debit',
+  kredit: 'Kredit',
+  saldo: 'Saldo',
+  produk: null,
+  tags: 'Tags',
+  formatTanggal: 'dd/mm/yyyy',
+  formatAngka: 'titik',
+};
+
+export interface GalatBaris {
+  /** Nomor baris data (baris pertama setelah kepala = 1). */
+  baris: number;
+  pesan: string;
+}
+
+export interface HasilUraiBaris {
+  baris: BarisBukuBesar[];
+  galat: GalatBaris[];
+  /** Baris tanpa kode akun yang dapat dibaca (mis. baris ringkasan); tidak dihitung galat. */
+  dilewati: number;
+}
+
+/** Mengurai tanggal menurut `format`; Date tengah hari UTC. */
+export function uraiTanggalFormat(nilai: string, format: FormatTanggal): Date {
+  const bersih = nilai.trim();
+  const pemisah = format === 'dd/mm/yyyy' ? '/' : '-';
+  const bagian = bersih.split(pemisah).map((x) => x.trim());
+  if (bagian.length !== 3 || bagian.some((x) => !/^\d+$/.test(x))) {
+    throw new Error(`Tanggal tidak dikenal: "${nilai}"`);
+  }
+  const [a, b, c] = bagian.map(Number) as [number, number, number];
+  const [hari, bulan, tahun] = format === 'yyyy-mm-dd' ? [c, b, a] : [a, b, c];
+  const tgl = new Date(Date.UTC(tahun, bulan - 1, hari, 12));
+  if (
+    tgl.getUTCFullYear() !== tahun ||
+    tgl.getUTCMonth() !== bulan - 1 ||
+    tgl.getUTCDate() !== hari ||
+    tahun < 1900
+  ) {
+    throw new Error(`Tanggal tidak dikenal: "${nilai}"`);
+  }
+  return tgl;
+}
+
+/** Mengurai angka menurut `format`; kosong = 0. Melempar bila bukan angka. */
+export function uraiUangFormat(nilai: string | undefined, format: FormatAngka): Uang {
+  let bersih = (nilai ?? '').trim().replace(/\s/g, '');
+  if (bersih === '') return NOL;
+  if (format === 'koma') bersih = bersih.replace(/\./g, '').replace(',', '.');
+  if (!/^-?\d+(\.\d+)?$/.test(bersih)) throw new Error(`Angka tidak dikenal: "${nilai}"`);
+  return new Uang(bersih);
+}
+
+/** Membaca berkas CSV mentah menjadi kepala kolom dan baris (pemisah koma, titik koma, atau tab). */
+export function bacaCsvMentah(isi: string): { kolom: string[]; rekaman: string[][] } {
+  const barisPertama = isi.replace(/^\uFEFF/, '').split(/\r?\n/, 1)[0] ?? '';
+  const hitung = (c: string) => barisPertama.split(c).length - 1;
+  const pemisah = [',', ';', '\t'].sort((x, y) => hitung(y) - hitung(x))[0]!;
+  const semua = parse(isi, {
+    columns: false,
     skip_empty_lines: true,
     bom: true,
     trim: false,
     relax_column_count: true,
-  }) as Record<string, string>[];
+    delimiter: pemisah,
+  }) as string[][];
+  const [kepala, ...rekaman] = semua;
+  return { kolom: (kepala ?? []).map((k) => k.trim()), rekaman };
+}
+
+/** Mengurai buku besar memakai pemetaan kolom; galat per baris dikumpulkan, tidak dilempar. */
+export function uraiBarisDenganPemetaan(isi: string, peta: PemetaanKolom): HasilUraiBaris {
+  const { kolom, rekaman } = bacaCsvMentah(isi);
+  const indeks = (nama: string | null): number => (nama === null ? -1 : kolom.indexOf(nama));
+  const ambil = (r: string[], i: number): string => (i >= 0 ? (r[i] ?? '') : '');
+  const ix = {
+    akun: indeks(peta.akun),
+    kode: indeks(peta.kodeAkun),
+    nama: indeks(peta.namaAkun),
+    tanggal: indeks(peta.tanggal),
+    transaksi: indeks(peta.transaksi),
+    nomor: indeks(peta.nomor),
+    keterangan: indeks(peta.keterangan),
+    debit: indeks(peta.debit),
+    kredit: indeks(peta.kredit),
+    saldo: indeks(peta.saldo),
+    produk: indeks(peta.produk),
+    tags: indeks(peta.tags),
+  };
 
   const baris: BarisBukuBesar[] = [];
+  const galat: GalatBaris[] = [];
+  let dilewati = 0;
 
-  for (const r of rekaman) {
-    const akun = uraiKodeAkun(r['Nama Akun'] ?? '');
-    if (!akun) continue; // baris ringkasan atau kosong
+  rekaman.forEach((r, i) => {
+    let akun: AkunJurnal | null;
+    if (ix.kode >= 0) {
+      const kode = ambil(r, ix.kode).trim();
+      akun = /^\d-\d+$/.test(kode) ? { kode, nama: ambil(r, ix.nama).trim() } : null;
+    } else {
+      akun = uraiKodeAkun(ambil(r, ix.akun));
+    }
+    if (!akun) {
+      dilewati++;
+      return;
+    }
+    try {
+      baris.push({
+        kodeAkun: akun.kode,
+        namaAkun: akun.nama,
+        tanggal: uraiTanggalFormat(ambil(r, ix.tanggal), peta.formatTanggal),
+        transaksi: ambil(r, ix.transaksi).trim(),
+        nomor: ambil(r, ix.nomor).trim(),
+        keterangan: ambil(r, ix.keterangan).trim(),
+        debit: uraiUangFormat(ambil(r, ix.debit), peta.formatAngka),
+        kredit: uraiUangFormat(ambil(r, ix.kredit), peta.formatAngka),
+        saldo: uraiUangFormat(ambil(r, ix.saldo), peta.formatAngka),
+        tags: ambil(r, ix.tags).trim(),
+        produk: ambil(r, ix.produk).trim(),
+      });
+    } catch (e) {
+      galat.push({ baris: i + 1, pesan: e instanceof Error ? e.message : String(e) });
+    }
+  });
+  return { baris, galat, dilewati };
+}
 
-    baris.push({
-      kodeAkun: akun.kode,
-      namaAkun: akun.nama,
-      tanggal: uraiTanggal(r['Tanggal'] ?? ''),
-      transaksi: (r['Transaksi'] ?? '').trim(),
-      nomor: (r['Nomor'] ?? '').trim(),
-      keterangan: (r['Keterangan'] ?? '').trim(),
-      debit: uraiUang(r['Debit']),
-      kredit: uraiUang(r['Kredit']),
-      saldo: uraiUang(r['Saldo']),
-      tags: (r['Tags'] ?? '').trim(),
-    });
+export function uraiBarisBukuBesar(isi: string): BarisBukuBesar[] {
+  const hasil = uraiBarisDenganPemetaan(isi, PEMETAAN_JURNAL);
+  if (hasil.galat.length > 0) {
+    throw new Error(`Baris ${hasil.galat[0]!.baris}: ${hasil.galat[0]!.pesan}`);
   }
-
-  return baris;
+  return hasil.baris;
 }
 
 export function uraiBukuBesar(isi: string): HasilUraiBukuBesar {
-  const baris = uraiBarisBukuBesar(isi);
+  return agregasiBukuBesar(uraiBarisBukuBesar(isi));
+}
+
+/** Meringkas baris buku besar menjadi realisasi, invoice, penerimaan, saldo bank (SRS-T04). */
+export function agregasiBukuBesar(baris: BarisBukuBesar[]): HasilUraiBukuBesar {
   if (baris.length === 0) throw new Error('Buku besar kosong atau formatnya tidak dikenal.');
 
   const akun = new Map<string, AkunJurnal>();

@@ -32,8 +32,27 @@ export interface HasilTarik {
   counts: Record<string, number>;
 }
 
+/** Pembatas penarikan: dipakai impor CSV (US-66), yang hanya mencakup satu tahun dan rentang bulan. */
+export interface OpsiTarik {
+  /** Sumber yang dicatat pada baris `real_*`; bawaan `mcp`. */
+  sumber?: SumberData;
+  tahun?: number;
+  dariBulan?: number;
+  sampaiBulan?: number;
+  /** Lewati umur piutang/hutang (buku besar tidak memuatnya, BR-29). */
+  tanpaUmur?: boolean;
+}
+
+interface RencanaTahun {
+  id: string;
+  year: number;
+  dariBulan: number;
+  sampaiBulan: number;
+  gerbang: GerbangRealisasi;
+}
+
 interface BahanTahun {
-  r: { id: string; year: number; sampaiBulan: number; gerbang: GerbangRealisasi };
+  r: RencanaTahun;
   bulanKas: number[];
   dari: Date;
   sampai: Date;
@@ -64,7 +83,9 @@ export class SalinanRealisasiService {
     runId: string,
     gateway: JurnalGateway,
     hariIni: Date = new Date(),
+    opsi: OpsiTarik = {},
   ): Promise<HasilTarik> {
+    const sumber = opsi.sumber ?? SumberData.mcp;
     const { tahun: tahunIni, bulan: bulanIni } = tanggalJakarta(hariIni);
     const tanggalPotret = new Date(
       Date.UTC(tahunIni, bulanIni - 1, tanggalJakarta(hariIni).hari, 12),
@@ -75,10 +96,10 @@ export class SalinanRealisasiService {
       select: { id: true, year: true },
       orderBy: { year: 'asc' },
     });
-    const rencana: { id: string; year: number; sampaiBulan: number; gerbang: GerbangRealisasi }[] =
-      [];
+    const rencana: RencanaTahun[] = [];
     const tahunDilewati: { tahun: number; sebab: string }[] = [];
     for (const t of tahunAda) {
+      if (opsi.tahun !== undefined && t.year !== opsi.tahun) continue;
       const g = await this.gerbang.baca(t.year);
       if (!g.akrual.terbuka) {
         tahunDilewati.push({
@@ -87,12 +108,14 @@ export class SalinanRealisasiService {
         });
         continue;
       }
-      const sampaiBulan = t.year < tahunIni ? 12 : t.year === tahunIni ? bulanIni : 0;
-      if (sampaiBulan === 0) {
+      const sampaiBerjalan = t.year < tahunIni ? 12 : t.year === tahunIni ? bulanIni : 0;
+      const sampaiBulan = Math.min(sampaiBerjalan, opsi.sampaiBulan ?? 12);
+      const dariBulan = opsi.dariBulan ?? 1;
+      if (sampaiBulan === 0 || dariBulan > sampaiBulan) {
         tahunDilewati.push({ tahun: t.year, sebab: `Tahun ${t.year} belum dimulai.` });
         continue;
       }
-      rencana.push({ id: t.id, year: t.year, sampaiBulan, gerbang: g });
+      rencana.push({ id: t.id, year: t.year, dariBulan, sampaiBulan, gerbang: g });
     }
 
     // ── 2. Tarik semuanya dulu (tanpa menulis apa pun) ─────────────────────────
@@ -101,17 +124,19 @@ export class SalinanRealisasiService {
     const perTahun: BahanTahun[] = [];
     for (const r of rencana) {
       const bulanKas = r.gerbang.bulan
-        .filter((b) => b.bulan <= r.sampaiBulan && b.kas.terbuka)
+        .filter((b) => b.bulan >= r.dariBulan && b.bulan <= r.sampaiBulan && b.kas.terbuka)
         .map((b) => b.bulan);
-      const dari = awalBulan(r.year, 1);
+      const dari = awalBulan(r.year, r.dariBulan);
       const sampai = akhirBulan(r.year, r.sampaiBulan);
-      const labaRugi = await gateway.labaRugiBulanan(r.year, 1, r.sampaiBulan);
+      const labaRugi = await gateway.labaRugiBulanan(r.year, r.dariBulan, r.sampaiBulan);
       const invoice = await gateway.invoicePenjualan(dari, sampai);
       const aset = await gateway.perolehanAset(dari, sampai);
       const semuaPenerimaan = bulanKas.length
         ? await gateway.penerimaanPembayaran(dari, sampai)
         : [];
-      const semuaSaldo = bulanKas.length ? await gateway.saldoBank(r.year, 1, r.sampaiBulan) : [];
+      const semuaSaldo = bulanKas.length
+        ? await gateway.saldoBank(r.year, r.dariBulan, r.sampaiBulan)
+        : [];
       perTahun.push({
         r,
         bulanKas,
@@ -126,8 +151,8 @@ export class SalinanRealisasiService {
         saldo: semuaSaldo.filter((s) => bulanKas.includes(s.bulan)),
       });
     }
-    const piutang = await gateway.umurPiutang(tanggalPotret);
-    const hutang = await gateway.umurHutang(tanggalPotret);
+    const piutang = opsi.tanpaUmur ? [] : await gateway.umurPiutang(tanggalPotret);
+    const hutang = opsi.tanpaUmur ? [] : await gateway.umurHutang(tanggalPotret);
 
     // ── 3. Tulis dalam satu transaksi (SRS-I04) ────────────────────────────────
     const counts: Record<string, number> = {
@@ -175,7 +200,7 @@ export class SalinanRealisasiService {
           const { r } = x;
           // Akrual per akun per bulan (FR-31)
           await trx.realisasiAkunBulan.deleteMany({
-            where: { fiscalYearId: r.id, month: { gte: 1, lte: r.sampaiBulan } },
+            where: { fiscalYearId: r.id, month: { gte: r.dariBulan, lte: r.sampaiBulan } },
           });
           const barisLr: Prisma.RealisasiAkunBulanCreateManyInput[] = [];
           for (const lr of x.labaRugi) {
@@ -189,23 +214,54 @@ export class SalinanRealisasiService {
               accountId,
               month: lr.bulan,
               amount: lr.jumlah,
-              source: SumberData.mcp,
+              source: sumber,
               syncRunId: runId,
             });
           }
           await trx.realisasiAkunBulan.createMany({ data: barisLr });
           counts.labaRugi! += barisLr.length;
 
-          // Invoice (FR-32) — pemetaan produk → proyek (SRS-I06, K-16)
+          // Invoice (FR-32) — pemetaan produk → proyek (SRS-I06, K-16). Buku besar tidak memuat
+          // produk, maka pemetaan invoice yang sudah ada dipertahankan menurut nomornya.
+          const pemetaanLama = new Map<
+            string,
+            {
+              projectId: string | null;
+              customer: string | null;
+              produkId: string | null;
+              produkNama: string | null;
+            }
+          >();
+          if (sumber === SumberData.csv) {
+            for (const i of await trx.realisasiInvoice.findMany({
+              where: { issueDate: { gte: x.dari, lte: x.sampai } },
+              select: {
+                number: true,
+                projectId: true,
+                customer: true,
+                jurnalProductId: true,
+                jurnalProductName: true,
+              },
+            })) {
+              pemetaanLama.set(i.number, {
+                projectId: i.projectId,
+                customer: i.customer,
+                produkId: i.jurnalProductId,
+                produkNama: i.jurnalProductName,
+              });
+            }
+          }
           await trx.realisasiInvoice.deleteMany({
             where: { issueDate: { gte: x.dari, lte: x.sampai } },
           });
           const unik = new Map<string, Prisma.RealisasiInvoiceCreateManyInput>();
           for (const i of x.invoice) {
             const kunci = `${i.nomor}|${i.tanggalTerbit.toISOString().slice(0, 10)}`;
+            const lama = pemetaanLama.get(i.nomor);
             const projectId =
               (i.produkId ? proyekPerProduk.get(i.produkId) : undefined) ??
               (i.produkNama ? proyekPerNama.get(i.produkNama.trim().toLowerCase()) : undefined) ??
+              lama?.projectId ??
               null;
             const ada = unik.get(kunci);
             if (ada) {
@@ -216,14 +272,14 @@ export class SalinanRealisasiService {
             unik.set(kunci, {
               number: i.nomor,
               issueDate: i.tanggalTerbit,
-              customer: i.pelanggan,
+              customer: i.pelanggan ?? lama?.customer ?? null,
               amount: i.jumlah,
               paidAmount: i.terbayar,
               accountId: i.kodeAkun ? (akun.get(i.kodeAkun) ?? null) : null,
-              jurnalProductId: i.produkId,
-              jurnalProductName: i.produkNama,
+              jurnalProductId: i.produkId ?? lama?.produkId ?? null,
+              jurnalProductName: i.produkNama ?? lama?.produkNama ?? null,
               projectId,
-              source: SumberData.mcp,
+              source: sumber,
               syncRunId: runId,
             });
             if (!projectId) counts.invoiceTakTerpetakan!++;
@@ -241,7 +297,7 @@ export class SalinanRealisasiService {
               acquiredAt: a.tanggalPerolehan,
               amount: a.jumlah,
               capexItemId: itemCapex.get(a.nama.toLowerCase()) ?? null,
-              source: SumberData.mcp,
+              source: sumber,
               syncRunId: runId,
             })),
           });
@@ -259,7 +315,7 @@ export class SalinanRealisasiService {
               invoiceNumber: p.nomorInvoice,
               amount: p.jumlah,
               bankAccount: p.rekening,
-              source: SumberData.mcp,
+              source: sumber,
               syncRunId: runId,
             })),
           });
@@ -275,7 +331,7 @@ export class SalinanRealisasiService {
               accountId,
               asOfDate: s.tanggal,
               balance: s.saldo,
-              source: SumberData.mcp,
+              source: sumber,
               syncRunId: runId,
             });
           }
@@ -283,9 +339,11 @@ export class SalinanRealisasiService {
           counts.saldoBank! += saldoUnik.size;
         }
 
+        if (opsi.tanpaUmur) return;
+
         // Umur piutang dan hutang: potret hari ini, diganti bila disinkron ulang pada hari yang sama
         await trx.piutangTerbuka.deleteMany({
-          where: { snapshotDate: tanggalPotret, source: SumberData.mcp },
+          where: { snapshotDate: tanggalPotret, source: sumber },
         });
         await trx.piutangTerbuka.createMany({
           data: piutang.map((p) => ({
@@ -297,13 +355,13 @@ export class SalinanRealisasiService {
             customer: p.pelanggan,
             amount: p.jumlah,
             outstanding: p.sisa,
-            source: SumberData.mcp,
+            source: sumber,
             syncRunId: runId,
           })),
         });
         counts.piutang = piutang.length;
         await trx.hutangTerbuka.deleteMany({
-          where: { snapshotDate: tanggalPotret, source: SumberData.mcp, sourceKind: 'aging' },
+          where: { snapshotDate: tanggalPotret, source: sumber, sourceKind: 'aging' },
         });
         await trx.hutangTerbuka.createMany({
           data: hutang.map((h) => ({
@@ -314,7 +372,7 @@ export class SalinanRealisasiService {
             dueDate: h.jatuhTempo,
             amount: h.jumlah,
             outstanding: h.sisa,
-            source: SumberData.mcp,
+            source: sumber,
             syncRunId: runId,
           })),
         });

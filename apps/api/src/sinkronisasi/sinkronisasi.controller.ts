@@ -22,6 +22,7 @@ import { PemetaanProdukService, type LaporanPemetaan } from '../realisasi/pemeta
 import {
   SinkronisasiService,
   type RunSinkron,
+  type SumberAktif,
   type StatusSinkron,
 } from './sinkronisasi.service.js';
 
@@ -40,6 +41,13 @@ export class SinkronisasiController {
   @Butuh('picu_sinkronisasi')
   status(): Promise<StatusSinkron> {
     return this.sinkron.status();
+  }
+
+  /** FR-36b — penanda sumber data pada layar realisasi; terbuka bagi pelihat anggaran. */
+  @Get('source')
+  @Butuh('lihat_anggaran')
+  sumber(): Promise<SumberAktif> {
+    return this.sinkron.sumberAktif();
   }
 
   @Post('run')

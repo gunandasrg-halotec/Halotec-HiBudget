@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { BULAN_PENDEK, PERIODE } from '@hibudget/shared';
 import { ambilDasbor, ambilTahunAnggaran, type Dasbor, type KodePeriodeDasbor } from '../api';
-import { Catatan, Cip, Segmen } from '../komponen';
+import { Catatan, Cip, PenandaSumberData, Segmen } from '../komponen';
 import { KepalaLayar, IsiHalaman } from './KepalaLayar';
 import { PesanPersetujuanDasbor } from './PesanPersetujuanDasbor';
 import { BagianBiayaLaba } from './dasbor/BagianBiayaLaba';
@@ -81,6 +81,7 @@ export function HalamanDasbor({ pergiKe }: { pergiKe: (kunci: string) => void })
         keterangan={keterangan}
         kode={['FR-38', 'FR-39', 'FR-40', 'FR-46…FR-53', 'FR-57', 'BR-05', 'BR-14', 'K-17', 'K-35']}
       />
+      <PenandaSumberData />
       <PesanPersetujuanDasbor onBuka={() => pergiKe('setuju')} />
       {d ? (
         <PesanPeranDasbor

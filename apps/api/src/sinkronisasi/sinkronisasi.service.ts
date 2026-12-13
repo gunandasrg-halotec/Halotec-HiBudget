@@ -6,7 +6,7 @@
  * aplikasi tetap berjalan dan layar menampilkan keadaannya (FR-37, ERR-05).
  */
 import { ConflictException, Inject, Injectable, Logger } from '@nestjs/common';
-import { Prisma, type PemicuSinkronisasi } from '@prisma/client';
+import { Prisma, type PemicuSinkronisasi, type SumberData } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { galat } from '../galat.js';
@@ -47,9 +47,21 @@ export interface BarisDataSinkron {
   satuan: string;
 }
 
+/** FR-36b — sumber data realisasi yang sedang dipakai, untuk penanda pada layar realisasi. */
+export interface SumberAktif {
+  sumber: 'mcp' | 'csv' | 'tidak_ada';
+  mcpTersedia: boolean;
+  diperbarui: string | null;
+  periodeDari: string | null;
+  periodeSampai: string | null;
+  /** Nama berkas impor terakhir bila `sumber = csv`. */
+  berkas: string | null;
+  oleh: string | null;
+}
+
 export interface StatusSinkron {
   /** Sumber data realisasi aktif; `tidak_ada` bila MCP tidak tersedia dan belum pernah ada data. */
-  sumber: 'mcp' | 'tidak_ada';
+  sumber: 'mcp' | 'csv' | 'tidak_ada';
   gateway: 'mcp' | 'tiruan';
   tersedia: boolean;
   /** Penjelasan saat tidak tersedia (FR-37, ERR-05). */
@@ -79,7 +91,11 @@ export class SinkronisasiService {
   ) {}
 
   /** Membuat baris `sync_run` berstatus berjalan; menolak bila masih ada yang berjalan (409). */
-  async mulai(pemicu: PemicuSinkronisasi, penggunaId: string | null): Promise<string> {
+  async mulai(
+    pemicu: PemicuSinkronisasi,
+    penggunaId: string | null,
+    sumber: SumberData = 'mcp',
+  ): Promise<string> {
     const batas = new Date(Date.now() - BATAS_MACET_MS);
     await this.prisma.sinkronisasiRun.updateMany({
       where: { status: 'berjalan', startedAt: { lt: batas } },
@@ -99,7 +115,7 @@ export class SinkronisasiService {
       );
     }
     const run = await this.prisma.sinkronisasiRun.create({
-      data: { source: 'mcp', trigger: pemicu, triggeredBy: penggunaId },
+      data: { source: sumber, trigger: pemicu, triggeredBy: penggunaId },
       select: { id: true },
     });
     return run.id;
@@ -225,6 +241,43 @@ export class SinkronisasiService {
     }));
   }
 
+  /**
+   * FR-36b — sumber aktif = sumber sinkron/impor terakhir yang berhasil (impor CSV menjadi
+   * riwayat begitu sinkron MCP berikutnya berhasil mengambil alih).
+   */
+  async sumberAktif(): Promise<SumberAktif> {
+    let tersedia = true;
+    try {
+      await this.gateway.periksaKetersediaan();
+    } catch {
+      tersedia = false;
+    }
+    const terakhir = await this.prisma.sinkronisasiRun.findFirst({
+      where: { status: 'selesai' },
+      orderBy: { startedAt: 'desc' },
+      include: { impor: { select: { fileName: true } } },
+    });
+    const sumberAda = await this.prisma.realisasiAkunBulan.count();
+    const dariCsv = terakhir?.source === 'csv';
+    const nama = terakhir?.triggeredBy
+      ? (
+          await this.prisma.pengguna.findUnique({
+            where: { id: terakhir.triggeredBy },
+            select: { name: true },
+          })
+        )?.name
+      : null;
+    return {
+      sumber: dariCsv ? 'csv' : tersedia || terakhir || sumberAda > 0 ? 'mcp' : 'tidak_ada',
+      mcpTersedia: tersedia,
+      diperbarui: iso(terakhir?.finishedAt ?? null),
+      periodeDari: tgl(terakhir?.periodFrom ?? null),
+      periodeSampai: tgl(terakhir?.periodTo ?? null),
+      berkas: dariCsv ? (terakhir?.impor?.fileName ?? null) : null,
+      oleh: dariCsv ? (nama ?? null) : null,
+    };
+  }
+
   /** API-32 — sumber data aktif, waktu sinkron, periode tercakup, hasil terakhir (FR-36). */
   async status(): Promise<StatusSinkron> {
     let tersedia = true;
@@ -242,14 +295,19 @@ export class SinkronisasiService {
         take: 20,
       }),
       this.prisma.sinkronisasiRun.findFirst({
-        where: { source: 'mcp', status: 'selesai' },
+        where: { status: 'selesai' },
         orderBy: { startedAt: 'desc' },
       }),
       this.prisma.sinkronisasiRun.count({ where: { status: 'berjalan' } }),
     ]);
     const sumberAda = await this.prisma.realisasiAkunBulan.count();
     return {
-      sumber: tersedia || berhasil || sumberAda > 0 ? 'mcp' : 'tidak_ada',
+      sumber:
+        berhasil?.source === 'csv'
+          ? 'csv'
+          : tersedia || berhasil || sumberAda > 0
+            ? 'mcp'
+            : 'tidak_ada',
       gateway: this.gateway.nama,
       tersedia,
       pesanTakTersedia: pesan,

@@ -1130,7 +1130,7 @@ export interface BarisDataSinkron {
 }
 
 export interface StatusSinkron {
-  sumber: 'mcp' | 'tidak_ada';
+  sumber: 'mcp' | 'csv' | 'tidak_ada';
   gateway: 'mcp' | 'tiruan';
   tersedia: boolean;
   pesanTakTersedia: string | null;
@@ -1146,6 +1146,22 @@ export interface StatusSinkron {
 /** API-32 `GET /sync/status`. */
 export function ambilStatusSinkron(): Promise<StatusSinkron> {
   return panggil<StatusSinkron>('/sync/status');
+}
+
+/** FR-36b — sumber data realisasi yang sedang dipakai (untuk penanda pada layar realisasi). */
+export interface SumberData {
+  sumber: 'mcp' | 'csv' | 'tidak_ada';
+  mcpTersedia: boolean;
+  diperbarui: string | null;
+  periodeDari: string | null;
+  periodeSampai: string | null;
+  berkas: string | null;
+  oleh: string | null;
+}
+
+/** `GET /sync/source`. */
+export function ambilSumberData(): Promise<SumberData> {
+  return panggil<SumberData>('/sync/source');
 }
 
 /** API-33 `POST /sync/run` — memicu sinkronisasi manual. */
@@ -1475,4 +1491,129 @@ export async function ambilBerkasLaporan(
     /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ??
     `${jalur}.${format}`;
   return { blob: await res.blob(), nama };
+}
+
+// ───────────────────────────────────────────────────────────────────────────────
+// US-64…US-66 — impor CSV buku besar (FR-36a, API-34, API-35).
+// ───────────────────────────────────────────────────────────────────────────────
+
+export type FormatTanggalImpor = 'dd/mm/yyyy' | 'dd-mm-yyyy' | 'yyyy-mm-dd';
+export type FormatAngkaImpor = 'titik' | 'koma';
+
+export interface PemetaanKolom {
+  akun: string | null;
+  kodeAkun: string | null;
+  namaAkun: string | null;
+  tanggal: string | null;
+  transaksi: string | null;
+  nomor: string | null;
+  keterangan: string | null;
+  debit: string | null;
+  kredit: string | null;
+  saldo: string | null;
+  produk: string | null;
+  tags: string | null;
+  formatTanggal: FormatTanggalImpor;
+  formatAngka: FormatAngkaImpor;
+}
+
+export interface PeriodeImpor {
+  tahun: number;
+  dariBulan: number;
+  sampaiBulan: number;
+}
+
+export interface TemuanImpor {
+  tingkat: 'galat' | 'peringatan';
+  kode: string;
+  pesan: string;
+}
+
+export interface ValidasiImpor {
+  jumlahBaris: number;
+  jumlahSaldoAwal: number;
+  totalDebit: string;
+  totalKredit: string;
+  selisih: string;
+  terdeteksi: (PeriodeImpor & { tanggalPertama: string; tanggalTerakhir: string }) | null;
+  periode: PeriodeImpor | null;
+  akunTakDikenal: { jumlah: number; contoh: { kode: string; nama: string }[] };
+  barisGanda: { jumlah: number; contoh: { baris: string; detail: string }[] };
+  transaksiTakSeimbang: { jumlah: number; contoh: { baris: string; detail: string }[] };
+  galatBaris: { jumlah: number; contoh: { baris: number; pesan: string }[] };
+  bulanAkrual: number[];
+  bulanKas: number[];
+  ringkasan: {
+    labaRugi: number;
+    invoice: number;
+    penerimaan: number;
+    saldoBank: number;
+    akunBerlabaRugi: number;
+  };
+  temuan: TemuanImpor[];
+  bisaDiterapkan: boolean;
+}
+
+export interface DetailImpor {
+  id: string;
+  namaBerkas: string;
+  ukuran: number;
+  status: 'pratinjau' | 'diterapkan';
+  diunggahOleh: string | null;
+  diunggahPada: string;
+  diterapkanPada: string | null;
+  kolom: string[];
+  contoh: string[][];
+  jumlahBarisMentah: number;
+  pemetaan: PemetaanKolom;
+  masalahPemetaan: string[];
+  profilDipakai: string | null;
+  periodeDipilih: PeriodeImpor | null;
+  validasi: ValidasiImpor | null;
+  hasilTerapan: Record<string, unknown> | null;
+}
+
+export interface RiwayatImpor {
+  id: string;
+  namaBerkas: string;
+  status: 'pratinjau' | 'diterapkan';
+  periode: PeriodeImpor | null;
+  baris: number | null;
+  diunggahOleh: string | null;
+  diunggahPada: string;
+  diterapkanPada: string | null;
+  hasil: 'diterapkan' | 'menunggu';
+  galat: number;
+  peringatan: number;
+}
+
+/** API-34 `POST /imports/ledger` — unggah berkas; jawaban memuat pemetaan dan hasil validasi. */
+export function unggahBukuBesar(masukan: {
+  namaBerkas: string;
+  isi: string;
+  pemetaan?: PemetaanKolom;
+  namaProfil?: string;
+}): Promise<DetailImpor> {
+  return panggil<DetailImpor>('/imports/ledger', { method: 'POST', body: JSON.stringify(masukan) });
+}
+
+/** Mengubah pemetaan/periode dan memvalidasi ulang; opsional menyimpan profil. */
+export function ubahImpor(
+  id: string,
+  masukan: { pemetaan?: PemetaanKolom; periode?: PeriodeImpor | null; simpanProfil?: string },
+): Promise<DetailImpor> {
+  return panggil<DetailImpor>(`/imports/${id}`, { method: 'PATCH', body: JSON.stringify(masukan) });
+}
+
+/** API-35 `POST /imports/:id/apply` — mengganti realisasi periode (BR-28). */
+export function terapkanImpor(id: string): Promise<DetailImpor> {
+  return panggil<DetailImpor>(`/imports/${id}/apply`, { method: 'POST' });
+}
+
+export function batalkanImpor(id: string): Promise<void> {
+  return panggil<void>(`/imports/${id}`, { method: 'DELETE' });
+}
+
+export function ambilRiwayatImpor(): Promise<RiwayatImpor[]> {
+  return panggil<RiwayatImpor[]>('/imports');
 }

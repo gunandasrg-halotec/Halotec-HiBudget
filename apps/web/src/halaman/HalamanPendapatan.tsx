@@ -21,7 +21,16 @@ import {
   type BlokKategoriPendapatan,
   type DeretPendapatan,
 } from '../api';
-import { BungkusTabel, Catatan, IsiKartu, Kartu, KepalaKartu, Pilihan, Tabel } from '../komponen';
+import {
+  BungkusTabel,
+  Catatan,
+  IsiKartu,
+  Kartu,
+  KepalaKartu,
+  PenandaSumberData,
+  Pilihan,
+  Tabel,
+} from '../komponen';
 import { GrafikPendapatan } from './pendapatan/GrafikPendapatan';
 import { IsiHalaman, KepalaLayar } from './KepalaLayar';
 import { TombolEksporLaporan } from './TombolEksporLaporan';
@@ -206,6 +215,7 @@ export function HalamanPendapatan() {
   return (
     <IsiHalaman>
       {kepala}
+      <PenandaSumberData />
       {data.catatan.map((c) => (
         <Catatan key={c} ragam={tanpaRealisasi ? 'ingat' : 'info'}>
           {c}

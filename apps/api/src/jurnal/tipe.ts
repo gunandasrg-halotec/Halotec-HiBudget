@@ -17,6 +17,8 @@ export interface BarisBukuBesar {
   kredit: Uang;
   saldo: Uang;
   tags: string;
+  /** Produk/proyek bila kolomnya dipetakan pada impor CSV; kosong pada ekspor Jurnal baku. */
+  produk: string;
 }
 
 export interface AkunJurnal {
