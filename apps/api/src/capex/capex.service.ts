@@ -19,6 +19,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { AnggaranTahunanService } from '../anggaran-tahunan/anggaran-tahunan.service.js';
 import { galat } from '../galat.js';
+import { tandaBerlaku } from '../anggaran-tahunan/penyesuaian.js';
 
 export interface Aktor {
   id: string;
@@ -138,7 +139,7 @@ export class CapexService {
           action: 'capex.item_ditambah',
           entity: 'capex_item',
           entityId: item.id,
-          summary: `Menambah item aset CAPEX ${item.code} ${item.name} (${BULAN_PANJANG[m.month - 1]} ${m.year})`,
+          summary: `Menambah item aset CAPEX ${item.code} ${item.name} (${BULAN_PANJANG[m.month - 1]} ${m.year})${tandaBerlaku(dok.status)}`,
           after: {
             code: item.code,
             name: item.name,
@@ -256,7 +257,7 @@ export class CapexService {
             entityId: dok.id,
             summary: `Mengubah CAPEX anggaran tahunan ${year} v${dok.version}: ${
               sesudah.length === 1 ? `${c.item} ${c.bulan}` : `${sesudah.length} sel`
-            }`,
+            }${tandaBerlaku(dok.status)}`,
             before: { sel: sebelum },
             after: { sel: sesudah },
           },
@@ -299,7 +300,7 @@ export class CapexService {
           action: 'capex.item_dihapus',
           entity: 'capex_item',
           entityId: id,
-          summary: `Menghapus item aset CAPEX ${item.code} ${item.name}`,
+          summary: `Menghapus item aset CAPEX ${item.code} ${item.name}${tandaBerlaku(dok.status)}`,
           before: {
             code: item.code,
             name: item.name,

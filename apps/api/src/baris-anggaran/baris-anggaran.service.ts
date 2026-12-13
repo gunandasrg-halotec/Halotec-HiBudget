@@ -30,6 +30,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { AnggaranTahunanService } from '../anggaran-tahunan/anggaran-tahunan.service.js';
 import { galat } from '../galat.js';
+import { tandaBerlaku } from '../anggaran-tahunan/penyesuaian.js';
 
 export interface Aktor extends PenyuntingBaris {
   id: string;
@@ -254,7 +255,7 @@ export class BarisAnggaranService {
             action: 'anggaran_tahunan.nilai_diubah',
             entity: 'annual_budget',
             entityId: dok.id,
-            summary: `Mengubah anggaran tahunan ${year} v${dok.version}: ${ringkas}`,
+            summary: `Mengubah anggaran tahunan ${year} v${dok.version}: ${ringkas}${tandaBerlaku(dok.status)}`,
             before: { sel: sebelum },
             after: { sel: sesudah },
           },
@@ -307,7 +308,7 @@ export class BarisAnggaranService {
           action: 'anggaran_tahunan.akun_ditambah',
           entity: 'annual_budget',
           entityId: dok.id,
-          summary: `Menambah baris akun ${a.code} ${a.name} pada anggaran tahunan ${year} v${dok.version}`,
+          summary: `Menambah baris akun ${a.code} ${a.name} pada anggaran tahunan ${year} v${dok.version}${tandaBerlaku(dok.status)}`,
           after: { akun: a.code, nama: a.name },
         },
         trx,
