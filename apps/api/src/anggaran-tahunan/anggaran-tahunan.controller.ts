@@ -2,6 +2,7 @@
  * API-11 `GET /annual/:year` — dokumen, status, versi, dan hak pengguna atasnya (US-19).
  * API-17 `POST /annual/:year/submit` — mengajukan untuk persetujuan (US-28).
  * API-17 `POST /annual/:year/approve` dan `/reject` — persetujuan berjenjang (US-29).
+ * API-17 `POST /annual/:year/close` — menutup dokumen berlaku (US-31, FR-23c, K-24).
  */
 import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, Post } from '@nestjs/common';
 import { peranAktor, type KodeCakupan, type KodePeran } from '@hibudget/shared';
@@ -18,7 +19,7 @@ import {
   type AktorTransisi,
   type PemutusTransisi,
 } from './transisi.service.js';
-import { DtoTolak } from './dto.js';
+import { DtoTolak, DtoTutup } from './dto.js';
 
 function penonton(p: MuatanAkses): Penonton {
   return { peran: p.peran as KodePeran[], super: p.super, cakupan: p.cakupan as KodeCakupan };
@@ -93,6 +94,23 @@ export class AnggaranTahunanController {
     @PenggunaSaatIni() p: MuatanAkses,
   ): Promise<RingkasanAnggaranTahunan> {
     await this.transisi.tolak(year, pemutus(p), dto.alasan);
+    return this.anggaran.ringkas(year, penonton(p));
+  }
+
+  @Post(':year/close')
+  @HttpCode(200)
+  @Butuh('tutup_dokumen')
+  @ButuhKeadaan({
+    dokumen: 'anggaran_tahunan',
+    sumber: { dari: 'param', kunci: 'year' },
+    keadaan: ['berlaku'],
+  })
+  async tutup(
+    @Param('year', ParseIntPipe) year: number,
+    @Body() dto: DtoTutup,
+    @PenggunaSaatIni() p: MuatanAkses,
+  ): Promise<RingkasanAnggaranTahunan> {
+    await this.transisi.tutup(year, aktor(p), dto.catatan);
     return this.anggaran.ringkas(year, penonton(p));
   }
 }

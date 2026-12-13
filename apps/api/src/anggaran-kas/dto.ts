@@ -11,3 +11,6 @@ export const skemaTolakKas = z.object({
     .max(2000, 'Alasan penolakan paling banyak 2000 karakter.'),
 });
 export class DtoTolakKas extends createZodDto(skemaTolakKas) {}
+
+/** FR-23c — penutupan anggaran kas memakai catatan opsional yang sama dengan anggaran tahunan. */
+export { DtoTutup as DtoTutupKas } from '../anggaran-tahunan/dto.js';

@@ -14,3 +14,24 @@ export const skemaTolak = z.object({
     .max(ALASAN_MAKSIMUM, `Alasan penolakan paling banyak ${ALASAN_MAKSIMUM} karakter.`),
 });
 export class DtoTolak extends createZodDto(skemaTolak) {}
+
+/** Panjang catatan penutupan paling banyak (FR-23c). */
+export const CATATAN_TUTUP_MAKSIMUM = 500;
+
+/**
+ * FR-23c — catatan penutupan bersifat opsional (mockup "Catatan penutupan (opsional)").
+ * Isian kosong atau hanya spasi diperlakukan sebagai tanpa catatan. Dipakai bersama
+ * penutupan anggaran kas (API-25).
+ */
+export const skemaTutup = z.object({
+  catatan: z
+    .string()
+    .trim()
+    .max(
+      CATATAN_TUTUP_MAKSIMUM,
+      `Catatan penutupan paling banyak ${CATATAN_TUTUP_MAKSIMUM} karakter.`,
+    )
+    .nullish()
+    .transform((v) => (v ? v : null)),
+});
+export class DtoTutup extends createZodDto(skemaTutup) {}

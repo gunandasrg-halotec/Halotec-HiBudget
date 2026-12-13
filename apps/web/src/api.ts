@@ -675,6 +675,17 @@ export function ajukanAnggaranTahunan(year: number): Promise<RingkasanAnggaranTa
   return panggil<RingkasanAnggaranTahunan>(`/annual/${year}/submit`, { method: 'POST' });
 }
 
+/** US-31 — menutup anggaran tahunan berlaku; catatan penutupan opsional (FR-23c, K-24). */
+export function tutupAnggaranTahunan(
+  year: number,
+  catatan: string | null,
+): Promise<RingkasanAnggaranTahunan> {
+  return panggil<RingkasanAnggaranTahunan>(`/annual/${year}/close`, {
+    method: 'POST',
+    body: JSON.stringify({ catatan }),
+  });
+}
+
 // ───────────────────────────────────────────────────────────────────────────────
 // US-62 — lonceng notifikasi dalam aplikasi (API-37, FR-28).
 // ───────────────────────────────────────────────────────────────────────────────
