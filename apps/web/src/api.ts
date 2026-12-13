@@ -596,3 +596,14 @@ export function tambahAkunAnggaran(year: number, accountId: string): Promise<Bar
     body: JSON.stringify({ accountId }),
   });
 }
+
+/** US-22 — mengubah nilai CAPEX per item aset × bulan (rupiah penuh, string desimal). */
+export function ubahNilaiCapex(
+  year: number,
+  perubahan: { capexItemId: string; month: number; amount: string }[],
+): Promise<unknown> {
+  return panggil<unknown>(`/annual/${year}/capex`, {
+    method: 'PATCH',
+    body: JSON.stringify({ perubahan }),
+  });
+}

@@ -13,14 +13,12 @@ import {
   KATEGORI_ASET,
   bolehKemampuan,
   formatJutaRp,
-  rupiahDariJuta,
   type KodePeran,
 } from '@hibudget/shared';
 import {
   GalatApi,
   ambilItemCapex,
   hapusItemCapex,
-  tambahItemCapex,
   ubahItemCapex,
   type RingkasanItemCapex,
 } from '../api';
@@ -38,14 +36,18 @@ import {
 } from '../komponen';
 import { usePenggunaMasuk } from '../tataletak/sesi';
 import { IsiHalaman, KepalaLayar } from './KepalaLayar';
+import { ModalTambahAset } from './ModalTambahAset';
 
 function pesanGalat(e: unknown): string {
   return e instanceof GalatApi ? e.message : 'Permintaan gagal. Coba lagi.';
 }
 
-type IsianAset =
-  | { jenis: 'tambah'; name: string; category: string; month: number; nilai: string }
-  | { jenis: 'ubah'; id: string; code: string; name: string; category: string };
+interface IsianAset {
+  id: string;
+  code: string;
+  name: string;
+  category: string;
+}
 
 /** Nama bulan yang bernilai, contoh "Maret, Juni"; "—" bila belum ada. */
 export function bulanPerolehan(bulan: string[]): string {
@@ -66,6 +68,7 @@ export function HalamanAsetCapex() {
   const bolehUbah =
     bolehKemampuan(saya.peran as KodePeran[], saya.super, 'kelola_master') && !terkunci;
 
+  const [tambahTerbuka, setTambahTerbuka] = useState(false);
   const [isian, setIsian] = useState<IsianAset | null>(null);
   const [galatIsian, setGalatIsian] = useState<string | null>(null);
   const [akanDihapus, setAkanDihapus] = useState<RingkasanItemCapex | null>(null);
@@ -77,20 +80,11 @@ export function HalamanAsetCapex() {
   };
 
   const mutasiSimpan = useMutation({
-    mutationFn: (i: IsianAset) => {
-      if (i.jenis === 'ubah') return ubahItemCapex(i.id, { name: i.name, category: i.category });
-      return tambahItemCapex({
-        year: tahun ?? 0,
-        name: i.name,
-        category: i.category,
-        month: i.month,
-        amount: rupiahDariJuta(i.nilai) ?? '',
-      });
-    },
-    onSuccess: (a, i) => {
+    mutationFn: (i: IsianAset) => ubahItemCapex(i.id, { name: i.name, category: i.category }),
+    onSuccess: (a) => {
       segarkan();
       tutup();
-      tampilkan(i.jenis === 'tambah' ? 'Item aset ditambahkan' : `Item ${a.code} diperbarui`);
+      tampilkan(`Item ${a.code} diperbarui`);
     },
     onError: (e) => setGalatIsian(pesanGalat(e)),
   });
@@ -114,13 +108,6 @@ export function HalamanAsetCapex() {
       setGalatIsian('Nama item aset wajib diisi');
       return;
     }
-    if (isian.jenis === 'tambah') {
-      const nilai = rupiahDariJuta(isian.nilai);
-      if (nilai === null || nilai.startsWith('-') || Number(nilai) === 0) {
-        setGalatIsian('Isi nilai perolehan lebih dari nol');
-        return;
-      }
-    }
     mutasiSimpan.mutate(isian);
   };
 
@@ -134,18 +121,7 @@ export function HalamanAsetCapex() {
         kode={['FR-09', 'K-10']}
         aksi={
           bolehUbah ? (
-            <Tombol
-              ragam="utama"
-              onClick={() =>
-                setIsian({
-                  jenis: 'tambah',
-                  name: '',
-                  category: KATEGORI_ASET[0],
-                  month: 1,
-                  nilai: '',
-                })
-              }
-            >
+            <Tombol ragam="utama" onClick={() => setTambahTerbuka(true)}>
               + Tambah item aset
             </Tombol>
           ) : null
@@ -191,7 +167,6 @@ export function HalamanAsetCapex() {
                         aria-label={`Ubah ${a.code}`}
                         onClick={() =>
                           setIsian({
-                            jenis: 'ubah',
                             id: a.id,
                             code: a.code,
                             name: a.name,
@@ -227,9 +202,17 @@ export function HalamanAsetCapex() {
         sebagai memo di luar laba rugi (FR-14b). Perubahan tercatat di Log Audit.
       </p>
 
+      {tahun !== null ? (
+        <ModalTambahAset
+          terbuka={tambahTerbuka}
+          year={tahun}
+          onTutup={() => setTambahTerbuka(false)}
+        />
+      ) : null}
+
       <Modal
         terbuka={isian !== null}
-        judul={isian?.jenis === 'ubah' ? `Ubah item aset ${isian.code}` : 'Tambah item aset CAPEX'}
+        judul={isian ? `Ubah item aset ${isian.code}` : ''}
         onTutup={tutup}
         kaki={
           <>
@@ -272,42 +255,6 @@ export function HalamanAsetCapex() {
                 </Pilihan>
               )}
             </Bidang>
-            {isian.jenis === 'tambah' ? (
-              <>
-                <Bidang label="Bulan perolehan">
-                  {(prop) => (
-                    <Pilihan
-                      {...prop}
-                      value={isian.month}
-                      onChange={(e) => {
-                        const month = Number(e.currentTarget.value);
-                        setIsian({ ...isian, month });
-                      }}
-                    >
-                      {BULAN_PANJANG.map((b, i) => (
-                        <option key={b} value={i + 1}>
-                          {b}
-                        </option>
-                      ))}
-                    </Pilihan>
-                  )}
-                </Bidang>
-                <Bidang label="Nilai perolehan (Rp juta)">
-                  {(prop) => (
-                    <Isian
-                      {...prop}
-                      inputMode="decimal"
-                      placeholder="mis. 150"
-                      value={isian.nilai}
-                      onChange={(e) => {
-                        const nilai = e.currentTarget.value;
-                        setIsian({ ...isian, nilai });
-                      }}
-                    />
-                  )}
-                </Bidang>
-              </>
-            ) : null}
           </div>
         ) : null}
       </Modal>

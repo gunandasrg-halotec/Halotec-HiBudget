@@ -188,4 +188,57 @@ describe('API-08 item aset CAPEX (US-17)', () => {
     expect(res.status).toBe(409);
     expect(res.body.pesan).toContain('2026');
   });
+
+  it('US-22: AMF mengubah nilai CAPEX per bulan; diaudit', async () => {
+    const amf = await masukSebagai(l, 'amf');
+    const res = await minta(l, amf.kuki).patch('annual/2027/capex', {
+      perubahan: [
+        { capexItemId: idLaptop, month: 2, amount: '100000000' },
+        { capexItemId: idLaptop, month: 9, amount: '50000000' },
+      ],
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.diubah).toBe(2);
+    const daftar = await minta(l, amf.kuki).get('capex-items?year=2027');
+    const laptop = daftar.body.item.find((i: { id: string }) => i.id === idLaptop);
+    expect(laptop.bulan[1]).toBe('100000000.00');
+    expect(laptop.bulan[8]).toBe('50000000.00');
+    expect(laptop.total).toBe('150000000.00');
+    const audit = await l.prisma.logAudit.findFirst({ where: { action: 'capex.nilai_diubah' } });
+    expect(audit?.summary).toContain('2 sel');
+  });
+
+  it('US-22: nilai nol pada sel kosong tidak dihitung perubahan', async () => {
+    const amf = await masukSebagai(l, 'amf');
+    const res = await minta(l, amf.kuki).patch('annual/2027/capex', {
+      perubahan: [{ capexItemId: idLaptop, month: 12, amount: '0' }],
+    });
+    expect(res.body.diubah).toBe(0);
+  });
+
+  it('US-22: hanya penyusun utama; dokumen ditutup menolak; item tak dikenal 404', async () => {
+    for (const [peran, cakupan] of [
+      ['gaf', 'all'],
+      ['staff_mdn', 'medan'],
+    ] as const) {
+      const s = await masukSebagai(l, peran, cakupan);
+      const res = await minta(l, s.kuki).patch('annual/2027/capex', {
+        perubahan: [{ capexItemId: idLaptop, month: 1, amount: '1' }],
+      });
+      expect(res.status, peran).toBe(403);
+    }
+    const amf = await masukSebagai(l, 'amf');
+    const tutup = await minta(l, amf.kuki).patch('annual/2026/capex', {
+      perubahan: [{ capexItemId: idLaptop, month: 1, amount: '1' }],
+    });
+    expect(tutup.status).toBe(409);
+    const hilang = await minta(l, amf.kuki).patch('annual/2027/capex', {
+      perubahan: [{ capexItemId: '00000000-0000-4000-8000-000000000000', month: 1, amount: '1' }],
+    });
+    expect(hilang.status).toBe(404);
+    const negatif = await minta(l, amf.kuki).patch('annual/2027/capex', {
+      perubahan: [{ capexItemId: idLaptop, month: 1, amount: '-1' }],
+    });
+    expect(negatif.status).toBe(400);
+  });
 });

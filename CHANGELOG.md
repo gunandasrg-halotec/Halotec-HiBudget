@@ -5,6 +5,15 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-22 — Tab CAPEX
+
+- API baru `PATCH /annual/:year/capex` (AMF / Super User, dokumen draf atau berlaku) mengubah
+  nilai CAPEX per item aset × bulan; sel tanpa perubahan dilewati, perubahan tercatat di Log
+  Audit (`capex.nilai_diubah`) dengan nilai sebelum/sesudah.
+- Web: tab **CAPEX** sesuai `capexTab` mockup — catatan K-10, tombol **+ Tambah item aset**
+  (modal yang sama dengan layar Item Aset CAPEX, kini komponen bersama), baris per item dengan
+  cip kategori, sel isian juta rupiah, Total, dan baris TOTAL CAPEX.
+
 ### US-24 — Tambah baris akun dari COA
 
 - Tab HPP, Beban Operasional, dan Lain-lain mendapat tombol **+ Tambah baris akun** (mockup

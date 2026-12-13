@@ -12,6 +12,7 @@ import {
   Get,
   HttpCode,
   Param,
+  ParseIntPipe,
   ParseUUIDPipe,
   Patch,
   Post,
@@ -21,7 +22,13 @@ import { peranAktor, type KategoriAset, type KodePeran } from '@hibudget/shared'
 import { Butuh, ButuhKeadaan } from '../akses/dekorator.js';
 import { PenggunaSaatIni } from '../auth/publik.decorator.js';
 import type { MuatanAkses } from '../auth/auth.service.js';
-import { DtoHapusCapex, DtoSaringanCapex, DtoTambahCapex, DtoUbahCapex } from './dto.js';
+import {
+  DtoHapusCapex,
+  DtoSaringanCapex,
+  DtoTambahCapex,
+  DtoUbahCapex,
+  DtoUbahNilaiCapex,
+} from './dto.js';
 import {
   CapexService,
   type Aktor,
@@ -77,5 +84,25 @@ export class CapexController {
     @PenggunaSaatIni() a: MuatanAkses,
   ): Promise<void> {
     await this.capex.hapus(id, q.year, aktorDari(a));
+  }
+}
+
+/**
+ * US-22 — `PATCH /annual/:year/capex`: sel CAPEX item × bulan pada tab CAPEX, padanan API-13
+ * untuk ENT-16. Hanya penyusun utama (mockup `capexTab`), selama dokumen dapat disunting.
+ */
+@Controller('annual')
+export class NilaiCapexController {
+  constructor(private readonly capex: CapexService) {}
+
+  @Patch(':year/capex')
+  @Butuh('kelola_master')
+  @ButuhKeadaan({ dokumen: 'anggaran_tahunan', sumber: { dari: 'param', kunci: 'year' } })
+  ubahNilai(
+    @Param('year', ParseIntPipe) year: number,
+    @Body() b: DtoUbahNilaiCapex,
+    @PenggunaSaatIni() a: MuatanAkses,
+  ): Promise<{ diubah: number }> {
+    return this.capex.ubahNilai(year, b.perubahan, aktorDari(a));
   }
 }

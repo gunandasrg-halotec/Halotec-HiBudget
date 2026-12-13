@@ -18,6 +18,7 @@ import {
 } from '../api';
 import { Catatan, Cip, Tab, type ItemTab, type RagamCip } from '../komponen';
 import { IsiHalaman, KepalaLayar } from './KepalaLayar';
+import { TabCapex } from './anggaran-tahunan/TabCapex';
 import { TabBiaya } from './anggaran-tahunan/TabBiaya';
 import { TabPendapatan } from './anggaran-tahunan/TabPendapatan';
 
@@ -51,6 +52,7 @@ export const ISI_TAB: Partial<Record<string, (p: PropIsiTab) => ReactNode>> = {
   hpp: (p) => <TabBiaya {...p} bagian="hpp" />,
   opex: (p) => <TabBiaya {...p} bagian="opex" />,
   lain: (p) => <TabBiaya {...p} bagian="lain" />,
+  capex: (p) => <TabCapex {...p} />,
 };
 
 function pesanGalat(e: unknown): string {
