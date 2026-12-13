@@ -613,13 +613,13 @@ model ImporCsv {
 
 /// Profil pemetaan kolom tersimpan (US-64): dipakai ulang pada impor berikutnya.
 model ProfilImporCsv {
-  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name       String   @unique
-  columnMap  Json     @map("column_map")
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String   @unique
+  columnMap Json     @map("column_map")
   /// Kepala kolom berkas saat profil disimpan; dipakai mencocokkan profil dengan berkas baru.
-  headers    Json
-  createdBy  String   @map("created_by") @db.Uuid
-  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  headers   Json
+  createdBy String   @map("created_by") @db.Uuid
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("csv_import_profile")
 }
@@ -640,14 +640,15 @@ model SinkronisasiRun {
   /// Pengguna yang memicu; kosong untuk sinkron terjadwal.
   triggeredBy String?            @map("triggered_by") @db.Uuid
 
-  impor         ImporCsv?
-  realisasiAkun RealisasiAkunBulan[]
-  invoice       RealisasiInvoice[]
-  capex         RealisasiCapex[]
-  penerimaan    RealisasiPenerimaan[]
-  saldoBank     RealisasiSaldoBank[]
-  piutangAwal   PiutangTerbuka[]
-  hutangAwal    HutangTerbuka[]
+  impor          ImporCsv?
+  realisasiAkun  RealisasiAkunBulan[]
+  invoice        RealisasiInvoice[]
+  capex          RealisasiCapex[]
+  penerimaan     RealisasiPenerimaan[]
+  pengeluaranKas RealisasiPengeluaranKas[]
+  saldoBank      RealisasiSaldoBank[]
+  piutangAwal    PiutangTerbuka[]
+  hutangAwal     HutangTerbuka[]
 
   @@map("sync_run")
 }
@@ -732,6 +733,23 @@ model RealisasiPenerimaan {
   @@index([paidDate])
   @@index([invoiceNumber])
   @@map("real_payment")
+}
+
+/// PB-03 (K-41, RUL-32) — pengeluaran kas harian: mutasi kredit akun kas dan bank di buku besar
+/// per tanggal dan nomor transaksi, setelah pemindahan antarrekening sendiri dikeluarkan.
+/// Tabel baru di luar ENT-27…ENT-33 atas persetujuan pemilik produk (13 Des 2026).
+model RealisasiPengeluaranKas {
+  id        String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  paidDate  DateTime   @map("paid_date") @db.Date
+  refNumber String     @map("ref_number")
+  amount    Decimal    @db.Decimal(18, 2)
+  source    SumberData
+  syncRunId String     @map("sync_run_id") @db.Uuid
+
+  sinkron SinkronisasiRun @relation(fields: [syncRunId], references: [id], onDelete: Cascade)
+
+  @@index([paidDate])
+  @@map("real_cash_out")
 }
 
 /// ENT-30 — saldo rekening kas/bank pada satu tanggal.

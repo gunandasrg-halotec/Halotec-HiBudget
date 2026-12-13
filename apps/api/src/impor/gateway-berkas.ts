@@ -7,6 +7,7 @@
  * kosong (BR-29); `tarik` dengan `tanpaUmur` tidak menyentuh data umur.
  */
 import { Prisma } from '@prisma/client';
+import { hitungPengeluaranKas, type PengeluaranKasHarian } from '../jurnal/pengeluaran-kas.js';
 import { agregasiBukuBesar, normalkanNomorInvoice } from '../jurnal/pengurai-buku-besar.js';
 import {
   NOL,
@@ -126,6 +127,13 @@ export class JurnalGatewayBerkas implements JurnalGateway {
       [...kelompok.values()]
         .filter((x) => x.bersih.greaterThan(0))
         .map(({ bersih, ...x }) => ({ ...x, jumlah: bersih })),
+    );
+  }
+
+  /** RUL-32: mutasi kredit kas/bank per tanggal dan nomor, tanpa pemindahan antarrekening. */
+  pengeluaranKas(dari: Date, sampai: Date): Promise<PengeluaranKasHarian[]> {
+    return Promise.resolve(
+      hitungPengeluaranKas(this.baris).pengeluaran.filter((p) => dalam(p.tanggal, dari, sampai)),
     );
   }
 

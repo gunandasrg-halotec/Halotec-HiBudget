@@ -22,6 +22,7 @@ import type {
   PerolehanAset,
 } from '../jurnal/gateway/antarmuka.js';
 import type { PenerimaanJurnal, RealisasiBulanan, SaldoBankBulanan } from '../jurnal/tipe.js';
+import type { PengeluaranKasHarian } from '../jurnal/pengeluaran-kas.js';
 import { jenisAkun } from '../jurnal/pengurai-buku-besar.js';
 
 export interface HasilTarik {
@@ -61,6 +62,7 @@ interface BahanTahun {
   aset: PerolehanAset[];
   penerimaan: PenerimaanJurnal[];
   saldo: SaldoBankBulanan[];
+  pengeluaranKas: PengeluaranKasHarian[];
 }
 
 const Desimal = Prisma.Decimal;
@@ -151,6 +153,7 @@ export class SalinanRealisasiService {
       const semuaSaldo = bulanKas.length
         ? await gateway.saldoBank(r.year, r.dariBulan, r.sampaiBulan)
         : [];
+      const semuaPengeluaran = bulanKas.length ? await gateway.pengeluaranKas(dari, sampai) : [];
       perTahun.push({
         r,
         bulanKas,
@@ -163,6 +166,9 @@ export class SalinanRealisasiService {
           bulanKas.includes(p.tanggalBayar.getUTCMonth() + 1),
         ),
         saldo: semuaSaldo.filter((s) => bulanKas.includes(s.bulan)),
+        pengeluaranKas: semuaPengeluaran.filter((p) =>
+          bulanKas.includes(p.tanggal.getUTCMonth() + 1),
+        ),
       });
     }
     const piutang = opsi.tanpaUmur ? [] : await gateway.umurPiutang(tanggalPotret);
@@ -178,6 +184,7 @@ export class SalinanRealisasiService {
       invoiceTakTerpetakan: 0,
       penerimaan: 0,
       saldoBank: 0,
+      pengeluaranKas: 0,
       capex: 0,
       piutang: 0,
       hutang: 0,
@@ -364,6 +371,26 @@ export class SalinanRealisasiService {
             })),
           });
           counts.penerimaan! += x.penerimaan.length;
+          // Pengeluaran kas harian (RUL-32): hanya bulan yang datanya diterima diganti.
+          const rentangKeluar = rentangBulan(
+            r.year,
+            bulanDariTanggal(x.pengeluaranKas.map((p) => p.tanggal)),
+          );
+          if (rentangKeluar.length > 0) {
+            await trx.realisasiPengeluaranKas.deleteMany({
+              where: { OR: rentangKeluar.map((paidDate) => ({ paidDate })) },
+            });
+          }
+          await trx.realisasiPengeluaranKas.createMany({
+            data: x.pengeluaranKas.map((p) => ({
+              paidDate: p.tanggal,
+              refNumber: p.nomor,
+              amount: p.jumlah,
+              source: sumber,
+              syncRunId: runId,
+            })),
+          });
+          counts.pengeluaranKas! += x.pengeluaranKas.length;
           const saldoUnik = new Map<string, Prisma.RealisasiSaldoBankCreateManyInput>();
           for (const s of x.saldo) {
             const accountId = akun.get(s.kodeAkun);
