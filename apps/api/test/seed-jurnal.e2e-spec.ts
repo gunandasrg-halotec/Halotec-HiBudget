@@ -92,6 +92,31 @@ describe('seed:jurnal (US-68)', () => {
     expect(total.toFixed(2)).toBe('3918015371.58');
   });
 
+  it('menyimpan hutang & kewajiban terbuka dari neraca karena umur hutang kosong (ENT-33, US-39)', async () => {
+    const hutang = await prisma.hutangTerbuka.findMany({
+      include: { akun: { select: { code: true } } },
+      orderBy: { akun: { code: 'asc' } },
+    });
+    expect(hutang.every((h) => h.sourceKind === 'neraca')).toBe(true);
+    expect(hutang.every((h) => h.accountId !== null && h.supplier === null)).toBe(true);
+    expect(hutang.every((h) => h.snapshotDate.toISOString().startsWith('2026-11-30'))).toBe(true);
+    // Hanya akun daun: kelompok 2-14000/2-18000 dan pinjaman 2-23000 tidak ikut.
+    expect(hutang.map((h) => h.akun!.code)).toEqual([
+      '2-14100',
+      '2-14200',
+      '2-15000',
+      '2-17000',
+      '2-18100',
+      '2-18200',
+      '2-18500',
+    ]);
+    const total = hutang.reduce(
+      (jumlah, h) => jumlah.plus(new Prisma.Decimal(h.outstanding)),
+      new Prisma.Decimal(0),
+    );
+    expect(total.toFixed(2)).toBe('2372813901.87');
+  });
+
   it('realisasi bulanan pendapatan bernilai positif pada tanda alaminya', async () => {
     const pendapatan = await prisma.realisasiAkunBulan.findMany({
       where: { akun: { type: 'revenue' } },
@@ -111,5 +136,6 @@ describe('seed:jurnal (US-68)', () => {
     expect(await prisma.akun.count()).toBe(197);
     expect(await prisma.sinkronisasiRun.count()).toBe(1);
     expect(await prisma.piutangTerbuka.count()).toBe(6);
+    expect(await prisma.hutangTerbuka.count()).toBe(7);
   }, 180_000);
 });

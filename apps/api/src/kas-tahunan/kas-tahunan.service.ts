@@ -28,6 +28,10 @@ import {
   type KodeBagian,
 } from './hitung.js';
 import { barisTurunan } from './turunan.js';
+import { keteranganPiutang, periksaSisaPiutang } from './piutang.js';
+import { keteranganHutang, periksaSisaHutang } from './hutang.js';
+import { susunKelompokB2 } from './rencana-invoice.js';
+import { memoKas } from './memo.js';
 import type { BagianKas, BarisKas, DeretKas, KasTahunan, SumberKas } from './tipe.js';
 
 type D = Prisma.Decimal;
@@ -131,8 +135,11 @@ export class KasTahunanService {
       fiscalYearId: tahun.id,
     });
 
+    const ketPiutang = await keteranganPiutang(this.prisma, year, tersimpan);
+    const ketHutang = await keteranganHutang(this.prisma, year, tersimpan);
+
     const perBagian = new Map<KodeBagian, BarisKas[]>(KODE_BAGIAN.map((k) => [k, []]));
-    for (const [k, daftar] of Object.entries(turunan) as [KodeBagian, BarisKas[]][]) {
+    for (const [k, daftar] of Object.entries(turunan.baris) as [KodeBagian, BarisKas[]][]) {
       perBagian.get(k)!.push(...daftar);
     }
     for (const b of tersimpan) {
@@ -143,7 +150,7 @@ export class KasTahunanService {
         id: b.id,
         label: b.label,
         sumber: b.source,
-        keterangan: KETERANGAN_BARIS[b.source],
+        keterangan: ketPiutang.get(b.id) ?? ketHutang.get(b.id) ?? KETERANGAN_BARIS[b.source],
         dapatDiisi: BAGIAN_ISIAN.includes(kode),
         dapatDihapus: b.source === 'manual' && (kode === 'B3' || kode === 'D4'),
         refType: b.refType,
@@ -157,8 +164,26 @@ export class KasTahunanService {
       const baris = perBagian.get(kode)!;
       const bulan = baris.reduce((s, b) => tambahBulan(s, keDecimal(b)), nolBulan());
       nilaiBagian[kode] = bulan;
-      return { kode, ...kepalaBagian(kode, year), baris, kelompok: [], ...deretKas(bulan) };
+      const peringatan = turunan.peringatan[kode];
+      return {
+        kode,
+        ...kepalaBagian(kode, year),
+        baris,
+        kelompok: [],
+        ...(peringatan?.length ? { peringatan } : {}),
+        ...deretKas(bulan),
+      };
     });
+    // US-37 — B2 per kategori pendapatan + rekonsiliasi RUL-12.
+    await susunKelompokB2(
+      bagian.find((b) => b.kode === 'B2')!,
+      {
+        prisma: this.prisma,
+        year,
+        annualBudgetId: dok.id,
+        fiscalYearId: tahun.id,
+      },
+    );
 
     const h = hitungKasTahunan(tahun.openingCash, nilaiBagian);
     return {
@@ -182,7 +207,7 @@ export class KasTahunanService {
         bulan: h.bulanTerendah,
         nilai: h.saldoAkhir[h.bulanTerendah - 1]!.toFixed(2),
       },
-      memo: { piutang: null, piutangAwal: null, hutang: null },
+      memo: await memoKas(this.prisma, year, dok.id),
     };
   }
 
@@ -207,6 +232,8 @@ export class KasTahunanService {
         galat('ERR-01', `Baris ${bukanIsian.section} dihitung otomatis dan tidak dapat diisi.`),
       );
     }
+    await periksaSisaPiutang(this.prisma, baris, perubahan);
+    await periksaSisaHutang(this.prisma, baris, perubahan);
 
     return this.prisma.$transaction(async (trx) => {
       const sebelum: Record<string, string>[] = [];

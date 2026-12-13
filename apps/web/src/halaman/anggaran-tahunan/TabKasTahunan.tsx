@@ -24,6 +24,10 @@ import {
 import { Baris, BungkusTabel, Catatan, Tabel, TombolTautan, useToast } from '../../komponen';
 import { useRute } from '../../tataletak/rute';
 import { SelIsian, SelNilai, juta } from './sel';
+import { TombolTarikJurnal } from './kas/TombolTarikJurnal';
+import { BawaanTahunLalu } from './kas/BawaanTahunLalu';
+import { TandaKategoriKas, useRencanaInvoice } from './ModalRencanaInvoice';
+import { ModalBarisKas, TombolHapusBarisKas, type BagianManualKas } from './ModalBarisKas';
 
 function pesanGalat(e: unknown): string {
   return e instanceof GalatApi ? e.message : 'Anggaran kas tahunan gagal dimuat.';
@@ -95,6 +99,8 @@ export function TabKasTahunan({ year }: { year: number; dok: RingkasanAnggaranTa
     queryFn: () => ambilKasTahunan(year),
   });
   const [terbuka, setTerbuka] = useState<Set<string>>(new Set());
+  // US-38 — bagian yang sedang ditambah baris manualnya.
+  const [tambahDi, setTambahDi] = useState<BagianManualKas | null>(null);
   const segarkan = () => void klien.invalidateQueries({ queryKey: ['kas-tahunan', year] });
 
   const mutasiSel = useMutation({
@@ -119,7 +125,7 @@ export function TabKasTahunan({ year }: { year: number; dok: RingkasanAnggaranTa
       <button
         type="button"
         aria-expanded={buka}
-        className="cursor-pointer bg-transparent p-0 text-left font-bold text-inherit"
+        className="cursor-pointer bg-transparent p-0 text-left font-bold text-inherit underline"
         onClick={() => alihkan(kunci)}
       >
         {buka ? '▾' : '▸'} {label}
@@ -128,11 +134,16 @@ export function TabKasTahunan({ year }: { year: number; dok: RingkasanAnggaranTa
   };
 
   const boleh = !!data?.bolehIsi;
+  const invoice = useRencanaInvoice(year, boleh);
 
   const barisIsi = (b: BarisKas, indent: number) => (
-    <tr key={b.id ?? b.label} className={boleh && b.dapatDiisi ? undefined : 'kunci'}>
-      <td className="lekat2" style={{ paddingLeft: indent }}>
+    <tr key={b.id ?? b.label} className={b.dapatDiisi && !boleh ? 'kunci' : undefined}>
+      <td className="lekat2 kiri0" style={{ paddingLeft: indent }}>
         {b.label}
+        {invoice.tombolHapus(b)}
+        {boleh && b.dapatDihapus ? (
+          <TombolHapusBarisKas year={year} baris={b} onDihapus={segarkan} />
+        ) : null}
       </td>
       <td>
         <Sumber sumber={b.sumber} keterangan={b.keterangan} />
@@ -160,9 +171,20 @@ export function TabKasTahunan({ year }: { year: number; dok: RingkasanAnggaranTa
     const kunci = `${kode}|${g.kunci}`;
     return [
       <Baris key={kunci} ragam="kelompok">
-        <td className="lekat2 pl-[26px]">{pemicu(kunci, g.label)}</td>
+        <td className="lekat2 kiri0 pl-[26px]">
+          {g.rekonsiliasi ? <TandaKategoriKas k={g.rekonsiliasi.kategori} /> : null}
+          {pemicu(kunci, g.label)}
+        </td>
         <td>
-          <Sumber sumber="anggaran" keterangan={g.keterangan} />
+          <Sumber
+            sumber="anggaran"
+            keterangan={
+              <>
+                {g.keterangan}
+                {invoice.tautanTambah(g)}
+              </>
+            }
+          />
         </td>
         <SelDeret bulan={g.bulan} total={g.total} />
       </Baris>,
@@ -171,12 +193,32 @@ export function TabKasTahunan({ year }: { year: number; dok: RingkasanAnggaranTa
   };
 
   const bagian = (b: BagianKas) => {
-    const adaRincian = b.baris.length > 0 || b.kelompok.length > 0;
+    // D3 tidak punya rincian pada mockup; barisnya hanya membawa nilai CAPEX (US-40).
+    const adaRincian = b.kode !== 'D3' && (b.baris.length > 0 || b.kelompok.length > 0);
     return [
       <Baris key={b.kode} ragam="kelompok">
-        <td className="lekat2">{adaRincian ? pemicu(b.kode, b.label) : b.label}</td>
+        <td className="lekat2 kiri0">
+          {adaRincian ? pemicu(b.kode, b.label) : b.label}
+          {boleh && (b.kode === 'B3' || b.kode === 'D4') ? (
+            <>
+              {' '}
+              <TombolTautan
+                className="font-normal"
+                aria-label={`Tambah baris ${b.kode}`}
+                onClick={() => setTambahDi(b.kode as BagianManualKas)}
+              >
+                + baris
+              </TombolTautan>
+            </>
+          ) : null}
+        </td>
         <td>
           <Sumber sumber={b.sumber} keterangan={b.keterangan} />
+          {b.peringatan?.map((p) => (
+            <div key={p} role="note" className="text-xs font-normal text-ingat">
+              ⚠ {p}
+            </div>
+          ))}
         </td>
         <SelDeret bulan={b.bulan} total={b.total} />
       </Baris>,
@@ -191,7 +233,7 @@ export function TabKasTahunan({ year }: { year: number; dok: RingkasanAnggaranTa
 
   const judulBagian = (t: string) => (
     <Baris key={t} ragam="bagian">
-      <td className="lekat2" colSpan={2}>
+      <td className="lekat2 kiri0" colSpan={2}>
         {t}
       </td>
       <td colSpan={13} />
@@ -219,6 +261,11 @@ export function TabKasTahunan({ year }: { year: number; dok: RingkasanAnggaranTa
         (baris memo). Hal yang sama berlaku pada hutang dan kewajiban akhir {year - 1} yang dibayar
         di {year}.
       </Catatan>
+      {boleh ? (
+        <div className="baris-aksi mb-3 flex flex-wrap items-center gap-2">
+          <TombolTarikJurnal year={year} />
+        </div>
+      ) : null}
       <p className="baris-aksi mb-3 text-xs text-redup">
         Klik nama baris untuk membuka rinciannya. Baris <b>ANGGARAN</b> dihitung otomatis dari
         anggaran tahunan lewat {aturan}; baris <b>JURNAL</b> berasal dari daftar piutang/hutang
@@ -226,6 +273,17 @@ export function TabKasTahunan({ year }: { year: number; dok: RingkasanAnggaranTa
       </p>
       {error ? <Catatan ragam="bahaya">{pesanGalat(error)}</Catatan> : null}
       {data ? <TabelKas data={data} bagian={bagian} judulBagian={judulBagian} /> : null}
+      {data ? <BawaanTahunLalu data={data} /> : null}
+      {invoice.modal}
+      <ModalBarisKas
+        year={year}
+        bagian={tambahDi}
+        onTutup={() => setTambahDi(null)}
+        onDitambah={(kode) => {
+          setTerbuka((t) => new Set(t).add(kode));
+          segarkan();
+        }}
+      />
       {data ? (
         <p className="mt-2 text-xs text-redup">
           Rupiah juta. Saldo kas terendah pada{' '}
@@ -262,7 +320,7 @@ function TabelKas({
       <Tabel>
         <thead>
           <tr>
-            <th className="lekat2">Uraian</th>
+            <th className="lekat2 kiri0">Uraian</th>
             <th className="min-w-[186px]">Sumber</th>
             {BULAN_PENDEK.map((b) => (
               <th key={b} className="angka">
@@ -274,7 +332,7 @@ function TabelKas({
         </thead>
         <tbody>
           <Baris ragam="kelompok">
-            <td className="lekat2">A. SALDO AWAL KAS</td>
+            <td className="lekat2 kiri0">A. SALDO AWAL KAS</td>
             <td>
               <Sumber sumber="jurnal" keterangan={data.saldoAwalTahun.keterangan} />
             </td>
@@ -283,35 +341,35 @@ function TabelKas({
           {judulBagian('B. PENERIMAAN KAS')}
           {daftar(['B1', 'B2', 'B3'])}
           <Baris ragam="jumlah">
-            <td className="lekat2">TOTAL PENERIMAAN</td>
+            <td className="lekat2 kiri0">TOTAL PENERIMAAN</td>
             <td />
             <SelDeret bulan={data.penerimaan.bulan} total={data.penerimaan.total} />
           </Baris>
           <Baris ragam="kelompok">
-            <td className="lekat2">C. TOTAL KAS TERSEDIA (A + B)</td>
+            <td className="lekat2 kiri0">C. TOTAL KAS TERSEDIA (A + B)</td>
             <td />
             <SelDeret bulan={data.tersedia} total={null} />
           </Baris>
           {judulBagian('D. PENGELUARAN KAS')}
           {daftar(['D1', 'D2', 'D3', 'D4'])}
           <Baris ragam="jumlah">
-            <td className="lekat2">TOTAL PENGELUARAN</td>
+            <td className="lekat2 kiri0">TOTAL PENGELUARAN</td>
             <td />
             <SelDeret bulan={data.pengeluaran.bulan} total={data.pengeluaran.total} />
           </Baris>
           <Baris ragam="sorot">
-            <td className="lekat2">E. SURPLUS (DEFISIT) KAS</td>
+            <td className="lekat2 kiri0">E. SURPLUS (DEFISIT) KAS</td>
             <td />
             <SelDeret bulan={data.surplus.bulan} total={data.surplus.total} />
           </Baris>
           <Baris ragam="sorot">
-            <td className="lekat2">F. SALDO AKHIR KAS</td>
+            <td className="lekat2 kiri0">F. SALDO AKHIR KAS</td>
             <td />
             <SelDeret bulan={data.saldoAkhir} total={data.saldoAkhir[11] ?? '0'} />
           </Baris>
           {judulBagian('MEMO — BAWAAN KE TAHUN BERIKUTNYA')}
           <tr>
-            <td className="lekat2 pl-[10px]">
+            <td className="lekat2 kiri0 pl-[10px]">
               Piutang akhir bulan (invoice terbit, belum tertagih)
             </td>
             <td>
@@ -327,7 +385,7 @@ function TabelKas({
             <SelDeret bulan={data.memo.piutang ?? memoKosong} total={null} />
           </tr>
           <tr>
-            <td className="lekat2 pl-[10px]">
+            <td className="lekat2 kiri0 pl-[10px]">
               Hutang & kewajiban akhir tahun — dibayar {data.tahun + 1}
             </td>
             <td>

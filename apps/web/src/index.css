@@ -185,6 +185,11 @@
     border-right: 1px solid var(--color-garis);
   }
 
+  /* `.st2.l0` mockup — kolom uraian lekat di kiri tanpa kolom kode (tab Kas Tahunan). */
+  .tabel .lekat2.kiri0 {
+    left: 0;
+  }
+
   .tabel thead .lekat1,
   .tabel thead .lekat2 {
     z-index: 3;

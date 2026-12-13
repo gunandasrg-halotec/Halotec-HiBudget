@@ -830,6 +830,15 @@ export interface KelompokKas extends DeretKas {
   label: string;
   keterangan: string;
   baris: BarisKas[];
+  /** US-37 — hanya kelompok B2: RUL-12 dan proyek kategori itu (`id` = project_year). */
+  rekonsiliasi?: RekonsiliasiKategori;
+  pilihanProyek?: { id: string; kode: string; nama: string }[];
+}
+export interface RekonsiliasiKategori {
+  kategori: KategoriPendapatan;
+  anggaran: string;
+  rencana: string;
+  selisih: string;
 }
 export interface BagianKas extends DeretKas {
   kode: KodeBagianKas;
@@ -838,6 +847,8 @@ export interface BagianKas extends DeretKas {
   keterangan: string;
   baris: BarisKas[];
   kelompok: KelompokKas[];
+  /** Peringatan kecil, mis. akun tanpa Aturan Waktu Kas pada D2 (RUL-06, US-40). */
+  peringatan?: string[];
 }
 export interface KasTahunan {
   tahun: number;
@@ -852,11 +863,49 @@ export interface KasTahunan {
   surplus: DeretKas;
   saldoAkhir: string[];
   saldoTerendah: { bulan: number; nilai: string };
-  memo: { piutang: string[] | null; piutangAwal: string | null; hutang: string[] | null };
+  memo: {
+    piutang: string[] | null;
+    piutangAwal: string | null;
+    hutang: string[] | null;
+    /** BR-20 — nilai Desember memo dokumen tahun lalu (US-41). */
+    bawaanTahunLalu: { piutang: string; hutang: string } | null;
+  };
 }
 
 export function ambilKasTahunan(year: number): Promise<KasTahunan> {
   return panggil<KasTahunan>(`/annual/${year}/cash`);
+}
+
+/** API-20 — rencana invoice tahun berjalan B2 (US-37, FR-14e); nilai rupiah penuh. */
+export interface RencanaInvoice {
+  id: string;
+  category: KategoriPendapatan;
+  number: string;
+  issueMonth: number;
+  amount: string;
+  projectYearId: string | null;
+  lineId: string;
+  bulan: string[];
+}
+
+export function tambahRencanaInvoice(
+  year: number,
+  badan: {
+    category: KategoriPendapatan;
+    number: string;
+    issueMonth: number;
+    amount: string;
+    projectYearId?: string | null;
+  },
+): Promise<RencanaInvoice> {
+  return panggil<RencanaInvoice>(`/annual/${year}/cash/planned-invoices`, {
+    method: 'POST',
+    body: JSON.stringify(badan),
+  });
+}
+
+export function hapusRencanaInvoice(year: number, id: string): Promise<void> {
+  return panggil<void>(`/annual/${year}/cash/planned-invoices/${id}`, { method: 'DELETE' });
 }
 
 /** API-19 — jadwal per bulan baris B1, B2, B3, D1, D4 (rupiah penuh, string desimal). */
@@ -868,4 +917,43 @@ export function ubahJadwalKas(
     method: 'PATCH',
     body: JSON.stringify({ perubahan }),
   });
+}
+
+/** API-21 — hasil tarik piutang terbuka ke B1 (US-36); hutang D1 menyusul (US-39). */
+export interface HasilTarikPiutang {
+  potret: string;
+  ditambah: number;
+  diperbarui: number;
+  dihapus: number;
+  total: number;
+  sisa: string;
+}
+/** Bagian hutang & kewajiban (D1) jawaban API-21 (US-39). */
+export type HasilTarikHutang = HasilTarikPiutang;
+export interface HasilTarikAging {
+  /** `null` bila belum ada potret piutang terbuka. */
+  piutang: HasilTarikPiutang | null;
+  /** `null` bila belum ada potret hutang terbuka (US-39). */
+  hutang: HasilTarikHutang | null;
+}
+
+/** API-21 — tarik piutang (B1) dan hutang & kewajiban (D1) terbuka dari Jurnal. */
+export function tarikAgingKas(year: number): Promise<HasilTarikAging> {
+  return panggil<HasilTarikAging>(`/annual/${year}/cash/pull-aging`, { method: 'POST' });
+}
+
+/** US-38 — menambah baris manual B3 (penerimaan lain) atau D4 (pajak & setoran lain). */
+export function tambahBarisKas(
+  year: number,
+  badan: { section: 'B3' | 'D4'; label: string },
+): Promise<BarisKas> {
+  return panggil<BarisKas>(`/annual/${year}/cash/lines`, {
+    method: 'POST',
+    body: JSON.stringify(badan),
+  });
+}
+
+/** US-38 — menghapus baris manual B3/D4 beserta jadwalnya. */
+export function hapusBarisKas(year: number, id: string): Promise<{ dihapus: string }> {
+  return panggil<{ dihapus: string }>(`/annual/${year}/cash/lines/${id}`, { method: 'DELETE' });
 }

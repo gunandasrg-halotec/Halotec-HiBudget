@@ -1,8 +1,9 @@
 /**
  * API-18 `GET /annual/:year/cash` — seluruh baris anggaran kas tahunan A–F (US-35).
  * API-19 `PATCH /annual/:year/cash/lines` — jadwal per bulan B1, B2, B3, D1, D4 (US-35).
+ * API-21 `POST /annual/:year/cash/pull-aging` — tarik piutang ke B1 (US-36) dan hutang ke D1 (US-39).
  */
-import { Body, Controller, Get, Param, ParseIntPipe, Patch } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, Patch, Post } from '@nestjs/common';
 import { peranAktor, type KodePeran } from '@hibudget/shared';
 import { Butuh, ButuhKeadaan } from '../akses/dekorator.js';
 import { PenggunaSaatIni } from '../auth/publik.decorator.js';
@@ -10,6 +11,7 @@ import type { MuatanAkses } from '../auth/auth.service.js';
 import { DtoUbahJadwalKas } from './dto.js';
 import { KasTahunanService, type AktorKas } from './kas-tahunan.service.js';
 import type { KasTahunan } from './tipe.js';
+import { TarikAgingService, type HasilTarikAging } from './tarik-aging.js';
 
 export function aktorKas(m: MuatanAkses): AktorKas {
   return { id: m.sub, peran: peranAktor(m.peran as KodePeran[], m.super) };
@@ -23,7 +25,10 @@ export const KEADAAN_SUNTING_KAS = {
 
 @Controller('annual')
 export class KasTahunanController {
-  constructor(private readonly kas: KasTahunanService) {}
+  constructor(
+    private readonly kas: KasTahunanService,
+    private readonly aging: TarikAgingService,
+  ) {}
 
   @Get(':year/cash')
   @Butuh('lihat_anggaran')
@@ -43,5 +48,17 @@ export class KasTahunanController {
     @PenggunaSaatIni() p: MuatanAkses,
   ): Promise<{ diubah: number }> {
     return this.kas.ubahJadwal(year, b.perubahan, aktorKas(p));
+  }
+
+  /** API-21 — menarik piutang terbuka (B1) dan hutang & kewajiban terbuka (D1) dari Jurnal. */
+  @Post(':year/cash/pull-aging')
+  @HttpCode(200)
+  @Butuh('isi_anggaran_kas_tahunan')
+  @ButuhKeadaan(KEADAAN_SUNTING_KAS)
+  tarikAging(
+    @Param('year', ParseIntPipe) year: number,
+    @PenggunaSaatIni() p: MuatanAkses,
+  ): Promise<HasilTarikAging> {
+    return this.aging.tarik(year, aktorKas(p));
   }
 }

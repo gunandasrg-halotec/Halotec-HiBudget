@@ -5,7 +5,7 @@
  *
  * Membaca berkas ekspor di `DOCS/data/` lalu mengisi basis data pengembangan:
  * daftar akun, tahun anggaran, realisasi per akun per bulan, invoice, penerimaan,
- * saldo kas/bank akhir bulan, dan piutang terbuka.
+ * saldo kas/bank akhir bulan, piutang terbuka, serta hutang & kewajiban terbuka (US-39).
  *
  * Perkakas ini hanya untuk pengembangan dan pengujian. HiBudget tidak pernah menulis
  * ke Mekari Jurnal (BR-14, K-14); arah datanya selalu satu arah, dari Jurnal ke sini.
@@ -24,6 +24,8 @@ import { uraiBukuBesar } from '../src/jurnal/pengurai-buku-besar.js';
 import { bacaCoa, tebakLokasi } from '../src/jurnal/pembaca-coa.js';
 import { uraiNeraca } from '../src/jurnal/pembaca-neraca.js';
 import { uraiUmurPiutang } from '../src/jurnal/pembaca-umur-piutang.js';
+import { uraiUmurHutang } from '../src/jurnal/pembaca-umur-hutang.js';
+import { pilihKewajibanNeraca } from '../src/jurnal/kewajiban-neraca.js';
 import { pasangAturanBawaan } from '../src/aturan-kas/aturan-bawaan.js';
 
 const prisma = new PrismaClient();
@@ -33,6 +35,7 @@ const DATA = path.join(AKAR, 'DOCS', 'data');
 const BERKAS_BUKU_BESAR = 'jurnal_general_ledger_2026-01-01_sd_2026-11-30.csv';
 const BERKAS_NERACA = 'jurnal_balance_sheet_2026-11-30.csv';
 const BERKAS_UMUR_PIUTANG = 'jurnal_aged_receivable_2026-11-30.csv';
+const BERKAS_UMUR_HUTANG = 'jurnal_aged_payable_2026-11-30.csv';
 const BERKAS_COA = 'jurnal_chart_of_accounts_2026-12-12.xlsx';
 const TANGGAL_POTRET = new Date(Date.UTC(2026, 10, 30, 12));
 const TOLERANSI = new Prisma.Decimal('5');
@@ -59,6 +62,7 @@ async function main(): Promise<void> {
   const bukuBesar = uraiBukuBesar(bacaBerkas(BERKAS_BUKU_BESAR));
   const neraca = uraiNeraca(bacaBerkas(BERKAS_NERACA));
   const umurPiutang = uraiUmurPiutang(bacaBerkas(BERKAS_UMUR_PIUTANG));
+  const umurHutang = uraiUmurHutang(bacaBerkas(BERKAS_UMUR_HUTANG));
   const { akun: akunCoa, kelompok } = await bacaCoa(path.join(DATA, BERKAS_COA));
 
   // ── Rekonsiliasi wajib ──────────────────────────────────────────────────────
@@ -97,6 +101,9 @@ async function main(): Promise<void> {
   console.log(`  Akun dicocokkan neraca : ${akunDiperiksa}`);
   console.log(`  Piutang usaha          : Rp ${rupiah(piutangBukuBesar)}`);
   console.log(`  Umur piutang (6 plg)   : Rp ${rupiah(umurPiutang.total)}`);
+  console.log(
+    `  Umur hutang            : Rp ${rupiah(umurHutang.total)} (${umurHutang.baris.length} pemasok)`,
+  );
   console.log(`  Kas awal tahun         : Rp ${rupiah(bukuBesar.kasAwalTahun)}`);
   console.log('');
 
@@ -191,6 +198,7 @@ async function main(): Promise<void> {
   // ── Salinan realisasi ───────────────────────────────────────────────────────
   // Data uji selalu ditulis ulang dari awal agar hasilnya sama setiap kali dijalankan.
   await prisma.piutangTerbuka.deleteMany({ where: { source: SumberData.csv } });
+  await prisma.hutangTerbuka.deleteMany({ where: { source: SumberData.csv } });
   await prisma.realisasiAkunBulan.deleteMany({ where: { source: SumberData.csv } });
   await prisma.realisasiInvoice.deleteMany({ where: { source: SumberData.csv } });
   await prisma.realisasiPenerimaan.deleteMany({ where: { source: SumberData.csv } });
@@ -271,6 +279,40 @@ async function main(): Promise<void> {
     })),
   });
 
+  // ── Hutang & kewajiban terbuka (ENT-33, US-39) ──────────────────────────────
+  // Dua sumber: umur hutang per pemasok, dan saldo kewajiban jangka pendek dari neraca
+  // (pajak, BPJS, akrual, hutang lain; hutang usaha hanya bila umur hutang kosong).
+  const kewajiban = pilihKewajibanNeraca(neraca.baris, {
+    coa: akunCoa,
+    umurHutangKosong: umurHutang.baris.length === 0,
+  }).filter((b) => idAkun.has(b.kodeAkun));
+  await prisma.hutangTerbuka.createMany({
+    data: [
+      ...umurHutang.baris
+        .filter((h) => h.total.gt(0))
+        .map((h) => ({
+          fiscalYearId: tahun.id,
+          snapshotDate: TANGGAL_POTRET,
+          sourceKind: 'aging' as const,
+          supplier: h.pemasok,
+          amount: h.total,
+          outstanding: h.total,
+          source: SumberData.csv,
+          syncRunId: jalan.id,
+        })),
+      ...kewajiban.map((b) => ({
+        fiscalYearId: tahun.id,
+        snapshotDate: TANGGAL_POTRET,
+        sourceKind: 'neraca' as const,
+        accountId: idAkun.get(b.kodeAkun)!,
+        amount: b.saldo,
+        outstanding: b.saldo,
+        source: SumberData.csv,
+        syncRunId: jalan.id,
+      })),
+    ],
+  });
+
   const jumlah = {
     akun: idAkun.size,
     realisasiAkunBulan: realisasi.length,
@@ -278,6 +320,8 @@ async function main(): Promise<void> {
     penerimaan: bukuBesar.penerimaan.length,
     saldoBank: saldoBank.length,
     piutangTerbuka: umurPiutang.baris.length,
+    hutangTerbukaUmur: umurHutang.baris.length,
+    hutangTerbukaNeraca: kewajiban.length,
   };
 
   await prisma.sinkronisasiRun.update({
@@ -295,6 +339,9 @@ async function main(): Promise<void> {
   console.log(`  Penerimaan             : ${jumlah.penerimaan}`);
   console.log(`  Saldo kas/bank bulanan : ${jumlah.saldoBank}`);
   console.log(`  Piutang terbuka        : ${jumlah.piutangTerbuka} pelanggan`);
+  console.log(
+    `  Hutang terbuka         : ${jumlah.hutangTerbukaUmur} pemasok + ${jumlah.hutangTerbukaNeraca} akun kewajiban neraca`,
+  );
   console.log('');
 }
 
