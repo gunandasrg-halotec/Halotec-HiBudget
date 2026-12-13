@@ -16,6 +16,7 @@ import {
   type RingkasanAnggaranKas,
 } from './anggaran-kas.service.js';
 import type { RincianAnggaranKas } from './tipe.js';
+import { BangkitKasService } from './bangkit.service.js';
 import { TransisiKasService, type AktorKas } from './transisi.service.js';
 import { DtoBukaKembaliKas, DtoTolakKas, DtoTutupKas } from './dto.js';
 
@@ -33,6 +34,7 @@ export class AnggaranKasController {
   constructor(
     private readonly anggaran: AnggaranKasService,
     private readonly transisi: TransisiKasService,
+    private readonly bangkit: BangkitKasService,
   ) {}
 
   @Get(':year/:month')
@@ -54,6 +56,19 @@ export class AnggaranKasController {
     @PenggunaSaatIni() p: MuatanAkses,
   ): Promise<RincianAnggaranKas> {
     await this.anggaran.buat(year, month, aktor(p));
+    return this.anggaran.rinci(year, month, penonton(p));
+  }
+
+  /** API-23 — membangkitkan baris turunan dari kas tahunan (RUL-14); membuat dokumen bila belum ada. */
+  @Post(':year/:month/generate')
+  @HttpCode(200)
+  @Butuh('isi_anggaran_kas')
+  async bangkitkan(
+    @Param('year', ParseIntPipe) year: number,
+    @Param('month', ParseIntPipe) month: number,
+    @PenggunaSaatIni() p: MuatanAkses,
+  ): Promise<RincianAnggaranKas> {
+    await this.bangkit.bangkitkan(year, month, aktor(p));
     return this.anggaran.rinci(year, month, penonton(p));
   }
 

@@ -21,7 +21,7 @@ import {
   GalatApi,
   ambilAnggaranKas,
   ambilTahunAnggaran,
-  buatAnggaranKas,
+  bangkitkanAnggaranKas,
   type BarisKasBulanan,
   type RincianAnggaranKas,
 } from '../api';
@@ -129,6 +129,7 @@ export function HalamanAnggaranKas() {
 
   const aksi = data ? (
     <div className="flex flex-wrap gap-2">
+      {data.bolehSunting && data.status === 'draf' ? <TombolBangkitkan dok={data} /> : null}
       <TombolTransisiKas dok={data} />
     </div>
   ) : null;
@@ -169,11 +170,34 @@ export function HalamanAnggaranKas() {
   );
 }
 
+/** US-43 — membangkitkan ulang baris turunan dari kas tahunan (RUL-14); hanya dokumen draf. */
+function TombolBangkitkan({ dok }: { dok: RincianAnggaranKas }) {
+  const klien = useQueryClient();
+  const { tampilkan } = useToast();
+  const bangkit = useMutation({
+    mutationFn: () => bangkitkanAnggaranKas(dok.year, dok.month),
+    onSuccess: () => {
+      void klien.invalidateQueries({ queryKey: ['anggaran-kas', dok.year] });
+      tampilkan('Baris dibangkitkan dari anggaran kas tahunan');
+    },
+    onError: (e) => tampilkan(pesanGalat(e)),
+  });
+  return (
+    <Tombol
+      disabled={bangkit.isPending}
+      title="Mengganti baris turunan dengan nilai terbaru dari kas tahunan; baris manual tetap"
+      onClick={() => bangkit.mutate()}
+    >
+      Bangkitkan dari kas tahunan
+    </Tombol>
+  );
+}
+
 function BelumAda({ year, bulan, boleh }: { year: number; bulan: number; boleh: boolean }) {
   const klien = useQueryClient();
   const { tampilkan } = useToast();
   const buat = useMutation({
-    mutationFn: () => buatAnggaranKas(year, bulan),
+    mutationFn: () => bangkitkanAnggaranKas(year, bulan),
     onSuccess: () => {
       void klien.invalidateQueries({ queryKey: ['anggaran-kas', year] });
       tampilkan(`Anggaran Kas ${BULAN_PANJANG[bulan - 1]} ${year} dibuat`);
@@ -187,7 +211,8 @@ function BelumAda({ year, bulan, boleh }: { year: number; bulan: number; boleh: 
       </b>{' '}
       {boleh ? (
         <>
-          Saldo awal diambil dari saldo akhir bulan sebelumnya.{' '}
+          Baris dibangkitkan dari anggaran kas tahunan; saldo awal dari saldo akhir bulan
+          sebelumnya.{' '}
           <Tombol ragam="utama" disabled={buat.isPending} onClick={() => buat.mutate()}>
             Buat anggaran kas
           </Tombol>

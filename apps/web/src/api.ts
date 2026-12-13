@@ -841,6 +841,14 @@ export function buatAnggaranKas(year: number, month: number): Promise<RincianAng
   return panggil<RincianAnggaranKas>(`/cash/${year}/${month}`, { method: 'POST' });
 }
 
+/**
+ * API-23 `POST /cash/:year/:month/generate` — membangkitkan baris turunan dari kas tahunan
+ * (US-43, RUL-14); membuat dokumen bila belum ada. Hanya dokumen draf.
+ */
+export function bangkitkanAnggaranKas(year: number, month: number): Promise<RincianAnggaranKas> {
+  return panggil<RincianAnggaranKas>(`/cash/${year}/${month}/generate`, { method: 'POST' });
+}
+
 /** API-25 `POST /cash/:year/:month/submit`. */
 export function ajukanAnggaranKas(year: number, month: number): Promise<RingkasanAnggaranKas> {
   return panggil<RingkasanAnggaranKas>(`/cash/${year}/${month}/submit`, { method: 'POST' });

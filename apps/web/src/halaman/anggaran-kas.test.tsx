@@ -35,7 +35,7 @@ describe('layar Anggaran Kas Mingguan', () => {
       .mockRejectedValueOnce(
         new api.GalatApi(404, 'ERR-04', 'Anggaran Kas Januari 2027 belum ada.'),
       );
-    const buat = vi.spyOn(api, 'buatAnggaranKas').mockResolvedValue(kasBulananKosong());
+    const buat = vi.spyOn(api, 'bangkitkanAnggaranKas').mockResolvedValue(kasBulananKosong());
     gambarLayar('kas', profil({ peran: ['amf'] }));
     expect(await screen.findByText(/belum dibuat/)).toBeInTheDocument();
     ambil.mockResolvedValue(kasBulananKosong());
@@ -118,6 +118,25 @@ describe('layar Anggaran Kas Mingguan', () => {
         hak: { ajukan: false, setujui: false, tutup: false, bukaKembali: true },
       }),
     );
+  });
+
+  it('draf yang dapat disunting menawarkan Bangkitkan dari kas tahunan', async () => {
+    vi.spyOn(api, 'ambilAnggaranKas').mockResolvedValue(kasBulananKosong({ bolehSunting: true }));
+    const bangkit = vi.spyOn(api, 'bangkitkanAnggaranKas').mockResolvedValue(kasBulananKosong());
+    gambarLayar('kas', profil({ peran: ['amf'] }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Bangkitkan dari kas tahunan' }),
+    );
+    expect(bangkit).toHaveBeenCalledWith(2027, 1);
+  });
+
+  it('dokumen disetujui tidak menawarkan Bangkitkan', async () => {
+    vi.spyOn(api, 'ambilAnggaranKas').mockResolvedValue(
+      kasBulananKosong({ bolehSunting: true, status: 'disetujui', statusTampil: 'Disetujui' }),
+    );
+    gambarLayar('kas', profil({ peran: ['amf'] }));
+    await screen.findByText('A. SALDO AWAL');
+    expect(screen.queryByRole('button', { name: 'Bangkitkan dari kas tahunan' })).toBeNull();
   });
 
   it('tautan Kotak Persetujuan membuka bulan yang dimaksud', async () => {
