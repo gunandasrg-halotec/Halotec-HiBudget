@@ -1354,3 +1354,60 @@ export interface LaporanKasMingguan {
 export function ambilLaporanKasMingguan(year: number, month: number): Promise<LaporanKasMingguan> {
   return panggil<LaporanKasMingguan>(`/reports/cash-weekly?year=${year}&month=${month}`);
 }
+
+// ───────────────────────────────────────────────────────────────────────────────
+// US-53…US-55 — Dasbor (API-27, FR-46…FR-57).
+// ───────────────────────────────────────────────────────────────────────────────
+
+export type KodePeriodeDasbor = 'tahun' | 'kw1' | 'kw2' | 'kw3' | 'kw4' | 'sem1' | 'sem2';
+
+export interface InfoPeriodeDasbor {
+  kode: KodePeriodeDasbor;
+  label: string;
+  dari: number;
+  sampai: number;
+  bulan: number[];
+  terealisasi: number[];
+  status: 'penuh' | 'sebagian' | 'kosong';
+}
+
+export interface KategoriDasbor {
+  kategori: 'carry_over' | 'contracted' | 'committed' | 'leads';
+  anggaran: string;
+  invoice: string | null;
+  kas: string | null;
+  rasioInvoice: number | null;
+  rasioKas: number | null;
+}
+
+/** Nilai uang = string rupiah penuh; `null` = belum ada realisasi (tampil "—"). */
+export interface PendapatanDasbor {
+  anggaran: string[];
+  invoice: (string | null)[];
+  kasIni: (string | null)[];
+  kasLalu: (string | null)[];
+  anggaranPeriode: string;
+  pendapatan: string | null;
+  omzet: string | null;
+  omzetTahunIni: string | null;
+  omzetTahunLalu: string | null;
+  piutangAkhir: string | null;
+  piutangAwal: string;
+  rasioPendapatan: number | null;
+  rasioTertagih: number | null;
+  kategori: KategoriDasbor[];
+  kategoriTakTerpetakan: { invoice: string; kas: string } | null;
+}
+
+export interface Dasbor {
+  tahun: number;
+  periode: InfoPeriodeDasbor;
+  dokumen: { status: string };
+  realisasi: { tersedia: boolean; sebab: string | null; bulanTerakhir: number | null };
+  pendapatan: PendapatanDasbor;
+}
+
+/** API-27 `GET /dashboard?year=&period=`. */
+export function ambilDasbor(year: number, period: KodePeriodeDasbor): Promise<Dasbor> {
+  return panggil<Dasbor>(`/dashboard?year=${year}&period=${period}`);
+}

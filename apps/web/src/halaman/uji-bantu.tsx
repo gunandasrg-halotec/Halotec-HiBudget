@@ -105,6 +105,43 @@ export function kasBulananKosong(
   };
 }
 
+/** Dasbor tanpa realisasi (US-53); `sisa` menimpa sebagian. */
+export function dasborKosong(sisa: Partial<api.Dasbor> = {}): api.Dasbor {
+  const nol = Array.from({ length: 12 }, () => '0.00');
+  return {
+    tahun: 2027,
+    periode: {
+      kode: 'tahun',
+      label: '1 Tahun',
+      dari: 1,
+      sampai: 12,
+      bulan: Array.from({ length: 12 }, (_, i) => i + 1),
+      terealisasi: [],
+      status: 'kosong',
+    },
+    dokumen: { status: 'draf' },
+    realisasi: { tersedia: false, sebab: null, bulanTerakhir: null },
+    pendapatan: {
+      anggaran: nol,
+      invoice: nol.map(() => null),
+      kasIni: nol.map(() => null),
+      kasLalu: nol.map(() => null),
+      anggaranPeriode: '0.00',
+      pendapatan: null,
+      omzet: null,
+      omzetTahunIni: null,
+      omzetTahunLalu: null,
+      piutangAkhir: null,
+      piutangAwal: '0.00',
+      rasioPendapatan: null,
+      rasioTertagih: null,
+      kategori: [],
+      kategoriTakTerpetakan: null,
+    },
+    ...sisa,
+  };
+}
+
 /** Menggambar App pada jalur `#/<kunci>` dengan sesi, kesehatan, dan tahun 2027 tiruan. */
 export function gambarLayar(
   kunci: string,
@@ -145,6 +182,9 @@ export function gambarLayar(
   }
   if (!vi.isMockFunction(api.ambilKasTahunan)) {
     vi.spyOn(api, 'ambilKasTahunan').mockResolvedValue(kasTahunanKosong());
+  }
+  if (!vi.isMockFunction(api.ambilDasbor)) {
+    vi.spyOn(api, 'ambilDasbor').mockResolvedValue(dasborKosong());
   }
   return render(
     <QueryClientProvider

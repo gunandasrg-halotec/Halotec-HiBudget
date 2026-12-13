@@ -15,6 +15,7 @@ export type { ItemSegmen } from './Segmen';
 export { BungkusTabel, Tabel, Baris } from './Tabel';
 export type { RagamBaris } from './Tabel';
 export { BilahKemajuan } from './BilahKemajuan';
+export type { RagamBilah } from './BilahKemajuan';
 export { Bidang, Isian, Pilihan, IsianPanjang } from './BidangIsian';
 export { Modal } from './Modal';
 export { PenyediaToast, useToast } from './Toast';

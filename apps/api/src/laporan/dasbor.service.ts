@@ -1,0 +1,231 @@
+/**
+ * API-27 `GET /dashboard?year=&period=` — seluruh angka Dasbor dalam satu panggilan
+ * (US-53…US-55, FR-46…FR-57). Anggaran memakai dokumen yang dipakai; realisasi hanya bulan
+ * yang lolos gerbang RUL-25 dan punya data (RUL-26, FR-53). Tidak ada angka realisasi yang
+ * digambar bila belum ada: nilainya `null`.
+ */
+import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import {
+  bagiPeriode,
+  definisiPeriode,
+  type DefinisiPeriode,
+  type GerbangRealisasi,
+  type KodePeriode,
+} from '@hibudget/shared';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { DataLaporanService, nolBulanLaporan } from './data-laporan.service.js';
+import {
+  hitungKategori,
+  hitungPendapatan,
+  type HasilPendapatan,
+  type KategoriDasbor,
+} from './dasbor-hitung.js';
+
+type D = Prisma.Decimal;
+const NOL = new Prisma.Decimal(0);
+
+export const URUTAN_KATEGORI = ['carry_over', 'contracted', 'committed', 'leads'] as const;
+
+export interface InfoPeriode extends DefinisiPeriode {
+  bulan: number[];
+  terealisasi: number[];
+  /** `penuh`: semua bulan terealisasi; `sebagian`; `kosong` (FR-57). */
+  status: 'penuh' | 'sebagian' | 'kosong';
+}
+
+export interface PendapatanDasbor extends HasilPendapatan {
+  kategori: KategoriDasbor[];
+  /** Kas dari pembayaran invoice tahun lalu tidak masuk anggaran pendapatan tahun ini (K-35). */
+  kategoriTakTerpetakan: { invoice: string; kas: string } | null;
+}
+
+export interface Dasbor {
+  tahun: number;
+  periode: InfoPeriode;
+  dokumen: { status: string };
+  /** Gerbang akrual RUL-25; `sebab` menjelaskan "—" (FR-53). */
+  realisasi: { tersedia: boolean; sebab: string | null; bulanTerakhir: number | null };
+  pendapatan: PendapatanDasbor;
+}
+
+@Injectable()
+export class DasborService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly data: DataLaporanService,
+  ) {}
+
+  async baca(year: number, kode: KodePeriode): Promise<Dasbor> {
+    const data = await this.data.muat(year);
+    const gerbang = data.gerbang;
+
+    // Invoice tahun ini (RUL-20) dan kategori proyeknya.
+    const dari = new Date(Date.UTC(year, 0, 1));
+    const sampai = new Date(Date.UTC(year + 1, 0, 1));
+    const [invoiceBaris, proyekTahun, baris, piutangAwal, omzet] = await Promise.all([
+      gerbang.akrual.terbuka
+        ? this.prisma.realisasiInvoice.findMany({
+            where: { issueDate: { gte: dari, lt: sampai } },
+            select: { number: true, issueDate: true, amount: true, projectId: true },
+          })
+        : Promise.resolve([]),
+      this.prisma.proyekTahun.findMany({
+        where: { tahun: { year } },
+        select: { projectId: true, category: true },
+      }),
+      this.prisma.barisAnggaranTahunan.findMany({
+        where: { annualBudgetId: data.dokumen.id, akun: { type: 'revenue' } },
+        select: { category: true, month: true, amount: true },
+      }),
+      this.piutangAwalTahun(year),
+      this.data.omzet(year, gerbang),
+    ]);
+    const kategoriProyek = new Map(proyekTahun.map((p) => [p.projectId, p.category]));
+
+    // Pendapatan = Σ invoice menurut bulan terbit (RUL-20); total dan per kategori.
+    const invoice = nolBulanLaporan();
+    const invoiceKat = new Map<string, D[]>();
+    const nomorKategori = new Map<string, string>();
+    const invoiceTakTerpetakan = nolBulanLaporan();
+    for (const i of invoiceBaris) {
+      const b = i.issueDate.getUTCMonth();
+      invoice[b] = invoice[b]!.add(i.amount);
+      const kat = i.projectId ? kategoriProyek.get(i.projectId) : undefined;
+      if (kat) {
+        const arr = invoiceKat.get(kat) ?? nolBulanLaporan();
+        arr[b] = arr[b]!.add(i.amount);
+        invoiceKat.set(kat, arr);
+        nomorKategori.set(i.number, kat);
+      } else {
+        invoiceTakTerpetakan[b] = invoiceTakTerpetakan[b]!.add(i.amount);
+      }
+    }
+
+    // Kas tahun ini per kategori: pembayaran invoice tahun ini yang kategorinya diketahui.
+    const kasKat = new Map<string, D[]>();
+    const kasTakTerpetakan = nolBulanLaporan();
+    if (omzet) {
+      const bayar = await this.prisma.realisasiPenerimaan.findMany({
+        where: {
+          paidDate: { gte: dari, lt: sampai },
+          invoiceNumber: { in: [...nomorKategori.keys()] },
+        },
+        select: { paidDate: true, invoiceNumber: true, amount: true },
+      });
+      for (const p of bayar) {
+        const b = p.paidDate.getUTCMonth();
+        if (!gerbang.bulan[b]?.kas.terbuka) continue;
+        const kat = nomorKategori.get(p.invoiceNumber)!;
+        const arr = kasKat.get(kat) ?? nolBulanLaporan();
+        arr[b] = arr[b]!.add(p.amount);
+        kasKat.set(kat, arr);
+      }
+      const totalKategori = nolBulanLaporan();
+      for (const arr of kasKat.values())
+        arr.forEach((v, i) => (totalKategori[i] = totalKategori[i]!.add(v)));
+      omzet.tahunIni.forEach((v, i) => {
+        kasTakTerpetakan[i] = v.sub(totalKategori[i]!);
+      });
+    }
+
+    // Bulan terealisasi: gerbang akrual terbuka dan ada data akun atau invoice (RUL-26).
+    const adaInvoice = new Set(invoiceBaris.map((i) => i.issueDate.getUTCMonth() + 1));
+    const tersedia = (b: number) =>
+      gerbang.akrual.terbuka && (data.bulanTerealisasi[b - 1] || adaInvoice.has(b));
+    const bagian = bagiPeriode(kode, tersedia);
+    const def = definisiPeriode(kode);
+    const sampaiAkhir = Array.from({ length: def.sampai }, (_, i) => i + 1).filter(tersedia);
+
+    const anggaran = nolBulanLaporan();
+    const anggaranKat = new Map<string, D[]>();
+    for (const r of baris) {
+      anggaran[r.month - 1] = anggaran[r.month - 1]!.add(r.amount);
+      if (r.category) {
+        const arr = anggaranKat.get(r.category) ?? nolBulanLaporan();
+        arr[r.month - 1] = arr[r.month - 1]!.add(r.amount);
+        anggaranKat.set(r.category, arr);
+      }
+    }
+    const nol = nolBulanLaporan();
+
+    const pendapatan = hitungPendapatan({
+      bulan: bagian.bulan,
+      terealisasi: bagian.terealisasi,
+      terealisasiSampaiAkhir: sampaiAkhir,
+      anggaran,
+      invoice,
+      kasIni: omzet?.tahunIni ?? nol,
+      kasLalu: omzet?.tahunLalu ?? nol,
+      piutangAwal,
+    });
+    const kategori = URUTAN_KATEGORI.map((k) =>
+      hitungKategori(
+        k,
+        bagian.bulan,
+        bagian.terealisasi,
+        anggaranKat.get(k) ?? nol,
+        invoiceKat.get(k) ?? nol,
+        kasKat.get(k) ?? nol,
+      ),
+    );
+    const adaTakTerpetakan =
+      bagian.terealisasi.length > 0 &&
+      [...invoiceTakTerpetakan, ...kasTakTerpetakan].some((v) => !v.isZero());
+
+    return {
+      tahun: year,
+      periode: {
+        ...def,
+        bulan: bagian.bulan,
+        terealisasi: bagian.terealisasi,
+        status: bagian.status,
+      },
+      dokumen: { status: data.dokumen.status },
+      realisasi: ringkasRealisasi(gerbang, bagian.terealisasi.length > 0, data.bulanTerealisasi),
+      pendapatan: {
+        ...pendapatan,
+        kategori,
+        kategoriTakTerpetakan: adaTakTerpetakan
+          ? {
+              invoice: jumlah(invoiceTakTerpetakan, bagian.terealisasi).toFixed(2),
+              kas: jumlah(kasTakTerpetakan, bagian.terealisasi).toFixed(2),
+            }
+          : null,
+      },
+    };
+  }
+
+  /** Σ `ar_open.outstanding` pada potret terbaru sebelum 1 Januari `year` (RUL-21); 0 bila tidak ada. */
+  private async piutangAwalTahun(year: number): Promise<D> {
+    const sebelum = new Date(Date.UTC(year, 0, 1));
+    const terbaru = await this.prisma.piutangTerbuka.findFirst({
+      where: { snapshotDate: { lt: sebelum } },
+      orderBy: [{ snapshotDate: 'desc' }, { sinkron: { startedAt: 'desc' } }],
+      select: { snapshotDate: true, syncRunId: true },
+    });
+    if (!terbaru) return NOL;
+    const jml = await this.prisma.piutangTerbuka.aggregate({
+      where: { snapshotDate: terbaru.snapshotDate, syncRunId: terbaru.syncRunId },
+      _sum: { outstanding: true },
+    });
+    return jml._sum.outstanding ?? NOL;
+  }
+}
+
+function jumlah(nilai: readonly D[], bulan: readonly number[]): D {
+  return bulan.reduce((s, b) => s.add(nilai[b - 1] ?? NOL), NOL);
+}
+
+function ringkasRealisasi(
+  gerbang: GerbangRealisasi,
+  periodeAda: boolean,
+  bulanTerealisasi: readonly boolean[],
+): Dasbor['realisasi'] {
+  const terakhir = bulanTerealisasi.lastIndexOf(true);
+  return {
+    tersedia: periodeAda,
+    sebab: gerbang.akrual.terbuka ? null : gerbang.akrual.sebab,
+    bulanTerakhir: terakhir >= 0 ? terakhir + 1 : null,
+  };
+}
