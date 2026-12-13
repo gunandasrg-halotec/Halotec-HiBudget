@@ -9,12 +9,11 @@
  * berganti tiap impor), jadwal yang sudah diisi dipertahankan, baris yang piutangnya sudah
  * lunas dihapus. Jumlah jadwal satu baris tidak boleh melebihi sisa piutangnya.
  */
-import { BadRequestException, Injectable, UnprocessableEntityException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { Prisma, type AnggaranTahunan } from '@prisma/client';
 import { formatJutaRp } from '@hibudget/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
-import { AnggaranTahunanService } from '../anggaran-tahunan/anggaran-tahunan.service.js';
 import { tandaBerlaku } from '../anggaran-tahunan/penyesuaian.js';
 import { galat } from '../galat.js';
 import type { AktorKas } from './kas-tahunan.service.js';
@@ -126,26 +125,21 @@ const pilihPiutang = {
   outstanding: true,
 } as const;
 
-/** Potret `ar_open` terbaru sebelum 1 Januari `year`; hanya sisa piutang > 0. */
+/**
+ * Potret `ar_open` terbaru sebelum 1 Januari `year`; hanya sisa piutang > 0. `null` bila belum
+ * ada potret (API-21 baru gagal bila potret hutang juga tidak ada, US-39).
+ */
 export async function potretPiutang(
   db: Klien,
   year: number,
-): Promise<{ tanggal: Date; baris: Piutang[] }> {
+): Promise<{ tanggal: Date; baris: Piutang[] } | null> {
   const sebelum = new Date(Date.UTC(year, 0, 1));
   const terbaru = await db.piutangTerbuka.findFirst({
     where: { snapshotDate: { lt: sebelum } },
     orderBy: [{ snapshotDate: 'desc' }, { sinkron: { startedAt: 'desc' } }],
     select: { snapshotDate: true, syncRunId: true },
   });
-  if (!terbaru) {
-    throw new UnprocessableEntityException(
-      galat(
-        'ERR-04',
-        `Belum ada data piutang terbuka dari Jurnal per 31 Des ${year - 1} atau sebelumnya. ` +
-          'Sinkronkan atau impor laporan umur piutang terlebih dahulu.',
-      ),
-    );
-  }
+  if (!terbaru) return null;
   const baris = await db.piutangTerbuka.findMany({
     where: {
       snapshotDate: terbaru.snapshotDate,
@@ -231,6 +225,27 @@ export async function periksaSisaPiutang(
     db,
     baris.filter((b) => b.section === 'B1'),
   );
+  await periksaSisaRujukan(
+    db,
+    baris,
+    perubahan,
+    rujukan,
+    (label, jadwal, sisa) =>
+      `Jadwal tagih ${label} (${jadwal} jt) melebihi sisa piutang ${sisa} jt.`,
+  );
+}
+
+/**
+ * Pemeriksaan bersama B1/D1 (US-36, US-39): jumlah jadwal baris ber-rujukan sesudah perubahan
+ * tidak boleh melebihi sisa rujukannya, kecuali perubahan itu mengurangi jumlahnya.
+ */
+export async function periksaSisaRujukan(
+  db: Klien,
+  baris: { id: string; label: string }[],
+  perubahan: { lineId: string; month: number; amount: string }[],
+  rujukan: Map<string, { outstanding: D }>,
+  pesan: (label: string, jadwal: string, sisa: string) => string,
+): Promise<void> {
   if (rujukan.size === 0) return;
   const nilai = await db.nilaiKasTahunan.findMany({
     where: { annualCashLineId: { in: [...rujukan.keys()] } },
@@ -250,8 +265,7 @@ export async function periksaSisaPiutang(
       throw new BadRequestException(
         galat(
           'ERR-01',
-          `Jadwal tagih ${label} (${formatJutaRp(sesudah.toFixed(2))} jt) melebihi sisa ` +
-            `piutang ${formatJutaRp(p.outstanding.toFixed(2))} jt.`,
+          pesan(label, formatJutaRp(sesudah.toFixed(2)), formatJutaRp(p.outstanding.toFixed(2))),
         ),
       );
     }
@@ -260,102 +274,105 @@ export async function periksaSisaPiutang(
 
 @Injectable()
 export class PiutangKasService {
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly audit: AuditService,
-    private readonly anggaran: AnggaranTahunanService,
-  ) {}
+  constructor(private readonly audit: AuditService) {}
 
-  /** API-21 (bagian piutang) — menarik piutang terbuka menjadi baris B1. */
-  async tarikPiutang(year: number, aktor: AktorKas): Promise<HasilTarikPiutang> {
-    const { dok } = await this.anggaran.dokumen(year);
-    return this.prisma.$transaction(async (trx) => {
-      const { tanggal, baris } = await potretPiutang(trx, year);
-      const piutang = urutkanPiutang(baris);
-      const tersimpan = await trx.barisKasTahunan.findMany({
-        where: { annualBudgetId: dok.id, section: 'B1', refType: REF_PIUTANG },
-        orderBy: [{ sort: 'asc' }, { createdAt: 'asc' }],
-      });
-      const rujukan = await rujukanPiutang(trx, tersimpan);
-      const lama: BarisPiutangLama[] = tersimpan.map((b) => ({
-        id: b.id,
-        label: b.label,
-        piutang: rujukan.get(b.id) ?? null,
-      }));
-      const rencana = rencanakanTarik(lama, piutang);
-      const urutan = new Map(piutang.map((p, i) => [p.id, i]));
-      const labelLama = new Map(tersimpan.map((b) => [b.id, b.label]));
-
-      if (rencana.hapus.length > 0) {
-        await trx.barisKasTahunan.deleteMany({ where: { id: { in: rencana.hapus } } });
-      }
-      for (const { lineId, piutang: p } of rencana.perbarui) {
-        await trx.barisKasTahunan.update({
-          where: { id: lineId },
-          data: {
-            refId: p.id,
-            label: labelPiutang(p),
-            sort: urutan.get(p.id)!,
-            updatedBy: aktor.id,
-          },
-        });
-      }
-      for (const p of rencana.tambah) {
-        const b = await trx.barisKasTahunan.create({
-          data: {
-            annualBudgetId: dok.id,
-            section: 'B1',
-            source: 'jurnal',
-            label: labelPiutang(p),
-            refType: REF_PIUTANG,
-            refId: p.id,
-            sort: urutan.get(p.id)!,
-            createdBy: aktor.id,
-            updatedBy: aktor.id,
-          },
-        });
-        const jadwal = jadwalAwal(p, year);
-        await trx.nilaiKasTahunan.createMany({
-          data: jadwal.flatMap((amount, i) =>
-            amount.isZero()
-              ? []
-              : [{ annualCashLineId: b.id, month: i + 1, amount, updatedBy: aktor.id }],
-          ),
-        });
-      }
-
-      const potret = tanggal.toISOString().slice(0, 10);
-      const sisa = piutang.reduce((s, p) => s.plus(p.outstanding), new Prisma.Decimal(0));
-      const hasil: HasilTarikPiutang = {
-        potret,
-        ditambah: rencana.tambah.length,
-        diperbarui: rencana.perbarui.length,
-        dihapus: rencana.hapus.length,
-        total: piutang.length,
-        sisa: sisa.toFixed(2),
-      };
-      await this.audit.catat(
-        {
-          actorUserId: aktor.id,
-          actorRole: aktor.peran,
-          action: 'kas_tahunan.piutang_ditarik',
-          entity: 'annual_budget',
-          entityId: dok.id,
-          summary:
-            `Menarik piutang terbuka per ${potret} ke B1 kas tahunan ${year} v${dok.version}: ` +
-            `${hasil.ditambah} ditambah, ${hasil.diperbarui} diperbarui, ${hasil.dihapus} dihapus` +
-            tandaBerlaku(dok.status),
-          before: { baris: tersimpan.map((b) => b.label) },
-          after: {
-            potret,
-            ditambah: rencana.tambah.map(labelPiutang),
-            diperbarui: rencana.perbarui.map((x) => labelPiutang(x.piutang)),
-            dihapus: rencana.hapus.map((id) => labelLama.get(id)!),
-          },
-        },
-        trx,
-      );
-      return hasil;
+  /**
+   * API-21 (bagian piutang) — menarik piutang terbuka menjadi baris B1 di dalam transaksi
+   * penarikan (lihat `tarik-aging.ts`). `null` bila belum ada potret piutang.
+   */
+  async tarikPiutang(
+    trx: Prisma.TransactionClient,
+    dok: Pick<AnggaranTahunan, 'id' | 'version' | 'status'>,
+    year: number,
+    aktor: AktorKas,
+  ): Promise<HasilTarikPiutang | null> {
+    const ada = await potretPiutang(trx, year);
+    if (!ada) return null;
+    const { tanggal, baris } = ada;
+    const piutang = urutkanPiutang(baris);
+    const tersimpan = await trx.barisKasTahunan.findMany({
+      where: { annualBudgetId: dok.id, section: 'B1', refType: REF_PIUTANG },
+      orderBy: [{ sort: 'asc' }, { createdAt: 'asc' }],
     });
+    const rujukan = await rujukanPiutang(trx, tersimpan);
+    const lama: BarisPiutangLama[] = tersimpan.map((b) => ({
+      id: b.id,
+      label: b.label,
+      piutang: rujukan.get(b.id) ?? null,
+    }));
+    const rencana = rencanakanTarik(lama, piutang);
+    const urutan = new Map(piutang.map((p, i) => [p.id, i]));
+    const labelLama = new Map(tersimpan.map((b) => [b.id, b.label]));
+
+    if (rencana.hapus.length > 0) {
+      await trx.barisKasTahunan.deleteMany({ where: { id: { in: rencana.hapus } } });
+    }
+    for (const { lineId, piutang: p } of rencana.perbarui) {
+      await trx.barisKasTahunan.update({
+        where: { id: lineId },
+        data: {
+          refId: p.id,
+          label: labelPiutang(p),
+          sort: urutan.get(p.id)!,
+          updatedBy: aktor.id,
+        },
+      });
+    }
+    for (const p of rencana.tambah) {
+      const b = await trx.barisKasTahunan.create({
+        data: {
+          annualBudgetId: dok.id,
+          section: 'B1',
+          source: 'jurnal',
+          label: labelPiutang(p),
+          refType: REF_PIUTANG,
+          refId: p.id,
+          sort: urutan.get(p.id)!,
+          createdBy: aktor.id,
+          updatedBy: aktor.id,
+        },
+      });
+      const jadwal = jadwalAwal(p, year);
+      await trx.nilaiKasTahunan.createMany({
+        data: jadwal.flatMap((amount, i) =>
+          amount.isZero()
+            ? []
+            : [{ annualCashLineId: b.id, month: i + 1, amount, updatedBy: aktor.id }],
+        ),
+      });
+    }
+
+    const potret = tanggal.toISOString().slice(0, 10);
+    const sisa = piutang.reduce((s, p) => s.plus(p.outstanding), new Prisma.Decimal(0));
+    const hasil: HasilTarikPiutang = {
+      potret,
+      ditambah: rencana.tambah.length,
+      diperbarui: rencana.perbarui.length,
+      dihapus: rencana.hapus.length,
+      total: piutang.length,
+      sisa: sisa.toFixed(2),
+    };
+    await this.audit.catat(
+      {
+        actorUserId: aktor.id,
+        actorRole: aktor.peran,
+        action: 'kas_tahunan.piutang_ditarik',
+        entity: 'annual_budget',
+        entityId: dok.id,
+        summary:
+          `Menarik piutang terbuka per ${potret} ke B1 kas tahunan ${year} v${dok.version}: ` +
+          `${hasil.ditambah} ditambah, ${hasil.diperbarui} diperbarui, ${hasil.dihapus} dihapus` +
+          tandaBerlaku(dok.status),
+        before: { baris: tersimpan.map((b) => b.label) },
+        after: {
+          potret,
+          ditambah: rencana.tambah.map(labelPiutang),
+          diperbarui: rencana.perbarui.map((x) => labelPiutang(x.piutang)),
+          dihapus: rencana.hapus.map((id) => labelLama.get(id)!),
+        },
+      },
+      trx,
+    );
+    return hasil;
   }
 }

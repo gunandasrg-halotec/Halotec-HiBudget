@@ -29,6 +29,7 @@ import {
 } from './hitung.js';
 import { barisTurunan } from './turunan.js';
 import { keteranganPiutang, periksaSisaPiutang } from './piutang.js';
+import { keteranganHutang, periksaSisaHutang } from './hutang.js';
 import { susunKelompokB2 } from './rencana-invoice.js';
 import type { BagianKas, BarisKas, DeretKas, KasTahunan, SumberKas } from './tipe.js';
 
@@ -134,6 +135,7 @@ export class KasTahunanService {
     });
 
     const ketPiutang = await keteranganPiutang(this.prisma, year, tersimpan);
+    const ketHutang = await keteranganHutang(this.prisma, year, tersimpan);
 
     const perBagian = new Map<KodeBagian, BarisKas[]>(KODE_BAGIAN.map((k) => [k, []]));
     for (const [k, daftar] of Object.entries(turunan.baris) as [KodeBagian, BarisKas[]][]) {
@@ -147,7 +149,7 @@ export class KasTahunanService {
         id: b.id,
         label: b.label,
         sumber: b.source,
-        keterangan: ketPiutang.get(b.id) ?? KETERANGAN_BARIS[b.source],
+        keterangan: ketPiutang.get(b.id) ?? ketHutang.get(b.id) ?? KETERANGAN_BARIS[b.source],
         dapatDiisi: BAGIAN_ISIAN.includes(kode),
         dapatDihapus: b.source === 'manual' && (kode === 'B3' || kode === 'D4'),
         refType: b.refType,
@@ -230,6 +232,7 @@ export class KasTahunanService {
       );
     }
     await periksaSisaPiutang(this.prisma, baris, perubahan);
+    await periksaSisaHutang(this.prisma, baris, perubahan);
 
     return this.prisma.$transaction(async (trx) => {
       const sebelum: Record<string, string>[] = [];

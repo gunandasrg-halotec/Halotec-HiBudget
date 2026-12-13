@@ -922,11 +922,16 @@ export interface HasilTarikPiutang {
   total: number;
   sisa: string;
 }
+/** Bagian hutang & kewajiban (D1) jawaban API-21 (US-39). */
+export type HasilTarikHutang = HasilTarikPiutang;
 export interface HasilTarikAging {
-  piutang: HasilTarikPiutang;
+  /** `null` bila belum ada potret piutang terbuka. */
+  piutang: HasilTarikPiutang | null;
+  /** `null` bila belum ada potret hutang terbuka (US-39). */
+  hutang: HasilTarikHutang | null;
 }
 
-/** API-21 — tarik piutang (dan kelak hutang) terbuka dari Jurnal ke anggaran kas tahunan. */
+/** API-21 — tarik piutang (B1) dan hutang & kewajiban (D1) terbuka dari Jurnal. */
 export function tarikAgingKas(year: number): Promise<HasilTarikAging> {
   return panggil<HasilTarikAging>(`/annual/${year}/cash/pull-aging`, { method: 'POST' });
 }

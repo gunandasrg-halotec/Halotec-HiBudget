@@ -1,4 +1,4 @@
-/** Uji tombol tarik piutang & hutang dari Jurnal pada tab Kas Tahunan (US-36, API-21). */
+/** Uji tombol tarik piutang & hutang dari Jurnal pada tab Kas Tahunan (US-36, US-39, API-21). */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -51,16 +51,47 @@ describe('Tab Kas Tahunan — tarik piutang dari Jurnal (US-36)', () => {
         total: 3,
         sisa: '420000000.00',
       },
+      hutang: {
+        potret: '2026-11-30',
+        ditambah: 7,
+        diperbarui: 0,
+        dihapus: 0,
+        total: 7,
+        sisa: '2372813901.87',
+      },
     });
     const sebelum = ambil.mock.calls.length;
     await userEvent.click(screen.getByRole('button', { name: TOMBOL }));
     expect(tarik).toHaveBeenCalledWith(2027);
     expect(
       await screen.findByText(
-        'Piutang per 30 November 2026: 3 baris (sisa 420,0 jt) — 2 ditambah, 1 diperbarui, 0 dihapus.',
+        'Piutang per 30 November 2026: 3 baris (sisa 420,0 jt) — 2 ditambah, 1 diperbarui, 0 dihapus. ' +
+          'Hutang per 30 November 2026: 7 baris (sisa 2.372,8 jt) — 7 ditambah, 0 diperbarui, 0 dihapus.',
       ),
     ).toBeInTheDocument();
     await waitFor(() => expect(ambil.mock.calls.length).toBeGreaterThan(sebelum));
+  });
+
+  it('US-39: bagian yang belum punya potret disebut pada toast', async () => {
+    await buka('amf', true);
+    vi.spyOn(api, 'tarikAgingKas').mockResolvedValue({
+      piutang: null,
+      hutang: {
+        potret: '2026-12-31',
+        ditambah: 2,
+        diperbarui: 0,
+        dihapus: 1,
+        total: 2,
+        sisa: '100000000.00',
+      },
+    });
+    await userEvent.click(screen.getByRole('button', { name: TOMBOL }));
+    expect(
+      await screen.findByText(
+        'Piutang: belum ada data dari Jurnal. ' +
+          'Hutang per 31 Desember 2026: 2 baris (sisa 100,0 jt) — 2 ditambah, 0 diperbarui, 1 dihapus.',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('galat API ditampilkan sebagai toast', async () => {

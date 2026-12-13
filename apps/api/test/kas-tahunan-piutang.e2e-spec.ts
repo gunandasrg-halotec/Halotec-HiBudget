@@ -109,6 +109,8 @@ describe('API-21 POST /annual/:year/cash/pull-aging — piutang (US-36)', () => 
         total: 2,
         sisa: (420 * JT).toFixed(2),
       },
+      // Belum ada potret hutang (US-39): bagian hutang kosong, piutang tetap ditarik.
+      hutang: null,
     });
 
     const b1 = await bacaB1(amf.kuki);
