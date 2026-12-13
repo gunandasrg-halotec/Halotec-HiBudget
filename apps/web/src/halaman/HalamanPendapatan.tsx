@@ -173,7 +173,6 @@ export function HalamanPendapatan() {
           invoice tahun lalu).
         </>
       }
-      kode={['FR-32', 'FR-33', 'FR-55', 'BR-05', 'BR-30', 'K-07', 'K-35']}
       aksi={aksi}
     />
   );

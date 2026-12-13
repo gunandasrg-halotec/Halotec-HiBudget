@@ -80,7 +80,6 @@ export function HalamanDasbor({ pergiKe }: { pergiKe: (kunci: string) => void })
       <KepalaLayar
         judul="Dasbor"
         keterangan={keterangan}
-        kode={['FR-38', 'FR-39', 'FR-40', 'FR-46…FR-53', 'FR-57', 'BR-05', 'BR-14', 'K-17', 'K-35']}
       />
       <PenandaSumberData />
       <PesanPersetujuanDasbor onBuka={() => pergiKe('setuju')} />

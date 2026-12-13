@@ -209,13 +209,6 @@ export function HalamanPengguna() {
             Kantor Jakarta). Peran menentukan apa yang boleh dilakukan, cakupan menentukan akun mana
             yang boleh disentuh (K-30). Tidak ada peran yang menginput realisasi (BR-14).
           </p>
-          <div className="mt-1.5 flex flex-wrap gap-1.5 text-[11px] text-redup">
-            {['FR-44', 'FR-44a…FR-44d', 'FR-45', 'K-08', 'K-15', 'K-30', 'K-31'].map((kode) => (
-              <span key={kode} className="rounded border border-garis2 px-1.5 py-0.5 font-mono">
-                {kode}
-              </span>
-            ))}
-          </div>
         </div>
         <span className="flex-1" />
         {bolehUbah ? (

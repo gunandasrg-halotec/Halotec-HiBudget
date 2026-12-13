@@ -272,7 +272,6 @@ export function HalamanLaporanKasMingguan() {
       <KepalaLayar
         judul="Laporan Kas Mingguan"
         keterangan="Anggaran kas (proyeksi) dibandingkan realisasi kas dari Jurnal, baris per baris dan minggu per minggu. Realisasi mengikuti tanggal transaksi di Jurnal; tidak ada input realisasi di HiBudget."
-        kode={['FR-34', 'FR-40', 'FR-56', 'BR-14', 'BR-22']}
         aksi={
           year !== null ? (
             <>

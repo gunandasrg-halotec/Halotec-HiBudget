@@ -149,7 +149,6 @@ export function HalamanAturanKas() {
       <KepalaLayar
         judul="Aturan Waktu Kas"
         keterangan="Jembatan dari anggaran akrual ke anggaran kas: kapan setiap kelompok akun dibayar atau ditagih. Daftar aturan ditetapkan dan dipelihara Asisten Manajer Finance (K-13, K-25)."
-        kode={['FR-17', 'FR-17a', 'FR-18', 'K-13', 'K-25']}
         aksi={
           bolehUbah ? (
             <Tombol

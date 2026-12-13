@@ -171,7 +171,6 @@ export function HalamanAnggaranTahunan() {
       <KepalaLayar
         judul={`Anggaran Tahunan ${year ?? ''}`}
         keterangan="Basis akrual. Struktur mengikuti laporan laba rugi (IS Rp) ditambah CAPEX. Angka dalam jutaan Rupiah."
-        kode={['FR-06…FR-14', 'FR-14a', 'BR-01', 'BR-02', 'BR-03', 'K-06', 'K-09', 'K-10']}
         aksi={
           dok ? (
             <div className="flex flex-wrap gap-2">

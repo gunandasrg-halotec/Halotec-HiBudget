@@ -124,7 +124,6 @@ export function HalamanAsetCapex() {
       <KepalaLayar
         judul="Item Aset CAPEX"
         keterangan="Daftar item aset yang dianggarkan. Item ditambahkan langsung di HiBudget; hanya anggaran perolehan (tanpa penyusutan)."
-        kode={['FR-09', 'K-10']}
         aksi={
           bolehUbah ? (
             <Tombol ragam="utama" onClick={() => setTambahTerbuka(true)}>

@@ -153,18 +153,6 @@ export function HalamanAnggaranKas() {
             juta.
           </>
         }
-        kode={[
-          'FR-15…FR-23c',
-          'FR-25',
-          'BR-06',
-          'BR-13',
-          'BR-21…BR-23',
-          'K-05',
-          'K-11',
-          'K-12',
-          'K-20',
-          'K-21',
-        ]}
         aksi={aksi}
       />
       {tab}

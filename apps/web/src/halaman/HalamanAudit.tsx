@@ -47,13 +47,6 @@ export function HalamanAudit() {
           Perubahan anggaran, keputusan persetujuan, dan sinkronisasi tercatat dan tidak dapat
           diubah.
         </p>
-        <div className="mt-1.5 flex flex-wrap gap-1.5 text-[11px] text-redup">
-          {['FR-45', 'NFR-03'].map((kode) => (
-            <span key={kode} className="rounded border border-garis2 px-1.5 py-0.5 font-mono">
-              {kode}
-            </span>
-          ))}
-        </div>
       </div>
 
       {error ? <Catatan ragam="bahaya">{pesanGalat(error)}</Catatan> : null}

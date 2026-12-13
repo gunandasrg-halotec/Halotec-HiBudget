@@ -163,7 +163,6 @@ export function HalamanProyek() {
       <KepalaLayar
         judul="Proyek & Kategori Pendapatan"
         keterangan="Di Jurnal, proyek dimasukkan sebagai produk dan dikelompokkan sebagai kategori produk. Empat kategori pendapatan — Carry Over, Berkontrak, Committed Work, dan Leads — ditetapkan di sini per tahun anggaran. Memindahkan proyek antarkategori ikut memindahkan nilai anggarannya."
-        kode={['FR-03', 'FR-04', 'FR-04a', 'K-07', 'K-09', 'K-16', 'K-26']}
         aksi={
           bolehUbah ? (
             <Tombol ragam="utama" onClick={bukaTambah}>

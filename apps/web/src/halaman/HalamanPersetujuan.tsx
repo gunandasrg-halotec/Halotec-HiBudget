@@ -85,7 +85,6 @@ export function HalamanPersetujuan() {
       <KepalaLayar
         judul="Kotak Persetujuan"
         keterangan="Dua alur: anggaran tahunan berjenjang (GAF Manajer → Direktur); anggaran kas paralel (GAF Manajer dan Direktur sekaligus)."
-        kode={['FR-24…FR-29', 'BR-02', 'BR-07', 'K-04', 'K-12']}
       />
       {error ? <Catatan ragam="bahaya">{pesanGalat(error)}</Catatan> : null}
 

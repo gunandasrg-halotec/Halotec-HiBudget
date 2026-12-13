@@ -263,7 +263,6 @@ export function HalamanAnggaranVsRealisasi() {
       <KepalaLayar
         judul="Anggaran vs Realisasi"
         keterangan="Realisasi akrual per akun, bersumber dari Mekari Jurnal (hanya-baca). Varians biaya = anggaran − realisasi; varians pendapatan = realisasi − anggaran."
-        kode={['FR-31', 'FR-38', 'FR-54', 'BR-04', 'BR-12']}
         aksi={
           <>
             {year !== null ? (

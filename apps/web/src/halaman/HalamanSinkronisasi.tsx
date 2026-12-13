@@ -175,7 +175,6 @@ export function HalamanSinkronisasi() {
     <KepalaLayar
       judul="Sinkronisasi Jurnal"
       keterangan="Realisasi ditarik dari Mekari Jurnal lewat MCP (K-03). HiBudget hanya membaca dan tidak pernah menulis ke Jurnal. Bila akses MCP tertutup, realisasi dapat diisi dari berkas CSV buku besar yang diekspor dari Jurnal (K-27)."
-      kode={['FR-30', 'FR-36', 'FR-36a', 'FR-37', 'K-03', 'K-27']}
       aksi={aksi(s)}
     />
   );
