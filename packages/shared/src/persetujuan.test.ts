@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest';
 import {
   bolehMemutuskanKas,
   bolehMemutuskanTahapTahunan,
+  NOMOR_TAHAP_TAHUNAN,
+  PERAN_TAHAP_TAHUNAN,
   statusKasSetelahPersetujuan,
+  statusTahunanSetelahPersetujuan,
   tahapTahunan,
 } from './persetujuan.js';
 
@@ -101,5 +104,23 @@ describe('anggaran kas disetujui paralel (K-12)', () => {
     expect(statusKasSetelahPersetujuan({ gaf: true, dir: false })).toBe('diajukan');
     expect(statusKasSetelahPersetujuan({ gaf: false, dir: true })).toBe('diajukan');
     expect(statusKasSetelahPersetujuan({ gaf: true, dir: true })).toBe('disetujui');
+  });
+});
+
+describe('keputusan tahap anggaran tahunan (US-29, FR-24)', () => {
+  it('tahap 1 disetujui: dokumen tetap diajukan dan diteruskan ke Direktur', () => {
+    expect(statusTahunanSetelahPersetujuan('menunggu_gaf')).toBe('diajukan');
+    expect(
+      tahapTahunan(statusTahunanSetelahPersetujuan('menunggu_gaf'), { gaf: true, dir: false }),
+    ).toBe('menunggu_dir');
+  });
+
+  it('tahap 2 disetujui: dokumen berlaku', () => {
+    expect(statusTahunanSetelahPersetujuan('menunggu_dir')).toBe('berlaku');
+  });
+
+  it('peran dan nomor tahap yang dicatat', () => {
+    expect(PERAN_TAHAP_TAHUNAN).toEqual({ menunggu_gaf: 'gaf', menunggu_dir: 'dir' });
+    expect(NOMOR_TAHAP_TAHUNAN).toEqual({ menunggu_gaf: 1, menunggu_dir: 2 });
   });
 });

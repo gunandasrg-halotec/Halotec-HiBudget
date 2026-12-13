@@ -1,8 +1,9 @@
 /**
  * API-11 `GET /annual/:year` — dokumen, status, versi, dan hak pengguna atasnya (US-19).
  * API-17 `POST /annual/:year/submit` — mengajukan untuk persetujuan (US-28).
+ * API-17 `POST /annual/:year/approve` dan `/reject` — persetujuan berjenjang (US-29).
  */
-import { Controller, Get, HttpCode, Param, ParseIntPipe, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, Post } from '@nestjs/common';
 import { peranAktor, type KodeCakupan, type KodePeran } from '@hibudget/shared';
 import { Butuh, ButuhKeadaan } from '../akses/dekorator.js';
 import { PenggunaSaatIni } from '../auth/publik.decorator.js';
@@ -12,7 +13,12 @@ import {
   type Penonton,
   type RingkasanAnggaranTahunan,
 } from './anggaran-tahunan.service.js';
-import { TransisiTahunanService, type AktorTransisi } from './transisi.service.js';
+import {
+  TransisiTahunanService,
+  type AktorTransisi,
+  type PemutusTransisi,
+} from './transisi.service.js';
+import { DtoTolak } from './dto.js';
 
 function penonton(p: MuatanAkses): Penonton {
   return { peran: p.peran as KodePeran[], super: p.super, cakupan: p.cakupan as KodeCakupan };
@@ -21,6 +27,17 @@ function penonton(p: MuatanAkses): Penonton {
 function aktor(p: MuatanAkses): AktorTransisi {
   return { id: p.sub, peran: peranAktor(p.peran as KodePeran[], p.super) };
 }
+
+function pemutus(p: MuatanAkses): PemutusTransisi {
+  return { ...aktor(p), semuaPeran: p.peran as KodePeran[], super: p.super };
+}
+
+/** Keputusan hanya pada dokumen yang diajukan; tahapnya diperiksa layanan (SRS-S08). */
+const KEADAAN_DIAJUKAN = {
+  dokumen: 'anggaran_tahunan',
+  sumber: { dari: 'param', kunci: 'year' },
+  keadaan: ['diajukan'],
+} as const;
 
 @Controller('annual')
 export class AnggaranTahunanController {
@@ -51,6 +68,31 @@ export class AnggaranTahunanController {
     @PenggunaSaatIni() p: MuatanAkses,
   ): Promise<RingkasanAnggaranTahunan> {
     await this.transisi.ajukan(year, aktor(p));
+    return this.anggaran.ringkas(year, penonton(p));
+  }
+
+  @Post(':year/approve')
+  @HttpCode(200)
+  @Butuh('setujui_tahunan_tahap1', 'setujui_tahunan_tahap2')
+  @ButuhKeadaan(KEADAAN_DIAJUKAN)
+  async setujui(
+    @Param('year', ParseIntPipe) year: number,
+    @PenggunaSaatIni() p: MuatanAkses,
+  ): Promise<RingkasanAnggaranTahunan> {
+    await this.transisi.setujui(year, pemutus(p));
+    return this.anggaran.ringkas(year, penonton(p));
+  }
+
+  @Post(':year/reject')
+  @HttpCode(200)
+  @Butuh('setujui_tahunan_tahap1', 'setujui_tahunan_tahap2')
+  @ButuhKeadaan(KEADAAN_DIAJUKAN)
+  async tolak(
+    @Param('year', ParseIntPipe) year: number,
+    @Body() dto: DtoTolak,
+    @PenggunaSaatIni() p: MuatanAkses,
+  ): Promise<RingkasanAnggaranTahunan> {
+    await this.transisi.tolak(year, pemutus(p), dto.alasan);
     return this.anggaran.ringkas(year, penonton(p));
   }
 }

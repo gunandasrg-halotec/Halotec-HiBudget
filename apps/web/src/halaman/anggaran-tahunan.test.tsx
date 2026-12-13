@@ -17,6 +17,7 @@ function dok(sisa: Partial<RingkasanAnggaranTahunan> = {}): RingkasanAnggaranTah
     diajukan: null,
     ditutup: null,
     catatanBukaKembali: null,
+    catatanTolak: null,
     hak: { isi: true, ajukan: true, setujui: false, tutup: false, bukaKembali: false },
     cakupan: 'all',
     ...sisa,

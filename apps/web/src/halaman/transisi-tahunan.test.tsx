@@ -1,4 +1,4 @@
-/** Uji tombol transisi status Anggaran Tahunan (US-28, API-17, FR-14j). */
+/** Uji tombol transisi status Anggaran Tahunan (US-28, US-29, API-17, FR-14j). */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -17,6 +17,7 @@ function dok(ubah: Partial<RingkasanAnggaranTahunan> = {}): RingkasanAnggaranTah
     diajukan: null,
     ditutup: null,
     catatanBukaKembali: null,
+    catatanTolak: null,
     hak: { isi: true, ajukan: true, setujui: false, tutup: false, bukaKembali: false },
     cakupan: 'all',
     ...ubah,
@@ -53,5 +54,23 @@ describe('Ajukan untuk persetujuan (US-28)', () => {
     gambarLayar('tahunan', profil({ peran: ['gaf'] }));
     expect(await screen.findByText('Versi 1')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Ajukan untuk persetujuan' })).toBeNull();
+  });
+});
+
+describe('Catatan penolakan (US-29, BR-07)', () => {
+  it('dokumen yang ditolak menampilkan alasan penolakan sebelumnya', async () => {
+    vi.spyOn(api, 'ambilAnggaranTahunan').mockResolvedValue(
+      dok({ catatanTolak: 'Biaya marketing terlalu tinggi.' }),
+    );
+    gambarLayar('tahunan', profil({ peran: ['amf'] }));
+    expect(await screen.findByText('Catatan penolakan sebelumnya:')).toBeInTheDocument();
+    expect(screen.getByText(/Biaya marketing terlalu tinggi\./)).toBeInTheDocument();
+  });
+
+  it('tanpa penolakan, catatan tidak tampil', async () => {
+    vi.spyOn(api, 'ambilAnggaranTahunan').mockResolvedValue(dok());
+    gambarLayar('tahunan', profil({ peran: ['amf'] }));
+    expect(await screen.findByText('Versi 1')).toBeInTheDocument();
+    expect(screen.queryByText('Catatan penolakan sebelumnya:')).toBeNull();
   });
 });

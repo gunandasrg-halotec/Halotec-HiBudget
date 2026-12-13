@@ -39,6 +39,8 @@ export interface RingkasanAnggaranTahunan {
   diajukan: string | null;
   ditutup: string | null;
   catatanBukaKembali: string | null;
+  /** Alasan penolakan terakhir, selama dokumen kembali berstatus draf (US-29, BR-07). */
+  catatanTolak: string | null;
   hak: HakAnggaranTahunan;
   /** Cakupan pengisian pengguna; baris akun di luar cakupan terkunci (K-15, SRS-S05). */
   cakupan: KodeCakupan;
@@ -89,6 +91,14 @@ export class AnggaranTahunanService {
   async ringkas(year: number, penonton: Penonton): Promise<RingkasanAnggaranTahunan> {
     const { dok } = await this.dokumen(year);
     const gaf = dok.approvedGafAt !== null;
+    const tolak =
+      dok.status === 'draf'
+        ? await this.prisma.persetujuan.findFirst({
+            where: { docType: 'annual', docId: dok.id, decision: 'tolak' },
+            orderBy: { decidedAt: 'desc' },
+            select: { reason: true },
+          })
+        : null;
     return {
       id: dok.id,
       year,
@@ -102,6 +112,7 @@ export class AnggaranTahunanService {
       diajukan: dok.submittedAt?.toISOString() ?? null,
       ditutup: dok.closedAt?.toISOString() ?? null,
       catatanBukaKembali: dok.reopenedReason,
+      catatanTolak: tolak?.reason ?? null,
       hak: hakAnggaranTahunan(penonton.peran, penonton.super, dok.status, gaf),
       cakupan: penonton.cakupan,
     };
