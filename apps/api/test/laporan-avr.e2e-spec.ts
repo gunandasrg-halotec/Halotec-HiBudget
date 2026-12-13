@@ -73,7 +73,7 @@ describe('API-28 anggaran vs realisasi', () => {
     const res = await minta(l, gaf.kuki).get('reports/budget-vs-actual?year=2027&from=1&to=3');
     expect(res.status).toBe(200);
     expect(res.body.status).toBe('kosong');
-    expect(res.body.sebab).toMatch(/BR-25/);
+    expect(res.body.sebab).toMatch(/setelah Berlaku/);
     expect(res.body.pendapatan.total.anggaran).toBe('3000.00');
     expect(res.body.pendapatan.total.realisasi).toBeNull();
     expect(res.body.labaOperasional.realisasi).toBeNull();
