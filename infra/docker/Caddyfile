@@ -1,7 +1,11 @@
 # Caddy menyajikan berkas statis web dan meneruskan /api ke wadah API (SRS-O01).
-# TLS otomatis diaktifkan saat alamat domain internal diisi pada penerapan.
+#
+# SITE_ADDRESS menentukan alamat situs:
+# - kosong (bawaan) → `:80`, HTTP biasa; dipakai CI dan bila TLS diurus proksi lain di depan;
+# - nama domain, mis. `hibudget.halotec.my.id` → Caddy mengambil sertifikat TLS otomatis
+#   (port 80 dan 443 harus terbuka ke internet dan DNS domain menunjuk ke server).
 
-:80 {
+{$SITE_ADDRESS::80} {
 	encode gzip
 
 	handle /api/* {

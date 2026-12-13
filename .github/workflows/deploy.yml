@@ -1,0 +1,226 @@
+# Deploy HiBudget ke VM produksi lewat SSH (SRS-O01).
+#
+# Hanya berjalan bila dipicu manual (Actions → Deploy → Run workflow); tidak pernah otomatis.
+# Citra dibangun di runner, dikirim ke server dengan `docker save | docker load`, lalu
+# dinyalakan dengan Docker Compose di folder penerapan. Server tidak perlu akses ke GitHub.
+#
+# Secrets wajib : SSH_HOST, SSH_USER, SSH_PRIVATE_KEY, DB_HOST, DB_NAME, DB_USER, DB_PASSWORD,
+#                 JWT_SECRET
+# Secrets opsional: SSH_PORT, SSH_KNOWN_HOSTS, DB_PORT, SMTP_HOST, SMTP_PORT, SMTP_USER,
+#                 SMTP_PASS, SMTP_FROM, SEED_ADMIN_EMAIL, SEED_ADMIN_NAME, MCP_JURNAL_URL,
+#                 MCP_JURNAL_TOKEN
+# Variables opsional: APP_DOMAIN (bawaan hibudget.halotec.my.id), DEPLOY_DIR (bawaan
+#                 /var/www/hibudget), HTTP_PORT, HTTPS_PORT, SITE_ADDRESS
+# Lihat infra/docker/README.md bagian "Penerapan produksi".
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: 'Jalankan data awal (tujuh peran + pengguna Admin). Aman diulang.'
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-produksi
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  APP_DOMAIN: ${{ vars.APP_DOMAIN || 'hibudget.halotec.my.id' }}
+  DEPLOY_DIR: ${{ vars.DEPLOY_DIR || '/var/www/hibudget' }}
+
+jobs:
+  deploy:
+    name: Bangun dan terapkan
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Periksa secrets wajib
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          DB_HOST: ${{ secrets.DB_HOST }}
+          DB_NAME: ${{ secrets.DB_NAME }}
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+        run: |
+          kurang=0
+          for n in SSH_HOST SSH_USER SSH_PRIVATE_KEY DB_HOST DB_NAME DB_USER DB_PASSWORD JWT_SECRET; do
+            if [ -z "${!n}" ]; then echo "::error::Secret $n belum diisi."; kurang=1; fi
+          done
+          if [ -n "$JWT_SECRET" ] && [ "${#JWT_SECRET}" -lt 32 ]; then
+            echo "::error::JWT_SECRET minimal 32 karakter."; kurang=1
+          fi
+          exit $kurang
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Bangun citra API
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/docker/api.Dockerfile
+          load: true
+          tags: hibudget-api:${{ github.sha }}
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,scope=api,mode=max
+
+      - name: Bangun citra web
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/docker/web.Dockerfile
+          load: true
+          tags: hibudget-web:${{ github.sha }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,scope=web,mode=max
+
+      - name: Kemas citra
+        run: |
+          mkdir -p kiriman
+          docker save hibudget-api:${{ github.sha }} hibudget-web:${{ github.sha }} | gzip -1 > kiriman/citra.tar.gz
+          cp infra/docker/docker-compose.prod.yml kiriman/docker-compose.prod.yml
+          ls -lh kiriman
+
+      - name: Tulis .env produksi
+        env:
+          DB_HOST: ${{ secrets.DB_HOST }}
+          DB_PORT: ${{ secrets.DB_PORT }}
+          DB_NAME: ${{ secrets.DB_NAME }}
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}
+          SEED_ADMIN_EMAIL: ${{ secrets.SEED_ADMIN_EMAIL }}
+          SEED_ADMIN_NAME: ${{ secrets.SEED_ADMIN_NAME }}
+          MCP_JURNAL_URL: ${{ secrets.MCP_JURNAL_URL }}
+          MCP_JURNAL_TOKEN: ${{ secrets.MCP_JURNAL_TOKEN }}
+          HTTP_PORT: ${{ vars.HTTP_PORT || '80' }}
+          HTTPS_PORT: ${{ vars.HTTPS_PORT || '443' }}
+          SITE_ADDRESS: ${{ vars.SITE_ADDRESS || vars.APP_DOMAIN || 'hibudget.halotec.my.id' }}
+        run: |
+          set -euo pipefail
+          umask 077
+          # DB_HOST=db → PostgreSQL dalam wadah compose; localhost → PostgreSQL di mesin induk.
+          case "$DB_HOST" in
+            db) profil=db; host_db=db ;;
+            localhost|127.0.0.1) profil=; host_db=host.docker.internal ;;
+            *) profil=; host_db="$DB_HOST" ;;
+          esac
+          port_db="${DB_PORT:-5432}"
+          enc() { jq -rn --arg v "$1" '$v|@uri'; }
+          DATABASE_URL="postgresql://$(enc "$DB_USER"):$(enc "$DB_PASSWORD")@${host_db}:${port_db}/$(enc "$DB_NAME")?schema=public"
+
+          # Nilai ditulis dalam kutip tunggal (literal bagi Docker Compose).
+          tulis() {
+            case "$2" in
+              *\'*|*$'\n'*) echo "::error::Nilai $1 tidak boleh memuat kutip tunggal atau baris baru."; exit 1 ;;
+            esac
+            printf "%s='%s'\n" "$1" "$2" >> kiriman/.env
+          }
+          : > kiriman/.env
+          tulis IMAGE_TAG "${{ github.sha }}"
+          tulis COMPOSE_PROFILES "$profil"
+          tulis SITE_ADDRESS "$SITE_ADDRESS"
+          tulis HTTP_PORT "$HTTP_PORT"
+          tulis HTTPS_PORT "$HTTPS_PORT"
+          tulis APP_BASE_URL "https://${APP_DOMAIN}"
+          tulis API_CORS_ORIGIN "https://${APP_DOMAIN}"
+          tulis DB_HOST "$host_db"
+          tulis DB_PORT "$port_db"
+          tulis DB_NAME "$DB_NAME"
+          tulis DB_USER "$DB_USER"
+          tulis DB_PASSWORD "$DB_PASSWORD"
+          tulis DATABASE_URL "$DATABASE_URL"
+          tulis JWT_SECRET "$JWT_SECRET"
+          tulis SMTP_HOST "$SMTP_HOST"
+          tulis SMTP_PORT "${SMTP_PORT:-587}"
+          tulis SMTP_USER "$SMTP_USER"
+          tulis SMTP_PASS "$SMTP_PASS"
+          tulis SMTP_FROM "$SMTP_FROM"
+          tulis SEED_ADMIN_EMAIL "${SEED_ADMIN_EMAIL:-admin@halotec.co.id}"
+          tulis SEED_ADMIN_NAME "${SEED_ADMIN_NAME:-Admin HiBudget}"
+          tulis MCP_JURNAL_URL "$MCP_JURNAL_URL"
+          tulis MCP_JURNAL_TOKEN "$MCP_JURNAL_TOKEN"
+          echo "Profil compose: '${profil}', host basis data: ${host_db}"
+
+      - name: Siapkan SSH
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          if [ -n "$SSH_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            echo "::warning::SSH_KNOWN_HOSTS kosong; sidik jari server diambil dengan ssh-keyscan."
+            ssh-keyscan -p "${SSH_PORT:-22}" -H "$SSH_HOST" > ~/.ssh/known_hosts 2>/dev/null
+          fi
+          cat > ~/.ssh/config <<KONF
+          Host server
+            HostName $SSH_HOST
+            Port ${SSH_PORT:-22}
+            IdentityFile ~/.ssh/id_deploy
+            IdentitiesOnly yes
+            ServerAliveInterval 30
+          KONF
+
+      - name: Kirim berkas ke server
+        env:
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          set -euo pipefail
+          ssh "$SSH_USER@server" "mkdir -p '$DEPLOY_DIR' && test -w '$DEPLOY_DIR'"
+          scp kiriman/citra.tar.gz kiriman/docker-compose.prod.yml kiriman/.env "$SSH_USER@server:$DEPLOY_DIR/"
+          ssh "$SSH_USER@server" "chmod 600 '$DEPLOY_DIR/.env'"
+
+      - name: Nyalakan di server
+        env:
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SEED: ${{ inputs.seed }}
+        run: |
+          set -euo pipefail
+          ssh "$SSH_USER@server" bash -s -- "$DEPLOY_DIR" "$SEED" <<'SKRIP'
+          set -euo pipefail
+          cd "$1"
+          gunzip -c citra.tar.gz | docker load
+          rm -f citra.tar.gz
+          dc() { docker compose -f docker-compose.prod.yml "$@"; }
+          dc up -d --remove-orphans
+          for i in $(seq 1 40); do
+            status=$(docker inspect -f '{{.State.Health.Status}}' "$(dc ps -q api)" 2>/dev/null || echo belum)
+            [ "$status" = healthy ] && break
+            sleep 5
+          done
+          if [ "$status" != healthy ]; then
+            dc ps; dc logs --tail 100 migrasi api; exit 1
+          fi
+          if [ "$2" = true ]; then
+            dc run --rm --no-deps migrasi pnpm --filter @hibudget/api db:seed
+          fi
+          dc ps
+          docker image prune -f >/dev/null
+          SKRIP
+
+      - name: Periksa aplikasi dari luar
+        run: |
+          curl -fsS --retry 12 --retry-delay 10 --retry-all-errors "https://${APP_DOMAIN}/api/v1/health"
+          echo
