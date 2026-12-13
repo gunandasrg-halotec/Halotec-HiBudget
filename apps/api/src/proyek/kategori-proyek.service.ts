@@ -12,6 +12,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { galat } from '../galat.js';
 import { NOL, bulanDari, dokumenTahun, tambahNilaiPendapatan } from './nilai-proyek.js';
 import { ProyekService, type Aktor, type RingkasanProyek } from './proyek.service.js';
+import { pastikanDapatDisunting, tandaBerlaku } from '../anggaran-tahunan/penyesuaian.js';
 
 @Injectable()
 export class KategoriProyekService {
@@ -36,6 +37,10 @@ export class KategoriProyekService {
         throw new NotFoundException(galat('ERR-04', `Proyek tidak terdaftar pada tahun ${year}.`));
       }
       if (pt.category === kategori) return;
+      // US-27: kategori menentukan rincian pendapatan (K-26); tidak berubah selama dokumen
+      // tahunan diajukan atau ditutup (BR-02).
+      const dokTahun = await dokumenTahun(trx, pt.fiscalYearId);
+      if (dokTahun) pastikanDapatDisunting(dokTahun, year);
 
       await trx.proyekTahun.update({
         where: { id: pt.id },
@@ -44,7 +49,7 @@ export class KategoriProyekService {
 
       const bulan = bulanDari(pt.anggaran);
       const dipindah = bulan.reduce((s, v) => s.add(v), NOL);
-      const dok = dipindah.isZero() ? null : await dokumenTahun(trx, pt.fiscalYearId);
+      const dok = dipindah.isZero() ? null : dokTahun;
       if (dok) {
         for (const [i, nilai] of bulan.entries()) {
           if (nilai.isZero()) continue;
@@ -70,7 +75,8 @@ export class KategoriProyekService {
             `Memindahkan ${pt.proyek.code} ${pt.proyek.name} ${year}: ` +
             `${NAMA_KATEGORI[pt.category]} → ${NAMA_KATEGORI[kategori]}` +
             (dok
-              ? `; anggaran pendapatan ${dipindah.toFixed(2)} ikut dipindahkan pada akun ${akun}`
+              ? `; anggaran pendapatan ${dipindah.toFixed(2)} ikut dipindahkan pada akun ${akun}` +
+                tandaBerlaku(dok.status)
               : ''),
           before: { year, category: pt.category },
           after: {

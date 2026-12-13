@@ -5,18 +5,12 @@
  * sama dapat berstatus Leads pada 2027 dan Berkontrak pada 2028. Proyek tanpa produk Jurnal
  * diperbolehkan (K-16); tautannya diisi setelah kontrak terbit (BR-10).
  */
-import {
-  ConflictException,
-  Injectable,
-  NotFoundException,
-  UnprocessableEntityException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
   BULAN_PENDEK,
   KATEGORI_PENDAPATAN,
   NAMA_KATEGORI,
-  bolehSuntingPadaKeadaan,
   kodeProyek,
   tahunAktif,
   type KategoriPendapatan,
@@ -25,6 +19,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { galat } from '../galat.js';
 import { NOL, bulanDari, dokumenTahun } from './nilai-proyek.js';
+import { pastikanDapatDisunting, tandaBerlaku } from '../anggaran-tahunan/penyesuaian.js';
 
 export interface Aktor {
   id: string;
@@ -270,11 +265,7 @@ export class ProyekService {
       throw new NotFoundException(galat('ERR-04', `Proyek tidak terdaftar pada tahun ${year}.`));
     }
     const dok = await dokumenTahun(this.prisma, tahun.id);
-    if (dok && !bolehSuntingPadaKeadaan(dok.status)) {
-      throw new ConflictException(
-        galat('ERR-03', `Anggaran Tahunan ${year} versi ${dok.version} berstatus ${dok.status}.`),
-      );
-    }
+    if (dok) pastikanDapatDisunting(dok, year);
     const lama = bulanDari(pt.anggaran);
     const baru = bulan.map((v) => new Prisma.Decimal(v));
     const total = (d: Prisma.Decimal[]) => d.reduce((s, v) => s.add(v), NOL).toFixed(2);
@@ -293,7 +284,7 @@ export class ProyekService {
           action: 'proyek.nilai_diubah',
           entity: 'project',
           entityId: id,
-          summary: `Mengubah nilai anggaran proyek ${pt.proyek.code} ${year}: ${total(lama)} → ${total(baru)}`,
+          summary: `Mengubah nilai anggaran proyek ${pt.proyek.code} ${year}: ${total(lama)} → ${total(baru)}${dok ? tandaBerlaku(dok.status) : ''}`,
           before: Object.fromEntries(lama.map((v, i) => [BULAN_PENDEK[i]!, v.toFixed(2)])),
           after: Object.fromEntries(baru.map((v, i) => [BULAN_PENDEK[i]!, v.toFixed(2)])),
         },

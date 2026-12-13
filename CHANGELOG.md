@@ -5,6 +5,15 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-27 — Penyuntingan setelah Berlaku dan pencatatan audit
+
+- Dokumen **berlaku** tetap dapat disunting (K-24); setiap perubahan nilai (baris anggaran,
+  tambah akun, CAPEX, item aset, nilai dan kategori proyek) diberi akhiran ringkasan audit
+  "— penyesuaian setelah Berlaku (K-24)".
+- Dokumen **diajukan**/**ditutup** menolak seluruh penyuntingan nilai dengan 409 ERR-03,
+  termasuk pindah kategori proyek yang sebelumnya lolos; Super User tidak melewati (SRS-S08).
+- Uji e2e baru `penyesuaian-berlaku.e2e-spec.ts` mencakup semua titik akhir penyuntingan.
+
 ### US-23 — Tab Laba Rugi
 
 - API-15 `GET /annual/:year/income-statement`: laba rugi hasil hitung dari baris anggaran
