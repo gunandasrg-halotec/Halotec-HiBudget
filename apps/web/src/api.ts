@@ -830,6 +830,15 @@ export interface KelompokKas extends DeretKas {
   label: string;
   keterangan: string;
   baris: BarisKas[];
+  /** US-37 — hanya kelompok B2: RUL-12 dan proyek kategori itu (`id` = project_year). */
+  rekonsiliasi?: RekonsiliasiKategori;
+  pilihanProyek?: { id: string; kode: string; nama: string }[];
+}
+export interface RekonsiliasiKategori {
+  kategori: KategoriPendapatan;
+  anggaran: string;
+  rencana: string;
+  selisih: string;
 }
 export interface BagianKas extends DeretKas {
   kode: KodeBagianKas;
@@ -857,6 +866,38 @@ export interface KasTahunan {
 
 export function ambilKasTahunan(year: number): Promise<KasTahunan> {
   return panggil<KasTahunan>(`/annual/${year}/cash`);
+}
+
+/** API-20 — rencana invoice tahun berjalan B2 (US-37, FR-14e); nilai rupiah penuh. */
+export interface RencanaInvoice {
+  id: string;
+  category: KategoriPendapatan;
+  number: string;
+  issueMonth: number;
+  amount: string;
+  projectYearId: string | null;
+  lineId: string;
+  bulan: string[];
+}
+
+export function tambahRencanaInvoice(
+  year: number,
+  badan: {
+    category: KategoriPendapatan;
+    number: string;
+    issueMonth: number;
+    amount: string;
+    projectYearId?: string | null;
+  },
+): Promise<RencanaInvoice> {
+  return panggil<RencanaInvoice>(`/annual/${year}/cash/planned-invoices`, {
+    method: 'POST',
+    body: JSON.stringify(badan),
+  });
+}
+
+export function hapusRencanaInvoice(year: number, id: string): Promise<void> {
+  return panggil<void>(`/annual/${year}/cash/planned-invoices/${id}`, { method: 'DELETE' });
 }
 
 /** API-19 — jadwal per bulan baris B1, B2, B3, D1, D4 (rupiah penuh, string desimal). */

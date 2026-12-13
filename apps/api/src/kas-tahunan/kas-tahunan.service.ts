@@ -29,6 +29,7 @@ import {
 } from './hitung.js';
 import { barisTurunan } from './turunan.js';
 import { keteranganPiutang, periksaSisaPiutang } from './piutang.js';
+import { susunKelompokB2 } from './rencana-invoice.js';
 import type { BagianKas, BarisKas, DeretKas, KasTahunan, SumberKas } from './tipe.js';
 
 type D = Prisma.Decimal;
@@ -162,6 +163,16 @@ export class KasTahunanService {
       nilaiBagian[kode] = bulan;
       return { kode, ...kepalaBagian(kode, year), baris, kelompok: [], ...deretKas(bulan) };
     });
+    // US-37 — B2 per kategori pendapatan + rekonsiliasi RUL-12.
+    await susunKelompokB2(
+      bagian.find((b) => b.kode === 'B2')!,
+      {
+        prisma: this.prisma,
+        year,
+        annualBudgetId: dok.id,
+        fiscalYearId: tahun.id,
+      },
+    );
 
     const h = hitungKasTahunan(tahun.openingCash, nilaiBagian);
     return {

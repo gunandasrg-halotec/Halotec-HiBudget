@@ -1,4 +1,5 @@
 /** Bentuk jawaban API-18 `GET /annual/:year/cash` (US-35, FR-14d…FR-14g). */
+import type { KategoriPendapatan } from '@hibudget/shared';
 import type { KodeBagian } from './hitung.js';
 
 export type SumberKas = 'anggaran' | 'jurnal' | 'manual';
@@ -23,12 +24,35 @@ export interface BarisKas extends DeretKas {
   refId: string | null;
 }
 
+/** RUL-12 — rencana invoice satu kategori dibanding anggaran pendapatannya (US-37). */
+export interface RekonsiliasiKategori {
+  kategori: KategoriPendapatan;
+  /** Σ `annual_budget_line.amount` kategori itu, seluruh bulan. */
+  anggaran: string;
+  /** Σ `planned_invoice.amount` kategori itu. */
+  rencana: string;
+  /** rencana − anggaran. */
+  selisih: string;
+}
+
+/** Proyek tahun itu yang dapat dipilih untuk rencana invoice kategori (ENT-08). */
+export interface PilihanProyekKas {
+  /** `project_year.id`, dipakai sebagai `projectYearId` API-20. */
+  id: string;
+  kode: string;
+  nama: string;
+}
+
 /** Sub-kelompok di dalam bagian, mis. B2 per kategori pendapatan (US-37). */
 export interface KelompokKas extends DeretKas {
   kunci: string;
   label: string;
   keterangan: string;
   baris: BarisKas[];
+  /** Hanya pada kelompok B2 (US-37, RUL-12). */
+  rekonsiliasi?: RekonsiliasiKategori;
+  /** Hanya pada kelompok B2: proyek kategori itu pada tahun anggaran (US-37). */
+  pilihanProyek?: PilihanProyekKas[];
 }
 
 export interface BagianKas extends DeretKas {
