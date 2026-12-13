@@ -10,6 +10,7 @@ import { Catatan, Kartu, IsiKartu, KepalaKartu, PenyediaToast } from '../kompone
 import { GaleriKomponen } from '../halaman/GaleriKomponen';
 import { HalamanAkun } from '../halaman/HalamanAkun';
 import { HalamanAnggaranKas } from '../halaman/HalamanAnggaranKas';
+import { HalamanAnggaranVsRealisasi } from '../halaman/HalamanAnggaranVsRealisasi';
 import { HalamanAnggaranTahunan } from '../halaman/HalamanAnggaranTahunan';
 import { HalamanAsetCapex } from '../halaman/HalamanAsetCapex';
 import { HalamanAturanKas } from '../halaman/HalamanAturanKas';
@@ -55,6 +56,7 @@ function Isi({ kunci, pergiKe }: { kunci: string; pergiKe: (kunci: string) => vo
   if (kunci === 'aset') return <HalamanAsetCapex />;
   if (kunci === 'setuju') return <HalamanPersetujuan />;
   if (kunci === 'sync') return <HalamanSinkronisasi />;
+  if (kunci === 'avr') return <HalamanAnggaranVsRealisasi />;
 
   const menu = cariMenu(kunci);
   if (!menu) return null;

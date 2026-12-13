@@ -1199,3 +1199,44 @@ export function petakanProduk(
 export function lepasPemetaanProduk(projectId: string): Promise<{ invoiceDiperbarui: number }> {
   return panggil(`/sync/product-mapping/${projectId}`, { method: 'DELETE' });
 }
+
+// ───────────────────────────────────────────────────────────────────────────────
+// US-57 — API-28 Anggaran vs Realisasi (FR-38, FR-54).
+// ───────────────────────────────────────────────────────────────────────────────
+
+export interface BarisAvr {
+  kode: string;
+  nama: string;
+  anggaran: string;
+  realisasi: string | null;
+  varians: string | null;
+  serapan: number | null;
+  warna: 'merah' | 'kuning' | 'hijau' | null;
+  peringatan: boolean;
+}
+
+export interface KelompokAvr extends BarisAvr {
+  akun: BarisAvr[];
+}
+
+export interface LaporanAvr {
+  tahun: number;
+  dari: number;
+  sampai: number;
+  dokumen: { id: string; version: number; status: string };
+  bulanTerealisasi: number[];
+  status: 'penuh' | 'sebagian' | 'kosong';
+  sebab: string | null;
+  pendapatan: { akun: BarisAvr[]; total: BarisAvr };
+  hpp: { kelompok: KelompokAvr[]; total: BarisAvr };
+  opex: { kelompok: KelompokAvr[]; total: BarisAvr };
+  labaOperasional: BarisAvr;
+}
+
+export function ambilAnggaranVsRealisasi(
+  year: number,
+  dari: number,
+  sampai: number,
+): Promise<LaporanAvr> {
+  return panggil<LaporanAvr>(`/reports/budget-vs-actual?year=${year}&from=${dari}&to=${sampai}`);
+}
