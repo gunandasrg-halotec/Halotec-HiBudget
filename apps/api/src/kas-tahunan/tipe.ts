@@ -82,5 +82,11 @@ export interface KasTahunan {
   saldoAkhir: string[];
   saldoTerendah: { bulan: number; nilai: string };
   /** Memo bawaan ke tahun berikutnya (US-41, RUL-11); kosong sampai dihitung. */
-  memo: { piutang: string[] | null; piutangAwal: string | null; hutang: string[] | null };
+  memo: {
+    piutang: string[] | null;
+    piutangAwal: string | null;
+    hutang: string[] | null;
+    /** BR-20 — nilai Desember memo dokumen tahun lalu (versi berlaku, selain itu terbaru). */
+    bawaanTahunLalu: { piutang: string; hutang: string } | null;
+  };
 }

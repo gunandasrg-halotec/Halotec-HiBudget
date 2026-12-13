@@ -65,7 +65,7 @@ export function kasTahunanKosong(sisa: Partial<api.KasTahunan> = {}): api.KasTah
     surplus: { bulan: nol, total: '0.00' },
     saldoAkhir: nol,
     saldoTerendah: { bulan: 1, nilai: '0.00' },
-    memo: { piutang: null, piutangAwal: null, hutang: null },
+    memo: { piutang: null, piutangAwal: null, hutang: null, bawaanTahunLalu: null },
     ...sisa,
   };
 }

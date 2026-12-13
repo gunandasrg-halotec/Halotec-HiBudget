@@ -25,6 +25,7 @@ import { Baris, BungkusTabel, Catatan, Tabel, TombolTautan, useToast } from '../
 import { useRute } from '../../tataletak/rute';
 import { SelIsian, SelNilai, juta } from './sel';
 import { TombolTarikJurnal } from './kas/TombolTarikJurnal';
+import { BawaanTahunLalu } from './kas/BawaanTahunLalu';
 import { TandaKategoriKas, useRencanaInvoice } from './ModalRencanaInvoice';
 import { ModalBarisKas, TombolHapusBarisKas, type BagianManualKas } from './ModalBarisKas';
 
@@ -272,6 +273,7 @@ export function TabKasTahunan({ year }: { year: number; dok: RingkasanAnggaranTa
       </p>
       {error ? <Catatan ragam="bahaya">{pesanGalat(error)}</Catatan> : null}
       {data ? <TabelKas data={data} bagian={bagian} judulBagian={judulBagian} /> : null}
+      {data ? <BawaanTahunLalu data={data} /> : null}
       {invoice.modal}
       <ModalBarisKas
         year={year}

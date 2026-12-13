@@ -14,7 +14,7 @@ import { hitungBiayaKas, type AturanHitung, type MasukanBiayaKas } from './waktu
 type D = Prisma.Decimal;
 
 /** Dokumen yang berlaku untuk suatu tahun, selain itu versi terbaru (pola `AnggaranTahunanService.dokumen`). */
-async function dokumenTahun(prisma: PrismaService, year: number): Promise<string | null> {
+export async function dokumenTahun(prisma: PrismaService, year: number): Promise<string | null> {
   const tahun = await prisma.tahunAnggaran.findUnique({ where: { year } });
   if (!tahun) return null;
   const semua = await prisma.anggaranTahunan.findMany({

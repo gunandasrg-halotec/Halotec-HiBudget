@@ -863,7 +863,13 @@ export interface KasTahunan {
   surplus: DeretKas;
   saldoAkhir: string[];
   saldoTerendah: { bulan: number; nilai: string };
-  memo: { piutang: string[] | null; piutangAwal: string | null; hutang: string[] | null };
+  memo: {
+    piutang: string[] | null;
+    piutangAwal: string | null;
+    hutang: string[] | null;
+    /** BR-20 — nilai Desember memo dokumen tahun lalu (US-41). */
+    bawaanTahunLalu: { piutang: string; hutang: string } | null;
+  };
 }
 
 export function ambilKasTahunan(year: number): Promise<KasTahunan> {

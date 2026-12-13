@@ -31,6 +31,7 @@ import { barisTurunan } from './turunan.js';
 import { keteranganPiutang, periksaSisaPiutang } from './piutang.js';
 import { keteranganHutang, periksaSisaHutang } from './hutang.js';
 import { susunKelompokB2 } from './rencana-invoice.js';
+import { memoKas } from './memo.js';
 import type { BagianKas, BarisKas, DeretKas, KasTahunan, SumberKas } from './tipe.js';
 
 type D = Prisma.Decimal;
@@ -206,7 +207,7 @@ export class KasTahunanService {
         bulan: h.bulanTerendah,
         nilai: h.saldoAkhir[h.bulanTerendah - 1]!.toFixed(2),
       },
-      memo: { piutang: null, piutangAwal: null, hutang: null },
+      memo: await memoKas(this.prisma, year, dok.id),
     };
   }
 
