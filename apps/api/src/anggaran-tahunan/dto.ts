@@ -35,3 +35,17 @@ export const skemaTutup = z.object({
     .transform((v) => (v ? v : null)),
 });
 export class DtoTutup extends createZodDto(skemaTutup) {}
+
+/**
+ * FR-14j, FR-23c, K-24 — membuka kembali dokumen yang ditutup wajib beralasan (mockup
+ * "Alasan membuka kembali (wajib)"); alasan disimpan di ENT-14/ENT-20 `reopened_reason`.
+ * Dipakai bersama pembukaan kembali anggaran kas (API-25).
+ */
+export const skemaBukaKembali = z.object({
+  alasan: z
+    .string({ required_error: 'Alasan membuka kembali wajib diisi.' })
+    .trim()
+    .min(1, 'Alasan membuka kembali wajib diisi.')
+    .max(ALASAN_MAKSIMUM, `Alasan membuka kembali paling banyak ${ALASAN_MAKSIMUM} karakter.`),
+});
+export class DtoBukaKembali extends createZodDto(skemaBukaKembali) {}

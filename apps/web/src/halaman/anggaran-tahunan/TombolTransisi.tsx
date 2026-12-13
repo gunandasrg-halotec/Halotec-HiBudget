@@ -1,8 +1,9 @@
 /**
  * Tombol transisi status pada kepala Anggaran Tahunan (API-17, FR-14j) — mockup `P.tahunan`:
  * "Ajukan untuk persetujuan" (US-28) dan "Tutup anggaran tahunan" (US-31, FR-23c, K-24,
- * mockup `closeAnnual`). Tombol buka kembali menyusul (US-32); keputusan setuju/tolak
- * tahunan ada di Kotak Persetujuan (US-29, US-33).
+ * mockup `closeAnnual`), dan "Buka kembali" khusus Direktur dengan alasan wajib (US-32,
+ * FR-14j, K-24, mockup `reopenAnnual`). Keputusan setuju/tolak tahunan ada di Kotak
+ * Persetujuan (US-29, US-33).
  *
  * Tiap tombol hanya tampil bila `dok.hak` mengizinkan; API tetap memeriksa ulang.
  */
@@ -11,13 +12,16 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   GalatApi,
   ajukanAnggaranTahunan,
+  bukaKembaliAnggaranTahunan,
   tutupAnggaranTahunan,
   type RingkasanAnggaranTahunan,
 } from '../../api';
-import { Bidang, Isian, Modal, Tombol, useToast } from '../../komponen';
+import { Bidang, Isian, IsianPanjang, Modal, Tombol, useToast } from '../../komponen';
 
 /** Sama dengan batas API (`CATATAN_TUTUP_MAKSIMUM`). */
 const CATATAN_MAKSIMUM = 500;
+/** Sama dengan batas API (`ALASAN_MAKSIMUM`). */
+const ALASAN_MAKSIMUM = 1000;
 
 function pesanGalat(e: unknown): string {
   return e instanceof GalatApi ? e.message : 'Permintaan gagal. Coba lagi.';
@@ -29,6 +33,9 @@ export function TombolTransisi({ year, dok }: { year: number; dok: RingkasanAngg
   const [tutupTerbuka, setTutupTerbuka] = useState(false);
   const [catatan, setCatatan] = useState('');
   const [galatTutup, setGalatTutup] = useState<string | null>(null);
+  const [bukaTerbuka, setBukaTerbuka] = useState(false);
+  const [alasan, setAlasan] = useState('');
+  const [galatBuka, setGalatBuka] = useState<string | null>(null);
 
   const segarkan = (baru: RingkasanAnggaranTahunan) => {
     klien.setQueryData(['anggaran-tahunan', year], baru);
@@ -60,6 +67,32 @@ export function TombolTransisi({ year, dok }: { year: number; dok: RingkasanAngg
     },
     onError: (e) => setGalatTutup(pesanGalat(e)),
   });
+
+  const batalBuka = () => {
+    setBukaTerbuka(false);
+    setAlasan('');
+    setGalatBuka(null);
+  };
+
+  const bukaKembali = useMutation({
+    mutationFn: (isi: string) => bukaKembaliAnggaranTahunan(year, isi),
+    onSuccess: (baru) => {
+      segarkan(baru);
+      batalBuka();
+      tampilkan(`Anggaran Tahunan ${year} dibuka kembali`);
+    },
+    onError: (e) => setGalatBuka(pesanGalat(e)),
+  });
+
+  const simpanBuka = () => {
+    const isi = alasan.trim();
+    if (!isi) {
+      setGalatBuka('Alasan wajib diisi');
+      tampilkan('Alasan wajib diisi');
+      return;
+    }
+    bukaKembali.mutate(isi);
+  };
 
   return (
     <>
@@ -101,6 +134,45 @@ export function TombolTransisi({ year, dok }: { year: number; dok: RingkasanAngg
                   />
                 )}
               </Bidang>
+            </div>
+          </Modal>
+        </>
+      ) : null}
+      {dok.hak.bukaKembali ? (
+        <>
+          <Tombol onClick={() => setBukaTerbuka(true)}>Buka kembali</Tombol>
+          <Modal
+            terbuka={bukaTerbuka}
+            judul={`Buka kembali Anggaran Tahunan ${year}`}
+            onTutup={batalBuka}
+            kaki={
+              <>
+                <Tombol onClick={batalBuka}>Batal</Tombol>
+                <Tombol ragam="utama" disabled={bukaKembali.isPending} onClick={simpanBuka}>
+                  Simpan
+                </Tombol>
+              </>
+            }
+          >
+            <div className="grid gap-3">
+              <Bidang label="Alasan membuka kembali (wajib)" galat={galatBuka ?? undefined}>
+                {(prop) => (
+                  <IsianPanjang
+                    {...prop}
+                    rows={3}
+                    placeholder="Tulis alasan…"
+                    value={alasan}
+                    maxLength={ALASAN_MAKSIMUM}
+                    onChange={(e) => {
+                      setAlasan(e.currentTarget.value);
+                      setGalatBuka(null);
+                    }}
+                  />
+                )}
+              </Bidang>
+              <p className="text-xs text-redup">
+                Dokumen kembali berstatus Berlaku dan dapat disesuaikan Asisten Manajer Finance.
+              </p>
             </div>
           </Modal>
         </>

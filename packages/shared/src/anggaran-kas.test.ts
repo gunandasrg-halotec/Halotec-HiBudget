@@ -65,6 +65,14 @@ describe('hak atas anggaran kas', () => {
     expect(hakAnggaranKas(['gaf'], false, 'ditutup', LENGKAP).tutup).toBe(false);
   });
 
+  it('hanya Direktur membuka kembali dokumen ditutup (K-20, US-32)', () => {
+    const LENGKAP = { gaf: true, dir: true };
+    expect(hakAnggaranKas(['dir'], true, 'ditutup', LENGKAP).bukaKembali).toBe(true);
+    expect(hakAnggaranKas(['gaf'], false, 'ditutup', LENGKAP).bukaKembali).toBe(false);
+    expect(hakAnggaranKas(['amf'], false, 'ditutup', LENGKAP).bukaKembali).toBe(false);
+    expect(hakAnggaranKas(['dir'], true, 'disetujui', LENGKAP).bukaKembali).toBe(false);
+  });
+
   it('peran lain tidak berhak apa pun', () => {
     for (const peran of ['staff_mdn', 'admin', 'ama'] as const) {
       expect(hakAnggaranKas([peran], false, 'draf', BELUM), peran).toEqual({

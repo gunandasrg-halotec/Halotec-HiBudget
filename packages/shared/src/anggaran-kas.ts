@@ -33,7 +33,8 @@ export interface HakAnggaranKas {
  * Hak atas dokumen = peran × keadaan dokumen (SRS-S06, SRS-S08). `setujui` juga berarti
  * boleh menolak: tombol Tolak dan Setujui tampil bersama bagi penyetuju yang kursinya
  * belum terisi (mockup `P.kas`). `tutup` bagi GAF Manajer atau Direktur selama dokumen
- * disetujui (FR-23c, K-21, US-31); buka kembali (K-20) menyusul pada US-32.
+ * disetujui (FR-23c, K-21, US-31); `bukaKembali` hanya bagi Direktur selama dokumen
+ * ditutup (K-20, US-32).
  */
 export function hakAnggaranKas(
   peran: readonly KodePeran[],
@@ -45,6 +46,6 @@ export function hakAnggaranKas(
     ajukan: bolehKemampuan(peran, superUser, 'ajukan_dokumen') && status === 'draf',
     setujui: bolehMemutuskanKas(peran, superUser, status, disetujui),
     tutup: bolehKemampuan(peran, superUser, 'tutup_dokumen') && status === 'disetujui',
-    bukaKembali: false,
+    bukaKembali: bolehKemampuan(peran, superUser, 'buka_kembali_dokumen') && status === 'ditutup',
   };
 }

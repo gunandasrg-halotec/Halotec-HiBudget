@@ -1,4 +1,7 @@
-/** Uji tombol transisi status Anggaran Tahunan (US-28, US-29, US-31, API-17, FR-14j, FR-23c). */
+/**
+ * Uji tombol transisi status Anggaran Tahunan (US-28, US-29, US-31, US-32, API-17, FR-14j,
+ * FR-23c, K-24).
+ */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -144,5 +147,85 @@ describe('Tutup anggaran tahunan (US-31, FR-23c, K-24)', () => {
     gambarLayar('tahunan', profil({ peran: ['amf'] }));
     expect(await screen.findByText('Versi 1')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Tutup anggaran tahunan' })).toBeNull();
+  });
+});
+
+describe('Buka kembali anggaran tahunan (US-32, FR-14j, K-24)', () => {
+  const TANPA_HAK = { isi: false, ajukan: false, setujui: false, tutup: false, bukaKembali: false };
+  const ditutup = (bukaKembali = true) =>
+    dok({
+      status: 'ditutup',
+      statusTampil: 'ditutup',
+      ditutup: '2026-12-13T04:00:00.000Z',
+      hak: { ...TANPA_HAK, bukaKembali },
+    });
+  const dibuka = () =>
+    dok({
+      status: 'berlaku',
+      statusTampil: 'berlaku',
+      catatanBukaKembali: 'Koreksi biaya marketing Q4',
+      hak: { ...TANPA_HAK, isi: true, tutup: true },
+    });
+
+  it('Direktur membuka kembali dengan alasan; status Berlaku dan alasan tampil', async () => {
+    const ambil = vi.spyOn(api, 'ambilAnggaranTahunan').mockResolvedValue(ditutup());
+    const buka = vi.spyOn(api, 'bukaKembaliAnggaranTahunan').mockResolvedValue(dibuka());
+    gambarLayar('tahunan', profil({ peran: ['dir'], super: true }));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Buka kembali' }));
+    expect(await screen.findByText('Buka kembali Anggaran Tahunan 2027')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Dokumen kembali berstatus Berlaku dan dapat disesuaikan Asisten Manajer Finance.',
+      ),
+    ).toBeInTheDocument();
+    const isian = screen.getByLabelText('Alasan membuka kembali (wajib)');
+    expect(isian).toHaveAttribute('placeholder', 'Tulis alasan…');
+    await userEvent.type(isian, '  Koreksi biaya marketing Q4  ');
+    ambil.mockResolvedValue(dibuka());
+    await userEvent.click(screen.getByRole('button', { name: 'Simpan' }));
+
+    expect(buka).toHaveBeenCalledWith(2027, 'Koreksi biaya marketing Q4');
+    expect(await screen.findByText('Anggaran Tahunan 2027 dibuka kembali')).toBeInTheDocument();
+    expect(await screen.findByText('Dibuka kembali:')).toBeInTheDocument();
+    expect(screen.getByText(/Koreksi biaya marketing Q4/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Buka kembali' })).toBeNull();
+  });
+
+  it('alasan kosong ditolak di klien tanpa memanggil API', async () => {
+    vi.spyOn(api, 'ambilAnggaranTahunan').mockResolvedValue(ditutup());
+    const buka = vi.spyOn(api, 'bukaKembaliAnggaranTahunan');
+    gambarLayar('tahunan', profil({ peran: ['dir'], super: true }));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Buka kembali' }));
+    await userEvent.type(screen.getByLabelText('Alasan membuka kembali (wajib)'), '   ');
+    await userEvent.click(screen.getByRole('button', { name: 'Simpan' }));
+
+    expect((await screen.findAllByText('Alasan wajib diisi')).length).toBeGreaterThan(0);
+    expect(screen.getByLabelText('Alasan membuka kembali (wajib)')).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
+    expect(buka).not.toHaveBeenCalled();
+  });
+
+  it('galat API tampil di modal', async () => {
+    vi.spyOn(api, 'ambilAnggaranTahunan').mockResolvedValue(ditutup());
+    vi.spyOn(api, 'bukaKembaliAnggaranTahunan').mockRejectedValue(
+      new api.GalatApi(409, 'ERR-03', 'Anggaran Tahunan 2027 versi 1 berstatus berlaku.'),
+    );
+    gambarLayar('tahunan', profil({ peran: ['dir'], super: true }));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Buka kembali' }));
+    await userEvent.type(screen.getByLabelText('Alasan membuka kembali (wajib)'), 'Koreksi');
+    await userEvent.click(screen.getByRole('button', { name: 'Simpan' }));
+    expect(await screen.findByText(/berstatus berlaku/)).toBeInTheDocument();
+  });
+
+  it('tombol tidak tampil tanpa hak buka kembali (GAF Manajer)', async () => {
+    vi.spyOn(api, 'ambilAnggaranTahunan').mockResolvedValue(ditutup(false));
+    gambarLayar('tahunan', profil({ peran: ['gaf'] }));
+    expect(await screen.findByText('Ditutup dan terkunci.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Buka kembali' })).toBeNull();
   });
 });

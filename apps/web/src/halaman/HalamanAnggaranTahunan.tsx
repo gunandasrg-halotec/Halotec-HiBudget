@@ -197,6 +197,12 @@ export function HalamanAnggaranTahunan() {
             <b>Catatan penolakan sebelumnya:</b> {dok.catatanTolak}
           </Catatan>
         ) : null}
+        {/* US-32 — alasan pembukaan kembali terakhir selama dokumen berlaku lagi (K-24). */}
+        {dok?.status === 'berlaku' && dok.catatanBukaKembali ? (
+          <Catatan>
+            <b>Dibuka kembali:</b> {dok.catatanBukaKembali}
+          </Catatan>
+        ) : null}
         {catatan}
         {staf ? (
           <Catatan>
