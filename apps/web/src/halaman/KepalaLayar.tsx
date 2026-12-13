@@ -17,9 +17,12 @@ export function KepalaLayar({ judul, keterangan, kode, aksi }: PropKepalaLayar) 
       <div className="max-w-[760px]">
         <h1 className="m-0 text-[22px] font-bold tracking-[-0.01em]">{judul}</h1>
         <p className="mt-1 mb-0 text-redup">{keterangan}</p>
-        <div className="mt-1.5 flex flex-wrap gap-1.5 text-[11px] text-redup">
+        <div className="mt-1.75 flex flex-wrap gap-1.25">
           {kode.map((k) => (
-            <span key={k} className="rounded border border-garis2 px-1.5 py-0.5 font-mono">
+            <span
+              key={k}
+              className="rounded-[5px] border border-garis bg-[#fafafb] px-1.5 py-px font-mono text-[11px] font-semibold text-[#55565d]"
+            >
               {k}
             </span>
           ))}

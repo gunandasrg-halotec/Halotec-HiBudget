@@ -72,17 +72,15 @@ describe('Tab Pendapatan', () => {
     const ambil = await bukaTab(['amf']);
     expect(ambil).toHaveBeenCalledWith(2027, 'pendapatan');
     const kelompok = screen.getByText('Autogate System Sales').closest('tr')!;
-    expect(within(kelompok).getAllByText('550.000.000')).toHaveLength(2); // Jan dan total
+    expect(within(kelompok).getAllByText('550,0')).toHaveLength(2); // Jan dan total
     const total = screen.getByText('TOTAL PENDAPATAN').closest('tr')!;
-    expect(within(total).getAllByText('650.000.000')).toHaveLength(2);
+    expect(within(total).getAllByText('650,0')).toHaveLength(2);
     const totalBerkontrak = screen
       .getAllByText('Berkontrak (Contracted Work)')
       .map((e) => e.closest('tr')!)
       .at(-1)!;
-    expect(within(totalBerkontrak).getAllByText('650.000.000')).toHaveLength(2);
-    expect(screen.getByLabelText('4-10000 Berkontrak (Contracted Work) Jan')).toHaveValue(
-      '550.000.000',
-    );
+    expect(within(totalBerkontrak).getAllByText('650,0')).toHaveLength(2);
+    expect(screen.getByLabelText('4-10000 Berkontrak (Contracted Work) Jan')).toHaveValue('550');
   });
 
   it('mengubah sel menyimpan nilai bulan dan kategori itu', async () => {
@@ -90,9 +88,9 @@ describe('Tab Pendapatan', () => {
     const ubah = vi.spyOn(api, 'ubahBarisAnggaran').mockResolvedValue({ diubah: 1 });
     const sel = screen.getByLabelText('4-30000 Leads Mar');
     await userEvent.clear(sel);
-    await userEvent.type(sel, '25.000.000{Enter}');
+    await userEvent.type(sel, '25{Enter}');
     expect(ubah).toHaveBeenCalledWith(2027, [
-      { accountId: 'a-4-30000', category: 'leads', month: 3, amount: '25000000' },
+      { accountId: 'a-4-30000', category: 'leads', month: 3, amount: '25000000.00' },
     ]);
   });
 

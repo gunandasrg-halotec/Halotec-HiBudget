@@ -1,16 +1,13 @@
 /**
  * Sel bulanan tabel anggaran tahunan — `inputCells`/`monthCells` pada mockup v1.0.
- * Nilai Rupiah penuh; disimpan saat sel ditinggalkan (blur) atau Enter.
+ * Ditampilkan dan diisi dalam **juta rupiah** (SRS-U07); disimpan rupiah penuh. Nilai
+ * disimpan saat sel ditinggalkan (blur) atau Enter, dan hanya bila isinya diubah.
  */
 import { useEffect, useState } from 'react';
-import { bacaRupiah } from '../HalamanTahunAnggaran';
+import { formatJutaRp, isianJuta, rupiahDariJuta } from '@hibudget/shared';
 
-const LOKAL = 'id-ID';
-
-/** "1500000.00" → "1.500.000"; nilai negatif diberi tanda minus. */
-export function angka(nilai: string | number): string {
-  return Math.round(Number(nilai)).toLocaleString(LOKAL);
-}
+/** Rupiah → teks juta satu desimal, contoh "416666667.00" → "416,7". */
+export const juta = formatJutaRp;
 
 /** Jumlah string desimal per bulan (tampilan saja; nilai sah tetap dihitung API). */
 export function jumlahkan(daftar: string[][]): number[] {
@@ -21,7 +18,7 @@ export function SelNilai({ nilai, tebal }: { nilai: number | string; tebal?: boo
   const n = Number(nilai);
   return (
     <td className={`text-right tabular-nums ${n < 0 ? 'text-bahaya' : ''}`}>
-      {tebal ? <b>{angka(n)}</b> : angka(n)}
+      {tebal ? <b>{juta(n)}</b> : juta(n)}
     </td>
   );
 }
@@ -48,18 +45,20 @@ export function SelIsian({
   nilai: string;
   label: string;
   boleh: boolean;
-  onSimpan: (desimal: string) => void;
+  onSimpan: (rupiah: string) => void;
 }) {
-  const [teks, setTeks] = useState(angka(nilai));
-  useEffect(() => setTeks(angka(nilai)), [nilai]);
+  const awal = isianJuta(nilai);
+  const [teks, setTeks] = useState(awal);
+  useEffect(() => setTeks(awal), [awal]);
 
   const simpan = () => {
-    const desimal = bacaRupiah(teks);
-    if (desimal === null) {
-      setTeks(angka(nilai));
+    if (teks === awal) return;
+    const rupiah = rupiahDariJuta(teks);
+    if (rupiah === null) {
+      setTeks(awal);
       return;
     }
-    if (Number(desimal) !== Number(nilai)) onSimpan(desimal);
+    if (Number(rupiah) !== Number(nilai)) onSimpan(rupiah);
   };
 
   return (

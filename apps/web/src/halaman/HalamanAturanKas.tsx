@@ -204,101 +204,104 @@ export function HalamanAturanKas() {
       ) : null}
 
       <div className="grid gap-3.5 lg:grid-cols-[2fr_1fr]">
-        <Kartu>
-          <KepalaKartu judul="Pengeluaran" />
-          <BungkusTabel className="max-h-none rounded-none border-0">
-            <Tabel>
-              <thead>
-                <tr>
-                  <th>Kelompok akun</th>
-                  <th>Aturan waktu bayar</th>
-                  <th className="text-right">Nilai</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {(data?.aturan ?? []).map((r) => (
-                  <tr key={r.id}>
-                    <td>
-                      <b>{r.label}</b>
-                      <div className="text-xs text-redup">
-                        {r.isCapex
-                          ? 'Dari tab CAPEX'
-                          : `Akun: ${r.akun.map((a) => a.code).join(', ') || '—'} · ${r.akun.length} akun`}
-                      </div>
-                    </td>
-                    <td>
-                      <PilihWaktu
-                        label={`Waktu bayar ${r.label}`}
-                        nilai={r.timing}
-                        bolehUbah={bolehUbah && !mutasiWaktu.isPending}
-                        onUbah={(timing) => mutasiWaktu.mutate({ id: r.id, timing })}
-                      />
-                    </td>
-                    <td className="text-right">—</td>
-                    <td>
-                      {bolehUbah && !r.isCapex ? (
-                        <button
-                          type="button"
-                          className="cursor-pointer bg-transparent p-0 text-bahaya underline underline-offset-2"
-                          onClick={() => setAkanDihapus(r)}
-                        >
-                          Hapus
-                        </button>
-                      ) : null}
-                    </td>
+        <div className="grid content-start gap-3.5">
+          <Kartu>
+            <KepalaKartu judul="Pengeluaran" />
+            <BungkusTabel className="max-h-none rounded-none border-0">
+              <Tabel>
+                <thead>
+                  <tr>
+                    <th>Kelompok akun</th>
+                    <th>Aturan waktu bayar</th>
+                    <th className="text-right">Nilai</th>
+                    <th />
                   </tr>
-                ))}
-              </tbody>
-            </Tabel>
-          </BungkusTabel>
-        </Kartu>
+                </thead>
+                <tbody>
+                  {(data?.aturan ?? []).map((r) => (
+                    <tr key={r.id}>
+                      <td>
+                        <b>{r.label}</b>
+                        <div className="text-xs text-redup">
+                          {r.isCapex
+                            ? 'Dari tab CAPEX'
+                            : `Akun: ${r.akun.map((a) => a.code).join(', ') || '—'} · ${r.akun.length} akun`}
+                        </div>
+                      </td>
+                      <td>
+                        <PilihWaktu
+                          label={`Waktu bayar ${r.label}`}
+                          nilai={r.timing}
+                          bolehUbah={bolehUbah && !mutasiWaktu.isPending}
+                          onUbah={(timing) => mutasiWaktu.mutate({ id: r.id, timing })}
+                        />
+                      </td>
+                      <td className="text-right">—</td>
+                      <td>
+                        {bolehUbah && !r.isCapex ? (
+                          <button
+                            type="button"
+                            className="cursor-pointer bg-transparent p-0 text-bahaya underline underline-offset-2"
+                            onClick={() => setAkanDihapus(r)}
+                          >
+                            Hapus
+                          </button>
+                        ) : null}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Tabel>
+            </BungkusTabel>
+          </Kartu>
 
-        <Kartu>
-          <KepalaKartu judul="Penerimaan (penagihan pendapatan)" />
-          <BungkusTabel className="max-h-none rounded-none border-0">
-            <Tabel>
-              <thead>
-                <tr>
-                  <th>Kategori pendapatan</th>
-                  <th>Aturan waktu tagih {tahun}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(tagih?.aturan ?? []).map((t) => (
-                  <tr key={t.category}>
-                    <td>{NAMA_KATEGORI[t.category]}</td>
-                    <td>
-                      <PilihWaktu
-                        label={`Waktu tagih ${NAMA_KATEGORI[t.category]}`}
-                        nilai={t.timing}
-                        bolehUbah={bolehUbah && !mutasiTagih.isPending}
-                        onUbah={(timing) => mutasiTagih.mutate({ category: t.category, timing })}
-                      />
-                    </td>
+          <Kartu>
+            <KepalaKartu judul="Penerimaan (penagihan pendapatan)" />
+            <BungkusTabel className="max-h-none rounded-none border-0">
+              <Tabel>
+                <thead>
+                  <tr>
+                    <th>Kategori pendapatan</th>
+                    <th>Aturan waktu tagih {tahun}</th>
+                    <th className="text-right">Nilai</th>
                   </tr>
-                ))}
-              </tbody>
-            </Tabel>
-          </BungkusTabel>
+                </thead>
+                <tbody>
+                  {(tagih?.aturan ?? []).map((t) => (
+                    <tr key={t.category}>
+                      <td>{NAMA_KATEGORI[t.category]}</td>
+                      <td>
+                        <PilihWaktu
+                          label={`Waktu tagih ${NAMA_KATEGORI[t.category]}`}
+                          nilai={t.timing}
+                          bolehUbah={bolehUbah && !mutasiTagih.isPending}
+                          onUbah={(timing) => mutasiTagih.mutate({ category: t.category, timing })}
+                        />
+                      </td>
+                      <td className="text-right">—</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Tabel>
+            </BungkusTabel>
+          </Kartu>
+        </div>
+        <Kartu className="self-start">
+          <KepalaKartu judul="Cara kerja" />
+          <IsiKartu>
+            <p className="mt-0">
+              Contoh: gaji bulan Januari dibayar <b>minggu 4 Januari</b>; PPh 22/23 bulan Januari
+              dibayar <b>minggu 2 Februari</b>. Kelompok bertanda <i>Non-kas</i> (mis. penyusutan)
+              tidak masuk anggaran kas.
+            </p>
+            <p className="mb-0">
+              Perubahan aturan langsung mengubah baris turunan pada Anggaran Kas yang masih{' '}
+              <b>Draf</b>; dokumen yang sudah diajukan tidak berubah. Pajak, BPJS, dan kas cadangan
+              yang tidak ada di anggaran tahunan dimasukkan sebagai baris manual.
+            </p>
+          </IsiKartu>
         </Kartu>
       </div>
-
-      <Kartu>
-        <KepalaKartu judul="Cara kerja" />
-        <IsiKartu>
-          <p className="mt-0">
-            Contoh: gaji bulan Januari dibayar <b>minggu 4 Januari</b>; PPh 22/23 bulan Januari
-            dibayar <b>minggu 2 Februari</b>. Kelompok bertanda <i>Non-kas</i> (mis. penyusutan)
-            tidak masuk anggaran kas.
-          </p>
-          <p className="mb-0">
-            Perubahan aturan langsung mengubah baris turunan pada Anggaran Kas yang masih{' '}
-            <b>Draf</b>; dokumen yang sudah diajukan tidak berubah. Pajak, BPJS, dan kas cadangan
-            yang tidak ada di anggaran tahunan dimasukkan sebagai baris manual.
-          </p>
-        </IsiKartu>
-      </Kartu>
 
       <Modal
         terbuka={isian !== null}

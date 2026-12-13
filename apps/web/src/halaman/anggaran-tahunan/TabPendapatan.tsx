@@ -36,7 +36,7 @@ import {
   useToast,
 } from '../../komponen';
 import { usePenggunaMasuk } from '../../tataletak/sesi';
-import { SelBulan, SelIsian, jumlahkan } from './sel';
+import { SelBulan, SelIsian, jumlahkan, juta } from './sel';
 
 function pesanGalat(e: unknown): string {
   return e instanceof GalatApi ? e.message : 'Permintaan gagal. Coba lagi.';
@@ -181,7 +181,7 @@ export function TabPendapatan({ year, dok }: { year: number; dok: RingkasanAngga
                         />
                       ))}
                       <td className="text-right tabular-nums">
-                        <b>{Math.round(Number(b.total)).toLocaleString('id-ID')}</b>
+                        <b>{juta(b.total)}</b>
                       </td>
                     </tr>
                   );
