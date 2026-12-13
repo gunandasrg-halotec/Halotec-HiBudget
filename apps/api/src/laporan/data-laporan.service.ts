@@ -13,6 +13,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { AnggaranTahunanService } from '../anggaran-tahunan/anggaran-tahunan.service.js';
 import { GerbangRealisasiService } from '../realisasi/gerbang.service.js';
 import { kodeIndukAkun } from '../baris-anggaran/baris-anggaran.service.js';
+import { pecahOmzet, type OmzetBulanan } from './omzet.js';
 
 type D = Prisma.Decimal;
 const NOL = new Prisma.Decimal(0);
@@ -135,5 +136,30 @@ export class DataLaporanService {
       realisasi: susun(real),
       bulanTerealisasi,
     };
+  }
+
+  /**
+   * RUL-27 — omzet bulanan tahun `year` dipecah menurut tahun terbit invoice. Mengembalikan
+   * `null` bila gerbang akrual tertutup (RUL-25). Kas hanya bulan yang gerbang kasnya terbuka
+   * (BR-22); bulan lain dikosongkan oleh pemanggil lewat `gerbang.bulan[i].kas`.
+   */
+  async omzet(year: number, gerbang: GerbangRealisasi): Promise<OmzetBulanan | null> {
+    if (!gerbang.akrual.terbuka) return null;
+    const dari = new Date(Date.UTC(year, 0, 1));
+    const sampai = new Date(Date.UTC(year + 1, 0, 1));
+    const bayar = await this.prisma.realisasiPenerimaan.findMany({
+      where: { paidDate: { gte: dari, lt: sampai } },
+      select: { paidDate: true, invoiceNumber: true, amount: true },
+    });
+    const nomor = [...new Set(bayar.map((b) => b.invoiceNumber))];
+    const invoice = nomor.length
+      ? await this.prisma.realisasiInvoice.findMany({
+          where: { number: { in: nomor } },
+          select: { number: true, issueDate: true },
+        })
+      : [];
+    const tahunInvoice = new Map(invoice.map((i) => [i.number, i.issueDate.getUTCFullYear()]));
+    const dibuka = bayar.filter((b) => gerbang.bulan[b.paidDate.getUTCMonth()]?.kas.terbuka);
+    return pecahOmzet(year, dibuka, tahunInvoice);
   }
 }
