@@ -10,8 +10,9 @@
 
 ## 1. Keadaan `main`
 
-**Sprint 5 selesai dan seluruhnya ada di `main`.** Satu cerita satu PR, merge commit setelah CI
-hijau.
+**Sprint 5 selesai dan seluruhnya ada di `main`.** US-35…US-38 satu cerita satu PR; atas
+permintaan Gunanda, sisa cerita (US-40, US-39, US-41) dan penutup sprint digabung dalam satu PR
+(#50) dengan satu commit per cerita, agar hanya satu kali menunggu CI.
 
 | PR | Cerita | Isi utama |
 | :-- | :-- | :-- |
@@ -20,11 +21,9 @@ hijau.
 | #48 | US-37 | API-20 `POST/DELETE …/cash/planned-invoices`, B2 per kategori + RUL-12 |
 | #49 | US-38 | `POST/DELETE …/cash/lines` baris manual B3/D4, bunga bank B3 dari anggaran |
 | #50 | US-40 | D2 per Aturan Waktu Kas (RUL-05/06), D3 CAPEX menurut aturan `is_capex` |
-| #51 | US-39 | `ap_open` dari umur hutang + kewajiban neraca (seed Jurnal), API-21 juga menarik hutang → D1 |
-| #52 | US-41 | Memo piutang (RUL-11) & hutang akhir tahun, bawaan tahun lalu (BR-20) |
-| #53 | — | Perbaikan visual, pertanyaan PO, perbandingan visual, handover ini |
-
-(Nomor PR #48…#53 sesuai urutan pembukaan; periksa daftar PR bila berbeda.)
+| #50 | US-39 | `ap_open` dari umur hutang + kewajiban neraca (seed Jurnal), API-21 juga menarik hutang → D1 |
+| #50 | US-41 | Memo piutang (RUL-11) & hutang akhir tahun, bawaan tahun lalu (BR-20) |
+| #50 | — | Perbaikan visual, pertanyaan PO, perbandingan visual, handover ini |
 
 Angka: 437 uji satuan (84 shared + 168 API + 185 web), **327 uji e2e** (35 berkas). Seluruhnya hijau.
 
@@ -36,7 +35,8 @@ Angka: 437 uji satuan (84 shared + 168 API + 185 web), **327 uji e2e** (35 berka
 - Gelombang 3 (paralel): **US-39** (D1, memperluas API-21 milik US-36) ‖ **US-41** (memo, butuh
   B1/B2 dan `hutangAkhirTahun` US-40).
 - Paralel lewat subagent di git worktree manual; hasilnya di-cherry-pick berurutan menjadi satu
-  rantai linear, lalu tiap commit didorong ke branch sesi dan digabung satu PR per cerita.
+  rantai linear, lalu tiap commit didorong ke branch sesi dan digabung satu PR per cerita (sisa gelombang 3 dalam
+  satu PR).
 
 ## 2. Peragaan akhir Sprint 5 (backlog)
 
