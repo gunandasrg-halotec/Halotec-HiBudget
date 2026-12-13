@@ -118,7 +118,7 @@ describe('US-58 laporan pendapatan', () => {
     expect(b.omzet.tahunLalu.total).toBe('15.00');
     expect(b.omzet.total.total).toBe('55.00');
     expect(b.omzet.pendapatanDiakui.total).toBe('117.00');
-    expect(b.catatan.join(' ')).toContain('BR-22');
+    expect(b.catatan.join(' ')).toContain('Disetujui');
     // Rincian per proyek.
     expect(b.proyek.kosongSebab).toBeNull();
     expect(b.proyek.baris).toEqual([
@@ -140,7 +140,7 @@ describe('US-58 laporan pendapatan', () => {
     expect(res.status).toBe(200);
     expect(res.body.total.invoice.total).toBeNull();
     expect(res.body.omzet.total.total).toBeNull();
-    expect(res.body.proyek.kosongSebab).toContain('BR-25');
+    expect(res.body.proyek.kosongSebab).toContain('setelah Berlaku');
     expect(res.body.total.anggaran.total).toBe('300.00');
     await l.prisma.tahunAnggaran.update({ where: { id: tahunId }, data: { status: 'berlaku' } });
   });

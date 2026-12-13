@@ -11,7 +11,7 @@ import { galat } from '../galat.js';
 
 /** Akhiran ringkasan audit untuk perubahan pada dokumen berlaku; kosong untuk keadaan lain. */
 export function tandaBerlaku(status: string): string {
-  return status === 'berlaku' ? ' — penyesuaian setelah Berlaku (K-24)' : '';
+  return status === 'berlaku' ? ' — penyesuaian setelah Berlaku' : '';
 }
 
 /** Menolak penyuntingan dokumen yang sedang diajukan atau sudah ditutup (ERR-03). */

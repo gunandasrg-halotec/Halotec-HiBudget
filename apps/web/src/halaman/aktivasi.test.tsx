@@ -54,6 +54,23 @@ describe('HalamanAktivasi', () => {
     expect(screen.getByLabelText('Ulangi kata sandi')).toBeInTheDocument();
   });
 
+  it('mengatur tombol mata tiap isian sendiri-sendiri (US-69)', async () => {
+    vi.spyOn(api, 'periksaUndangan').mockResolvedValue({
+      sah: true,
+      nama: 'Staff Finance Medan',
+      email: 'staff.mdn@halotec.co.id',
+      tujuan: 'undangan',
+    });
+    gambar();
+    const baru = await screen.findByLabelText('Kata sandi baru');
+    const ulangi = screen.getByLabelText('Ulangi kata sandi');
+    const tombol = screen.getAllByRole('button', { name: 'Tampilkan kata sandi' });
+    expect(tombol).toHaveLength(2);
+    await userEvent.click(tombol[0]!);
+    expect(baru).toHaveAttribute('type', 'text');
+    expect(ulangi).toHaveAttribute('type', 'password');
+  });
+
   it('menolak kata sandi yang berbeda tanpa memanggil API', async () => {
     vi.spyOn(api, 'periksaUndangan').mockResolvedValue({
       sah: true,

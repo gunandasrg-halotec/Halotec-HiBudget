@@ -45,7 +45,7 @@ export function lembarAvr(d: HasilAvr): LembarLaporan {
   baris.push({ jenis: 'sorot', sel: sel(d.labaOperasional, 'Laba (Rugi) Operasional') });
   const catatan = [
     KETERANGAN,
-    'Varians biaya = anggaran − realisasi; varians pendapatan = realisasi − anggaran (BR-12).',
+    'Varians biaya = anggaran − realisasi; varians pendapatan = realisasi − anggaran.',
   ];
   if (d.sebab) catatan.unshift(d.sebab);
   return {
@@ -104,7 +104,7 @@ export function lembarPendapatan(d: LaporanPendapatan): LembarLaporan {
   }));
   const catatan = [
     KETERANGAN,
-    'Pendapatan (invoice terbit) dan omzet (kas diterima) adalah dua ukuran berbeda dan tidak dijumlahkan (BR-30, K-35).',
+    'Pendapatan (invoice terbit) dan omzet (kas diterima) adalah dua ukuran berbeda dan tidak dijumlahkan.',
     ...d.catatan,
   ];
   if (d.proyek.kosongSebab) catatan.push(`Rincian per proyek kosong: ${d.proyek.kosongSebab}`);

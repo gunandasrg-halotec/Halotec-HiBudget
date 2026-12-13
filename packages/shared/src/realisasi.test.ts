@@ -8,7 +8,7 @@ describe('gerbang realisasi (RUL-25)', () => {
     for (const s of ['penyusunan', 'diajukan']) {
       const p = pintuTahun(2027, s);
       expect(p.terbuka).toBe(false);
-      expect(p.sebab).toContain('BR-25');
+      expect(p.sebab).toContain('setelah Berlaku');
     }
     expect(pintuTahun(2030, null).sebab).toContain('belum dibuat');
   });
@@ -23,6 +23,17 @@ describe('gerbang realisasi (RUL-25)', () => {
     // tahun tertutup gerbangnya mengalahkan dokumen kas yang disetujui
     const p = pintuTahun(2027, 'penyusunan');
     expect(pintuKasBulan(2027, 1, 'disetujui', p)).toEqual(p);
+  });
+
+  it('alasan gerbang tidak memuat kode acuan dokumen (US-72)', () => {
+    const t = pintuTahun(2027, 'penyusunan');
+    const alasan = [
+      t.sebab,
+      pintuKasBulan(2027, 1, 'draf', pintuTahun(2027, 'berlaku')).sebab,
+      pintuKasBulan(2027, 1, null, pintuTahun(2027, 'berlaku')).sebab,
+    ];
+    for (const a of alasan)
+      expect(a).not.toMatch(/\b(?:FR|NFR|BR|K|RUL|SRS|US|PB|API|ENT|CALC|Q)-\d+/);
   });
 
   it('hitungGerbang memberi 12 bulan', () => {

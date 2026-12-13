@@ -47,7 +47,7 @@ export function pintuTahun(tahun: number, status: string | null): PintuRealisasi
   if ((STATUS_TAHUN_REALISASI as readonly string[]).includes(status)) return buka;
   return {
     terbuka: false,
-    sebab: `Anggaran tahunan ${tahun} masih ${NAMA_STATUS[status] ?? status}; realisasi ditarik setelah Berlaku (BR-25).`,
+    sebab: `Anggaran tahunan ${tahun} masih ${NAMA_STATUS[status] ?? status}; realisasi ditarik setelah Berlaku.`,
   };
 }
 
@@ -63,13 +63,13 @@ export function pintuKasBulan(
   if (statusKas === null) {
     return {
       terbuka: false,
-      sebab: `${nama} belum dibuat; realisasi kas ditarik setelah Disetujui (BR-22).`,
+      sebab: `${nama} belum dibuat; realisasi kas ditarik setelah Disetujui.`,
     };
   }
   if ((STATUS_KAS_REALISASI as readonly string[]).includes(statusKas)) return buka;
   return {
     terbuka: false,
-    sebab: `${nama} masih ${NAMA_STATUS[statusKas] ?? statusKas}; realisasi kas ditarik setelah Disetujui (BR-22).`,
+    sebab: `${nama} masih ${NAMA_STATUS[statusKas] ?? statusKas}; realisasi kas ditarik setelah Disetujui.`,
   };
 }
 

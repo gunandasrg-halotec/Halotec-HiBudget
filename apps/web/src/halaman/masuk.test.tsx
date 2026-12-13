@@ -65,6 +65,20 @@ describe('Gerbang sesi', () => {
 });
 
 describe('HalamanMasuk', () => {
+  it('menampilkan dan menyembunyikan kata sandi tanpa mengubah nilainya (US-69)', async () => {
+    tanpaSesi();
+    gambar();
+    const isian = await screen.findByLabelText('Kata sandi');
+    await userEvent.type(isian, 'rahasia123');
+    const tombol = screen.getByRole('button', { name: 'Tampilkan kata sandi' });
+    expect(tombol).toHaveAttribute('type', 'button');
+    await userEvent.click(tombol);
+    expect(isian).toHaveAttribute('type', 'text');
+    expect(isian).toHaveValue('rahasia123');
+    await userEvent.click(screen.getByRole('button', { name: 'Sembunyikan kata sandi' }));
+    expect(isian).toHaveAttribute('type', 'password');
+  });
+
   it('mengirim surel dan kata sandi ke API', async () => {
     tanpaSesi();
     const masuk = vi.spyOn(api, 'masuk').mockResolvedValue({

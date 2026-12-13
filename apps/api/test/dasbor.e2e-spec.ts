@@ -199,7 +199,7 @@ describe('API-27 dasbor — Pendapatan (US-53)', () => {
     const res = await minta(l, amf.kuki).get('dashboard?year=2028');
     expect(res.status).toBe(200);
     expect(res.body.realisasi.tersedia).toBe(false);
-    expect(res.body.realisasi.sebab).toContain('BR-25');
+    expect(res.body.realisasi.sebab).toContain('setelah Berlaku');
     expect(res.body.pendapatan.pendapatan).toBeNull();
   });
 

@@ -91,7 +91,7 @@ export class LaporanKasMingguanService {
     else if (!realisasi) catatan.push(`Belum ada realisasi lengkap untuk bulan ${month} ${year}.`);
     if (realisasi?.pengeluaranMinggu) {
       catatan.push(
-        'Pengeluaran per minggu dihitung dari mutasi kredit akun kas dan bank di buku besar menurut tanggal transaksi, tanpa pemindahan antarrekening (K-41). Rincian per baris anggaran tidak tersedia ("—"): lawan akun tiap pembayaran menunggu MCP Jurnal.',
+        'Pengeluaran per minggu dihitung dari mutasi kredit akun kas dan bank di buku besar menurut tanggal transaksi, tanpa pemindahan antarrekening. Rincian per baris anggaran tidak tersedia ("—"): lawan akun tiap pembayaran menunggu MCP Jurnal.',
       );
     } else if (realisasi) {
       catatan.push(

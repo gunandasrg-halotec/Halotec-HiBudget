@@ -220,7 +220,7 @@ export class TransisiTahunanService {
       // BR-01: hanya satu versi berlaku per tahun (indeks unik parsial).
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
         throw new ConflictException(
-          galat('ERR-03', `Tahun ${year} sudah memiliki versi anggaran yang berlaku (BR-01).`),
+          galat('ERR-03', `Tahun ${year} sudah memiliki versi anggaran yang berlaku.`),
         );
       }
       throw e;

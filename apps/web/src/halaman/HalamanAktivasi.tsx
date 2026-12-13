@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { GalatApi, aktifkanAkun, periksaUndangan, setelUlangKataSandi } from '../api';
 import type { KeadaanUndangan } from '../api';
-import { Bidang, Catatan, IsiKartu, Isian, Kartu, KepalaKartu, Tombol } from '../komponen';
+import { Bidang, Catatan, IsiKartu, IsianKataSandi, Kartu, KepalaKartu, Tombol } from '../komponen';
 
 export const PANJANG_KATA_SANDI_MINIMUM = 12;
 
@@ -122,9 +122,8 @@ export function HalamanAktivasi({ token, onSelesai }: { token: string; onSelesai
                     petunjuk={`Minimal ${PANJANG_KATA_SANDI_MINIMUM} karakter.`}
                   >
                     {(p) => (
-                      <Isian
+                      <IsianKataSandi
                         {...p}
-                        type="password"
                         autoComplete="new-password"
                         required
                         value={kataSandi}
@@ -135,9 +134,8 @@ export function HalamanAktivasi({ token, onSelesai }: { token: string; onSelesai
 
                   <Bidang label="Ulangi kata sandi">
                     {(p) => (
-                      <Isian
+                      <IsianKataSandi
                         {...p}
-                        type="password"
                         autoComplete="new-password"
                         required
                         value={ulangi}

@@ -37,7 +37,7 @@ export interface AktorBaris {
 
 /** Akhiran ringkasan audit untuk perubahan pada dokumen yang sudah disetujui (K-21). */
 export const tandaDisetujuiKas = (status: string): string =>
-  status === 'disetujui' ? ' — penyesuaian setelah Disetujui (K-21)' : '';
+  status === 'disetujui' ? ' — penyesuaian setelah Disetujui' : '';
 
 @Injectable()
 export class BarisKasBulananService {

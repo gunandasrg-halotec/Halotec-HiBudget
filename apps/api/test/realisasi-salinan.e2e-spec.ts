@@ -64,7 +64,7 @@ describe('US-49 salinan realisasi', () => {
 
     expect(hasil.tahunDiproses).toEqual([2027]);
     expect(hasil.tahunDilewati.map((x) => x.tahun)).toEqual([2028]);
-    expect(hasil.tahunDilewati[0]!.sebab).toContain('BR-25');
+    expect(hasil.tahunDilewati[0]!.sebab).toContain('setelah Berlaku');
     expect(hasil.counts.labaRugi).toBe(18);
     expect(hasil.counts.invoice).toBe(5);
     expect(hasil.counts.capex).toBe(2);
