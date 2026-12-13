@@ -22,6 +22,8 @@ import {
   ambilAnggaranKas,
   ambilTahunAnggaran,
   bangkitkanAnggaranKas,
+  hapusBarisKasBulanan,
+  ubahNilaiKas,
   type BarisKasBulanan,
   type RincianAnggaranKas,
 } from '../api';
@@ -38,7 +40,8 @@ import {
 import { usePenggunaMasuk } from '../tataletak/sesi';
 import { IsiHalaman, KepalaLayar } from './KepalaLayar';
 import { LencanaSumber } from './anggaran-tahunan/TabKasTahunan';
-import { SelNilai, juta } from './anggaran-tahunan/sel';
+import { SelIsian, SelNilai, juta } from './anggaran-tahunan/sel';
+import { ModalBarisKasBulanan } from './anggaran-kas/ModalBarisKasBulanan';
 import { TombolTransisiKas } from './anggaran-kas/TombolTransisiKas';
 
 type Status = RincianAnggaranKas['status'];
@@ -129,6 +132,7 @@ export function HalamanAnggaranKas() {
 
   const aksi = data ? (
     <div className="flex flex-wrap gap-2">
+      {data.bolehSunting ? <TombolBarisManual dok={data} /> : null}
       {data.bolehSunting && data.status === 'draf' ? <TombolBangkitkan dok={data} /> : null}
       <TombolTransisiKas dok={data} />
     </div>
@@ -167,6 +171,17 @@ export function HalamanAnggaranKas() {
       {year !== null && belumAda ? <BelumAda year={year} bulan={bulan} boleh={bolehBuat} /> : null}
       {data ? <IsiDokumen dok={data} /> : null}
     </IsiHalaman>
+  );
+}
+
+/** US-44 — tombol "+ Baris manual" beserta modalnya (mockup `addKasRow`). */
+function TombolBarisManual({ dok }: { dok: RincianAnggaranKas }) {
+  const [terbuka, setTerbuka] = useState(false);
+  return (
+    <>
+      <Tombol onClick={() => setTerbuka(true)}>+ Baris manual</Tombol>
+      <ModalBarisKasBulanan dok={dok} terbuka={terbuka} onTutup={() => setTerbuka(false)} />
+    </>
   );
 }
 
@@ -266,11 +281,27 @@ function CatatanStatus({ dok }: { dok: RincianAnggaranKas }) {
   );
 }
 
-function SelMinggu({ nilai }: { nilai: string }) {
-  return <SelNilai nilai={nilai} />;
-}
-
-function BarisKas({ b }: { b: BarisKasBulanan }) {
+function BarisKas({ b, dok }: { b: BarisKasBulanan; dok: RincianAnggaranKas }) {
+  const klien = useQueryClient();
+  const { tampilkan } = useToast();
+  const segarkan = () => void klien.invalidateQueries({ queryKey: ['anggaran-kas', dok.year] });
+  const ubah = useMutation({
+    mutationFn: (v: { week: number; amount: string }) =>
+      ubahNilaiKas(dok.year, dok.month, [{ lineId: b.id, ...v }]),
+    onSuccess: segarkan,
+    onError: (e) => {
+      segarkan();
+      tampilkan(pesanGalat(e));
+    },
+  });
+  const hapus = useMutation({
+    mutationFn: () => hapusBarisKasBulanan(dok.year, dok.month, b.id),
+    onSuccess: () => {
+      segarkan();
+      tampilkan('Baris dihapus');
+    },
+    onError: (e) => tampilkan(pesanGalat(e)),
+  });
   const selisih = b.selisih !== null && Number(b.selisih) !== 0;
   return (
     <Baris ragam={selisih || b.diLuarAnggaran ? 'sorot' : 'biasa'}>
@@ -282,13 +313,33 @@ function BarisKas({ b }: { b: BarisKasBulanan }) {
             di luar anggaran
           </span>
         ) : null}
+        {dok.bolehSunting && b.dapatDihapus ? (
+          <button
+            type="button"
+            aria-label={`Hapus baris ${b.label}`}
+            title="Hapus baris"
+            disabled={hapus.isPending}
+            className="ml-1.5 cursor-pointer bg-transparent p-0 text-bahaya disabled:opacity-45"
+            onClick={() => {
+              if (window.confirm(`Hapus baris "${b.label}"?`)) hapus.mutate();
+            }}
+          >
+            ✕
+          </button>
+        ) : null}
       </td>
       <td>
         <LencanaSumber sumber={b.sumber} />{' '}
         {b.keterangan ? <span className="text-xs text-redup">{b.keterangan}</span> : null}
       </td>
       {b.minggu.map((v, w) => (
-        <SelMinggu key={w} nilai={v} />
+        <SelIsian
+          key={w}
+          nilai={v}
+          boleh={dok.bolehSunting}
+          label={`${b.label} Mg ${w + 1}`}
+          onSimpan={(amount) => ubah.mutate({ week: w + 1, amount })}
+        />
       ))}
       <SelNilai nilai={b.total} tebal />
       <td className="text-right tabular-nums">
@@ -384,7 +435,7 @@ function IsiDokumen({ dok }: { dok: RincianAnggaranKas }) {
               <td colSpan={7} />
             </Baris>
             {dok.penerimaan.map((b) => (
-              <BarisKas key={b.id} b={b} />
+              <BarisKas key={b.id} b={b} dok={dok} />
             ))}
             <BarisJumlah
               ragam="jumlah"
@@ -405,7 +456,7 @@ function IsiDokumen({ dok }: { dok: RincianAnggaranKas }) {
               <td colSpan={7} />
             </Baris>
             {dok.pengeluaran.map((b) => (
-              <BarisKas key={b.id} b={b} />
+              <BarisKas key={b.id} b={b} dok={dok} />
             ))}
             <BarisJumlah
               ragam="jumlah"

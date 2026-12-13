@@ -849,6 +849,39 @@ export function bangkitkanAnggaranKas(year: number, month: number): Promise<Rinc
   return panggil<RincianAnggaranKas>(`/cash/${year}/${month}/generate`, { method: 'POST' });
 }
 
+/** API-24 `PATCH /cash/:year/:month/lines` — nilai per minggu (US-44). */
+export function ubahNilaiKas(
+  year: number,
+  month: number,
+  perubahan: { lineId: string; week: number; amount: string }[],
+): Promise<RincianAnggaranKas> {
+  return panggil<RincianAnggaranKas>(`/cash/${year}/${month}/lines`, {
+    method: 'PATCH',
+    body: JSON.stringify({ perubahan }),
+  });
+}
+
+/** API-24 `POST /cash/:year/:month/lines` — baris manual, di luar anggaran (FR-19, FR-21). */
+export function tambahBarisKasBulanan(
+  year: number,
+  month: number,
+  badan: { jenis: 'penerimaan' | 'pengeluaran'; label: string; keterangan?: string },
+): Promise<RincianAnggaranKas> {
+  return panggil<RincianAnggaranKas>(`/cash/${year}/${month}/lines`, {
+    method: 'POST',
+    body: JSON.stringify(badan),
+  });
+}
+
+/** API-24 `DELETE /cash/:year/:month/lines/:id` — hanya baris manual. */
+export function hapusBarisKasBulanan(
+  year: number,
+  month: number,
+  id: string,
+): Promise<RincianAnggaranKas> {
+  return panggil<RincianAnggaranKas>(`/cash/${year}/${month}/lines/${id}`, { method: 'DELETE' });
+}
+
 /** API-25 `POST /cash/:year/:month/submit`. */
 export function ajukanAnggaranKas(year: number, month: number): Promise<RingkasanAnggaranKas> {
   return panggil<RingkasanAnggaranKas>(`/cash/${year}/${month}/submit`, { method: 'POST' });

@@ -139,6 +139,68 @@ describe('layar Anggaran Kas Mingguan', () => {
     expect(screen.queryByRole('button', { name: 'Bangkitkan dari kas tahunan' })).toBeNull();
   });
 
+  it('sel minggu dapat disunting AMF: nilai juta dikirim sebagai rupiah penuh (US-44)', async () => {
+    vi.spyOn(api, 'ambilAnggaranKas').mockResolvedValue(
+      kasBulananKosong({ bolehSunting: true, pengeluaran: [baris({ id: 'b-9' })] }),
+    );
+    const ubah = vi.spyOn(api, 'ubahNilaiKas').mockResolvedValue(kasBulananKosong());
+    gambarLayar('kas', profil({ peran: ['amf'] }));
+    const sel = await screen.findByLabelText('Gaji karyawan Mg 2');
+    await userEvent.clear(sel);
+    await userEvent.type(sel, '12,5{Enter}');
+    expect(ubah).toHaveBeenCalledWith(2027, 1, [{ lineId: 'b-9', week: 2, amount: '12500000.00' }]);
+  });
+
+  it('tanpa hak sunting sel minggu terkunci dan tombol Baris manual tidak ada', async () => {
+    vi.spyOn(api, 'ambilAnggaranKas').mockResolvedValue(
+      kasBulananKosong({ bolehSunting: false, pengeluaran: [baris({})] }),
+    );
+    gambarLayar('kas', profil({ peran: ['gaf'] }));
+    expect(await screen.findByLabelText('Gaji karyawan Mg 2')).toBeDisabled();
+    expect(screen.queryByRole('button', { name: '+ Baris manual' })).toBeNull();
+  });
+
+  it('menambah baris manual lewat modal (US-44)', async () => {
+    vi.spyOn(api, 'ambilAnggaranKas').mockResolvedValue(kasBulananKosong({ bolehSunting: true }));
+    const tambah = vi.spyOn(api, 'tambahBarisKasBulanan').mockResolvedValue(kasBulananKosong());
+    gambarLayar('kas', profil({ peran: ['amf'] }));
+    await userEvent.click(await screen.findByRole('button', { name: '+ Baris manual' }));
+    await userEvent.type(screen.getByLabelText('Uraian'), 'Kas cadangan');
+    await userEvent.type(screen.getByLabelText('Keterangan dasar'), 'Tetap');
+    await userEvent.click(screen.getByRole('button', { name: 'Tambah' }));
+    expect(tambah).toHaveBeenCalledWith(2027, 1, {
+      jenis: 'pengeluaran',
+      label: 'Kas cadangan',
+      keterangan: 'Tetap',
+    });
+  });
+
+  it('uraian kosong ditolak di modal tanpa memanggil API', async () => {
+    vi.spyOn(api, 'ambilAnggaranKas').mockResolvedValue(kasBulananKosong({ bolehSunting: true }));
+    const tambah = vi.spyOn(api, 'tambahBarisKasBulanan');
+    gambarLayar('kas', profil({ peran: ['amf'] }));
+    await userEvent.click(await screen.findByRole('button', { name: '+ Baris manual' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Tambah' }));
+    expect(await screen.findByText('Uraian wajib diisi.')).toBeInTheDocument();
+    expect(tambah).not.toHaveBeenCalled();
+  });
+
+  it('hanya baris manual yang punya tombol hapus', async () => {
+    vi.spyOn(api, 'ambilAnggaranKas').mockResolvedValue(
+      kasBulananKosong({
+        bolehSunting: true,
+        pengeluaran: [
+          baris({}),
+          baris({ id: 'b-2', label: 'Kas cadangan', sumber: 'manual', dapatDihapus: true }),
+        ],
+      }),
+    );
+    gambarLayar('kas', profil({ peran: ['amf'] }));
+    await screen.findByText('Gaji karyawan');
+    expect(screen.getByRole('button', { name: 'Hapus baris Kas cadangan' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Hapus baris Gaji karyawan' })).toBeNull();
+  });
+
   it('tautan Kotak Persetujuan membuka bulan yang dimaksud', async () => {
     const ambil = vi
       .spyOn(api, 'ambilAnggaranKas')
