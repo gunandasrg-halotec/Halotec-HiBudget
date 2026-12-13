@@ -4,8 +4,8 @@
  * catatan menurut keadaan dokumen, dan tujuh tab.
  *
  * Isi tiap tab dibangun ceritanya masing-masing (Pendapatan US-20, HPP/Beban/Lain US-21,
- * CAPEX US-22, Laba Rugi US-23, Kas Tahunan US-35). Tombol ajukan/setujui/tutup datang
- * bersama API-17 (Sprint 4).
+ * CAPEX US-22, Laba Rugi US-23, Kas Tahunan US-35). Tombol transisi status (API-17) ada di
+ * `TombolTransisi` (Sprint 4).
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -25,6 +25,7 @@ import { Catatan, Cip, Tab, Tombol, type ItemTab, type RagamCip } from '../kompo
 import { IsiHalaman, KepalaLayar } from './KepalaLayar';
 import { usePenggunaMasuk } from '../tataletak/sesi';
 import { TombolSalin } from './anggaran-tahunan/TombolSalin';
+import { TombolTransisi } from './anggaran-tahunan/TombolTransisi';
 import { TabLabaRugi } from './anggaran-tahunan/TabLabaRugi';
 import { TabCapex } from './anggaran-tahunan/TabCapex';
 import { TabBiaya } from './anggaran-tahunan/TabBiaya';
@@ -172,6 +173,7 @@ export function HalamanAnggaranTahunan() {
             <div className="flex flex-wrap gap-2">
               <Tombol onClick={presentasi.masuk}>⛶ Mode presentasi</Tombol>
               {bolehSalin && year !== null ? <TombolSalin year={year} dok={dok} /> : null}
+              {year !== null ? <TombolTransisi year={year} dok={dok} /> : null}
             </div>
           ) : null
         }

@@ -698,3 +698,35 @@ model Notifikasi {
   @@index([docType, docId])
   @@map("notification")
 }
+
+/// ENT-23 `doc_type` — jenis dokumen yang melewati alur persetujuan (FR-24, FR-25).
+enum JenisDokumenPersetujuan {
+  annual
+  monthly_cash
+
+  @@map("jenis_dokumen_persetujuan")
+}
+
+/// ENT-23 `decision` (FR-26).
+enum KeputusanPersetujuan {
+  setuju
+  tolak
+
+  @@map("keputusan_persetujuan")
+}
+
+/// ENT-23 — keputusan persetujuan per dokumen (FR-24…FR-27). Riwayat tidak dapat diubah:
+/// basis data menolak `UPDATE`/`DELETE` lewat pemicu pada migrasi `us_28` (FR-26).
+model Persetujuan {
+  id        String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  docType   JenisDokumenPersetujuan @map("doc_type")
+  docId     String                  @map("doc_id") @db.Uuid
+  roleCode  String                  @map("role_code")
+  decision  KeputusanPersetujuan
+  reason    String?
+  decidedBy String                  @map("decided_by") @db.Uuid
+  decidedAt DateTime                @default(now()) @map("decided_at") @db.Timestamptz(3)
+
+  @@index([docType, docId, decidedAt])
+  @@map("approval")
+}
