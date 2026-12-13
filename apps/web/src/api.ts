@@ -663,3 +663,12 @@ export function salinTahunLalu(
     body: JSON.stringify({ sumber, timpa: true }),
   });
 }
+
+// ───────────────────────────────────────────────────────────────────────────────
+// Sprint 4 — transisi status anggaran tahunan (API-17, FR-14j, FR-24…FR-27).
+// ───────────────────────────────────────────────────────────────────────────────
+
+/** US-28 — mengajukan anggaran tahunan untuk persetujuan berjenjang. */
+export function ajukanAnggaranTahunan(year: number): Promise<RingkasanAnggaranTahunan> {
+  return panggil<RingkasanAnggaranTahunan>(`/annual/${year}/submit`, { method: 'POST' });
+}
