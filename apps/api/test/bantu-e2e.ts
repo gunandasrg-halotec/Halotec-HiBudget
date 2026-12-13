@@ -32,12 +32,38 @@ export interface Lingkungan {
   seed: (skrip: string) => void;
 }
 
+/**
+ * PostgreSQL uji. Bawaan: kontainer Testcontainers. Tanpa Docker (mis. lingkungan cloud), set
+ * `E2E_PG_URL` ke server PostgreSQL yang boleh membuat basis data; tiap lingkungan memakai
+ * basis data barunya sendiri dan menghapusnya saat ditutup.
+ */
+export async function mulaiBasisData(): Promise<StartedPostgreSqlContainer> {
+  const server = process.env.E2E_PG_URL;
+  if (!server) {
+    return new PostgreSqlContainer('postgres:17-alpine')
+      .withDatabase('hibudget')
+      .withUsername('hibudget')
+      .withPassword('hibudget')
+      .start();
+  }
+  const nama = `uji_${Date.now()}_${Math.floor(Math.random() * 1e6)}`;
+  const admin = new PrismaClient({ datasources: { db: { url: server } } });
+  await admin.$executeRawUnsafe(`CREATE DATABASE ${nama}`);
+  await admin.$disconnect();
+  const u = new URL(server);
+  u.pathname = `/${nama}`;
+  return {
+    getConnectionUri: () => u.toString(),
+    stop: async () => {
+      const a = new PrismaClient({ datasources: { db: { url: server } } });
+      await a.$executeRawUnsafe(`DROP DATABASE IF EXISTS ${nama} WITH (FORCE)`);
+      await a.$disconnect();
+    },
+  } as unknown as StartedPostgreSqlContainer;
+}
+
 export async function siapkanLingkungan(): Promise<Lingkungan> {
-  const wadah = await new PostgreSqlContainer('postgres:17-alpine')
-    .withDatabase('hibudget')
-    .withUsername('hibudget')
-    .withPassword('hibudget')
-    .start();
+  const wadah = await mulaiBasisData();
 
   const url = wadah.getConnectionUri();
   const env = { ...process.env, DATABASE_URL: url };

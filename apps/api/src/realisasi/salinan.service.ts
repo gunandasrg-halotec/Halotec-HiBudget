@@ -4,7 +4,7 @@
  *
  * Urutan kerja menjaga data lama (SRS-I05): **seluruh** data ditarik lewat `JurnalGateway`
  * lebih dulu tanpa menyentuh basis data; baru bila semuanya berhasil, satu transaksi
- * mengganti isi periode yang sama (`DELETE` lalu `INSERT`, SRS-I04, BR-28). Kegagalan di
+ * mengganti isi bulan yang datanya diterima (`DELETE` lalu `INSERT`, SRS-I04, SRS-I12, K-39, BR-28). Kegagalan di
  * tengah jalan tidak mengubah apa pun.
  *
  * Yang ditarik dibatasi gerbang RUL-25 (BR-22, BR-25): akrual/invoice/CAPEX hanya untuk tahun
@@ -22,6 +22,7 @@ import type {
   PerolehanAset,
 } from '../jurnal/gateway/antarmuka.js';
 import type { PenerimaanJurnal, RealisasiBulanan, SaldoBankBulanan } from '../jurnal/tipe.js';
+import type { PengeluaranKasHarian } from '../jurnal/pengeluaran-kas.js';
 import { jenisAkun } from '../jurnal/pengurai-buku-besar.js';
 
 export interface HasilTarik {
@@ -61,11 +62,26 @@ interface BahanTahun {
   aset: PerolehanAset[];
   penerimaan: PenerimaanJurnal[];
   saldo: SaldoBankBulanan[];
+  pengeluaranKas: PengeluaranKasHarian[];
 }
 
 const Desimal = Prisma.Decimal;
+
 const awalBulan = (t: number, b: number) => new Date(Date.UTC(t, b - 1, 1, 0, 0, 0));
 const akhirBulan = (t: number, b: number) => new Date(Date.UTC(t, b, 0, 23, 59, 59));
+/** Bulan (1–12) yang muncul pada sekumpulan tanggal UTC. */
+const bulanDariTanggal = (tanggal: Date[]): Set<number> =>
+  new Set(tanggal.map((t) => t.getUTCMonth() + 1));
+
+/**
+ * Rentang tanggal tiap bulan dalam `bulan`, untuk klausa `OR` pada penghapusan (SRS-I12, K-39).
+ * Kosong bila tidak ada bulan: pemanggil tidak boleh menghapus apa pun.
+ */
+const rentangBulan = (tahun: number, bulan: Iterable<number>) =>
+  [...bulan]
+    .sort((a, b) => a - b)
+    .map((b) => ({ gte: awalBulan(tahun, b), lte: akhirBulan(tahun, b) }));
+
 /** Tanggal kalender Asia/Jakarta (UTC+7) dari sebuah saat. */
 function tanggalJakarta(saat: Date): { tahun: number; bulan: number; hari: number } {
   const g = new Date(saat.getTime() + 7 * 3_600_000);
@@ -137,6 +153,7 @@ export class SalinanRealisasiService {
       const semuaSaldo = bulanKas.length
         ? await gateway.saldoBank(r.year, r.dariBulan, r.sampaiBulan)
         : [];
+      const semuaPengeluaran = bulanKas.length ? await gateway.pengeluaranKas(dari, sampai) : [];
       perTahun.push({
         r,
         bulanKas,
@@ -149,6 +166,9 @@ export class SalinanRealisasiService {
           bulanKas.includes(p.tanggalBayar.getUTCMonth() + 1),
         ),
         saldo: semuaSaldo.filter((s) => bulanKas.includes(s.bulan)),
+        pengeluaranKas: semuaPengeluaran.filter((p) =>
+          bulanKas.includes(p.tanggal.getUTCMonth() + 1),
+        ),
       });
     }
     const piutang = opsi.tanpaUmur ? [] : await gateway.umurPiutang(tanggalPotret);
@@ -164,6 +184,7 @@ export class SalinanRealisasiService {
       invoiceTakTerpetakan: 0,
       penerimaan: 0,
       saldoBank: 0,
+      pengeluaranKas: 0,
       capex: 0,
       piutang: 0,
       hutang: 0,
@@ -199,9 +220,13 @@ export class SalinanRealisasiService {
         for (const x of perTahun) {
           const { r } = x;
           // Akrual per akun per bulan (FR-31)
-          await trx.realisasiAkunBulan.deleteMany({
-            where: { fiscalYearId: r.id, month: { gte: r.dariBulan, lte: r.sampaiBulan } },
-          });
+          // SRS-I12/K-39: hanya bulan yang benar-benar dikembalikan sumber yang diganti.
+          const bulanLr = [...new Set(x.labaRugi.map((lr) => lr.bulan))];
+          if (bulanLr.length > 0) {
+            await trx.realisasiAkunBulan.deleteMany({
+              where: { fiscalYearId: r.id, month: { in: bulanLr } },
+            });
+          }
           const barisLr: Prisma.RealisasiAkunBulanCreateManyInput[] = [];
           for (const lr of x.labaRugi) {
             const accountId = akun.get(lr.kodeAkun);
@@ -232,9 +257,13 @@ export class SalinanRealisasiService {
               produkNama: string | null;
             }
           >();
-          if (sumber === SumberData.csv) {
+          const rentangInvoice = rentangBulan(
+            r.year,
+            bulanDariTanggal(x.invoice.map((i) => i.tanggalTerbit)),
+          );
+          if (sumber === SumberData.csv && rentangInvoice.length > 0) {
             for (const i of await trx.realisasiInvoice.findMany({
-              where: { issueDate: { gte: x.dari, lte: x.sampai } },
+              where: { OR: rentangInvoice.map((issueDate) => ({ issueDate })) },
               select: {
                 number: true,
                 projectId: true,
@@ -251,9 +280,11 @@ export class SalinanRealisasiService {
               });
             }
           }
-          await trx.realisasiInvoice.deleteMany({
-            where: { issueDate: { gte: x.dari, lte: x.sampai } },
-          });
+          if (rentangInvoice.length > 0) {
+            await trx.realisasiInvoice.deleteMany({
+              where: { OR: rentangInvoice.map((issueDate) => ({ issueDate })) },
+            });
+          }
           const unik = new Map<string, Prisma.RealisasiInvoiceCreateManyInput>();
           for (const i of x.invoice) {
             const kunci = `${i.nomor}|${i.tanggalTerbit.toISOString().slice(0, 10)}`;
@@ -288,9 +319,15 @@ export class SalinanRealisasiService {
           counts.invoice! += unik.size;
 
           // CAPEX (FR-35)
-          await trx.realisasiCapex.deleteMany({
-            where: { acquiredAt: { gte: x.dari, lte: x.sampai } },
-          });
+          const rentangCapex = rentangBulan(
+            r.year,
+            bulanDariTanggal(x.aset.map((a) => a.tanggalPerolehan)),
+          );
+          if (rentangCapex.length > 0) {
+            await trx.realisasiCapex.deleteMany({
+              where: { OR: rentangCapex.map((acquiredAt) => ({ acquiredAt })) },
+            });
+          }
           await trx.realisasiCapex.createMany({
             data: x.aset.map((a) => ({
               assetName: a.nama,
@@ -304,10 +341,24 @@ export class SalinanRealisasiService {
           counts.capex! += x.aset.length;
 
           // Kas per bulan yang gerbangnya terbuka (BR-22)
-          for (const bulan of x.bulanKas) {
-            const rentang = { gte: awalBulan(r.year, bulan), lte: akhirBulan(r.year, bulan) };
-            await trx.realisasiPenerimaan.deleteMany({ where: { paidDate: rentang } });
-            await trx.realisasiSaldoBank.deleteMany({ where: { asOfDate: rentang } });
+          // Bulan tanpa data dari sumber tidak dikosongkan (SRS-I12).
+          const rentangPenerimaan = rentangBulan(
+            r.year,
+            bulanDariTanggal(x.penerimaan.map((p) => p.tanggalBayar)),
+          );
+          if (rentangPenerimaan.length > 0) {
+            await trx.realisasiPenerimaan.deleteMany({
+              where: { OR: rentangPenerimaan.map((paidDate) => ({ paidDate })) },
+            });
+          }
+          const rentangSaldo = rentangBulan(
+            r.year,
+            bulanDariTanggal(x.saldo.map((sd) => sd.tanggal)),
+          );
+          if (rentangSaldo.length > 0) {
+            await trx.realisasiSaldoBank.deleteMany({
+              where: { OR: rentangSaldo.map((asOfDate) => ({ asOfDate })) },
+            });
           }
           await trx.realisasiPenerimaan.createMany({
             data: x.penerimaan.map((p) => ({
@@ -320,6 +371,26 @@ export class SalinanRealisasiService {
             })),
           });
           counts.penerimaan! += x.penerimaan.length;
+          // Pengeluaran kas harian (RUL-32): hanya bulan yang datanya diterima diganti.
+          const rentangKeluar = rentangBulan(
+            r.year,
+            bulanDariTanggal(x.pengeluaranKas.map((p) => p.tanggal)),
+          );
+          if (rentangKeluar.length > 0) {
+            await trx.realisasiPengeluaranKas.deleteMany({
+              where: { OR: rentangKeluar.map((paidDate) => ({ paidDate })) },
+            });
+          }
+          await trx.realisasiPengeluaranKas.createMany({
+            data: x.pengeluaranKas.map((p) => ({
+              paidDate: p.tanggal,
+              refNumber: p.nomor,
+              amount: p.jumlah,
+              source: sumber,
+              syncRunId: runId,
+            })),
+          });
+          counts.pengeluaranKas! += x.pengeluaranKas.length;
           const saldoUnik = new Map<string, Prisma.RealisasiSaldoBankCreateManyInput>();
           for (const s of x.saldo) {
             const accountId = akun.get(s.kodeAkun);

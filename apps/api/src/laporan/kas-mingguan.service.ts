@@ -89,9 +89,13 @@ export class LaporanKasMingguanService {
     const catatan: string[] = [];
     if (!gerbang.terbuka && gerbang.sebab) catatan.push(gerbang.sebab);
     else if (!realisasi) catatan.push(`Belum ada realisasi lengkap untuk bulan ${month} ${year}.`);
-    if (realisasi) {
+    if (realisasi?.pengeluaranMinggu) {
       catatan.push(
-        'Realisasi per baris dan pengeluaran per minggu tidak tersedia dari Jurnal; pengeluaran dihitung untuk satu bulan dari saldo bank (saldo awal + penerimaan − saldo akhir).',
+        'Pengeluaran per minggu dihitung dari mutasi kredit akun kas dan bank di buku besar menurut tanggal transaksi, tanpa pemindahan antarrekening (K-41). Rincian per baris anggaran tidak tersedia ("—"): lawan akun tiap pembayaran menunggu MCP Jurnal.',
+      );
+    } else if (realisasi) {
+      catatan.push(
+        'Pengeluaran per minggu dan per baris belum tersedia: bulan ini belum memuat mutasi kas dari buku besar (impor CSV atau MCP). Total pengeluaran bulan dihitung dari saldo bank (saldo awal + penerimaan − saldo akhir).',
       );
     }
     return {
@@ -110,7 +114,7 @@ export class LaporanKasMingguanService {
     const dari = new Date(Date.UTC(year, month - 1, 1));
     const sampai = new Date(Date.UTC(year, month, 1));
     const sebelum = new Date(Date.UTC(year, month - 2, 1));
-    const [bayar, saldo] = await Promise.all([
+    const [bayar, saldo, keluar] = await Promise.all([
       this.prisma.realisasiPenerimaan.findMany({
         where: { paidDate: { gte: dari, lt: sampai } },
         select: { paidDate: true, amount: true },
@@ -118,6 +122,10 @@ export class LaporanKasMingguanService {
       this.prisma.realisasiSaldoBank.findMany({
         where: { asOfDate: { gte: sebelum, lt: sampai } },
         select: { asOfDate: true, balance: true },
+      }),
+      this.prisma.realisasiPengeluaranKas.findMany({
+        where: { paidDate: { gte: dari, lt: sampai } },
+        select: { paidDate: true, amount: true },
       }),
     ]);
     const jumlahSaldo = (rentang: [Date, Date]): D | null => {
@@ -132,7 +140,15 @@ export class LaporanKasMingguanService {
       const w = mingguDariTanggal(b.paidDate.getUTCDate()) - 1;
       minggu[w] = minggu[w]!.add(b.amount);
     }
-    return { penerimaanMinggu: minggu, saldoAwal, saldoAkhir };
+    let pengeluaranMinggu: D[] | null = null;
+    if (keluar.length > 0) {
+      pengeluaranMinggu = [NOL, NOL, NOL, NOL];
+      for (const k of keluar) {
+        const w = mingguDariTanggal(k.paidDate.getUTCDate()) - 1;
+        pengeluaranMinggu[w] = pengeluaranMinggu[w]!.add(k.amount);
+      }
+    }
+    return { penerimaanMinggu: minggu, pengeluaranMinggu, saldoAwal, saldoAkhir };
   }
 }
 

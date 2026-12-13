@@ -6,6 +6,7 @@
  * Kolom tindakan Ubah · Hapus memenuhi kriteria US-17 (tambah/ubah/hapus item); mockup hanya
  * menampilkan tombol tambah. Nilai per bulan disunting pada tab CAPEX Anggaran Tahunan (US-22).
  */
+import { useTahunTerpilih } from '../tataletak/tahun-terpilih';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -59,7 +60,12 @@ export function HalamanAsetCapex() {
   const saya = usePenggunaMasuk();
   const klien = useQueryClient();
   const { tampilkan } = useToast();
-  const { data, error } = useQuery({ queryKey: ['capex'], queryFn: () => ambilItemCapex() });
+  const { year: tahunPilihan } = useTahunTerpilih();
+  const { data, error } = useQuery({
+    queryKey: ['capex', tahunPilihan],
+    queryFn: () => ambilItemCapex(tahunPilihan ?? undefined),
+    enabled: tahunPilihan !== null,
+  });
 
   const tahun = data?.tahun ?? null;
   const status = data?.dokumen?.status;

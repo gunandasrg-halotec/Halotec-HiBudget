@@ -5,6 +5,45 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### PB-04 — Pemilih tahun anggaran
+
+- Bilah atas memuat **pemilih tahun anggaran** (mockup v1.0 rev. 1): daftar tahun beserta statusnya
+  ("2026 — Ditutup"). Layar Anggaran Tahunan, Anggaran Kas, Proyek, Aset & CAPEX, Dasbor,
+  Pendapatan, Anggaran vs Realisasi, dan Laporan Kas Mingguan mengikuti tahun terpilih; kunci
+  permintaan memuat tahun sehingga angka satu tahun tidak tampil di tahun lain.
+- Tahun Ditutup terbuka sebagai hanya-baca; tombol **Buka kembali** tetap hanya untuk Direktur
+  (K-20, K-24; hak datang dari API per dokumen). Sebelumnya layar selalu pindah ke tahun terbaru
+  yang belum ditutup sehingga tombol itu tidak pernah terlihat.
+- Pilihan hanya di memori peramban dan direset saat keluar; tanpa pilihan, tahun aktif seperti
+  sebelumnya. Tanpa perubahan API dan tanpa migrasi basis data.
+
+### PB-03 — Pengeluaran kas per minggu (K-41, RUL-32)
+
+- Migrasi `20261213160000_pb_03_pengeluaran_kas`: tabel baru `real_cash_out` (tanggal, nomor
+  transaksi, jumlah, `source`, `sync_run_id`); hanya menambah tabel, aman atas data yang ada.
+- `JurnalGateway.pengeluaranKas` (berkas CSV: `hitungPengeluaranKas`, `jurnal/pengeluaran-kas.ts`):
+  mutasi kredit akun `1-11xxx` per tanggal dan nomor transaksi; pemindahan antarrekening dikeluarkan
+  dengan memasangkan debit dan kredit bertanggal dan bernomor sama (sisa kredit, mis. biaya admin
+  transfer, tetap pengeluaran). Ditulis oleh `SalinanRealisasiService` hanya untuk bulan yang
+  diterima (SRS-I12). MCP belum terbit: metode itu menjawab "tidak tersedia".
+- Laporan Kas Mingguan: baris TOTAL PENGELUARAN memuat realisasi per minggu 1–4 (RUL-13) dan total
+  bulan = jumlah empat minggu bila bulan memuat mutasi kas; selain itu tetap turunan lama dan "—".
+  Rincian per baris anggaran tetap "—" dengan penjelasan.
+- Temuan: jumlah ini lebih besar dari turunan lama pada buku besar nyata, lihat
+  `DOCS/issues/2026-12-13_pengeluaran-kas-per-minggu-vs-turunan.md`.
+
+### PB-02 — Sinkron dan impor hanya mengganti bulan yang datanya diterima
+
+- `SalinanRealisasiService.tarik` (dipakai sinkron MCP dan impor CSV) kini menghapus lalu menulis
+  tabel `real_*` (akun per bulan, invoice, CAPEX, penerimaan, saldo bank)
+  **hanya untuk bulan yang benar-benar dikembalikan sumber**; bulan lain tetap utuh beserta
+  `source` dan `sync_run_id`-nya. Tidak ada prioritas antarsumber: sumber terakhir yang mengirim
+  data sebuah bulan menjadi pemilik bulan itu (K-39, SRS-I12, SRS-I04).
+- Sebelumnya sinkron yang hanya memuat 2027 menghapus seluruh rentang tahun, termasuk realisasi
+  2026 hasil `seed:jurnal` atau impor CSV.
+- Tanpa migrasi basis data. Uji: `test/sinkron-per-bulan.e2e-spec.ts`. `test/bantu-e2e.ts` boleh
+  memakai PostgreSQL sendiri lewat `E2E_PG_URL` bila Docker tidak tersedia.
+
 ### US-26 — Mode presentasi Anggaran Tahunan
 
 - Tombol **⛶ Mode presentasi** di kepala Anggaran Tahunan (mockup `.fsmode`): layar penuh

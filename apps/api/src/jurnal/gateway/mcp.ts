@@ -11,6 +11,7 @@ import {
   type PiutangInvoice,
   type ProdukJurnal,
 } from './antarmuka.js';
+import type { PengeluaranKasHarian } from '../pengeluaran-kas.js';
 import type { AkunJurnal, PenerimaanJurnal, RealisasiBulanan, SaldoBankBulanan } from '../tipe.js';
 
 @Injectable()
@@ -43,6 +44,9 @@ export class JurnalGatewayMcp implements JurnalGateway {
     return this.tak();
   }
   perolehanAset(): Promise<PerolehanAset[]> {
+    return this.tak();
+  }
+  pengeluaranKas(): Promise<PengeluaranKasHarian[]> {
     return this.tak();
   }
   umurPiutang(): Promise<PiutangInvoice[]> {

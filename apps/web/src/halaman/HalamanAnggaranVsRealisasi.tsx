@@ -5,6 +5,7 @@
  * Operasional (RUL-24). Realisasi yang ditutup gerbang RUL-25 tampil "—" beserta sebabnya.
  * Mode presentasi seperti Anggaran Tahunan (FR-14c).
  */
+import { useTahunTerpilih } from '../tataletak/tahun-terpilih';
 import { Fragment, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { BULAN_PANJANG } from '@hibudget/shared';
@@ -187,7 +188,7 @@ const CATATAN_AMBANG =
 
 export function HalamanAnggaranVsRealisasi() {
   const { data: tahun } = useQuery({ queryKey: ['tahun-anggaran'], queryFn: ambilTahunAnggaran });
-  const year = tahun?.aktif ?? null;
+  const { year } = useTahunTerpilih();
   const [dari, setDari] = useState(1);
   const [sampai, setSampai] = useState(12);
   const presentasi = useModePresentasi();

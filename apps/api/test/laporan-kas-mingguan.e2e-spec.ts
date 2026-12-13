@@ -145,6 +145,32 @@ describe('US-59 Laporan Kas Mingguan', () => {
     expect(res.body.ringkasan).toHaveLength(4);
   });
 
+  it('pengeluaran per minggu dari real_cash_out (K-41, RUL-32); per baris tetap "—"', async () => {
+    await l.prisma.realisasiPengeluaranKas.createMany({
+      data: [
+        { paidDate: new Date('2027-01-03'), refNumber: 'K1', amount: String(4 * JT) },
+        { paidDate: new Date('2027-01-07'), refNumber: 'K2', amount: String(1 * JT) },
+        { paidDate: new Date('2027-01-29'), refNumber: 'K3', amount: String(20 * JT) },
+      ].map((x) => ({ ...x, source: 'mcp' as const, syncRunId: runId })),
+    });
+    const res = await ambil(ama.kuki, 1);
+    const b = res.body.baris as {
+      jenis: string;
+      arah: string;
+      label: string;
+      minggu: { realisasi: string | null }[];
+      bulan: { realisasi: string | null } | null;
+    }[];
+    const te = b.find((x) => x.jenis === 'total' && x.arah === 'pengeluaran')!;
+    expect(te.minggu.map((m) => Number(m.realisasi))).toEqual([5 * JT, 0, 0, 20 * JT]);
+    expect(Number(te.bulan!.realisasi)).toBe(25 * JT); // jumlah empat minggu
+    const gaji = b.find((x) => x.label === 'Gaji')!;
+    expect(gaji.minggu.every((m) => m.realisasi === null)).toBe(true);
+    expect(gaji.bulan!.realisasi).toBeNull();
+    expect(res.body.catatan.join(' ')).toContain('mutasi kredit');
+    await l.prisma.realisasiPengeluaranKas.deleteMany();
+  });
+
   it('bulan draf: gerbang tertutup, realisasi "—" dengan sebab', async () => {
     const res = await ambil(ama.kuki, 2);
     expect(res.status).toBe(200);

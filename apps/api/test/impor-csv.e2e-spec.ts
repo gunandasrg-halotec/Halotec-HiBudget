@@ -6,7 +6,9 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { uraiBukuBesar } from '../src/jurnal/pengurai-buku-besar.js';
+import { hitungPengeluaranKas } from '../src/jurnal/pengeluaran-kas.js';
+import { Uang } from '../src/jurnal/tipe.js';
+import { uraiBarisBukuBesar, uraiBukuBesar } from '../src/jurnal/pengurai-buku-besar.js';
 import {
   masukSebagai,
   minta,
@@ -392,6 +394,15 @@ describe('rekonsiliasi dengan buku besar nyata (SRS-T04c)', () => {
     }
     expect(await l.prisma.realisasiInvoice.count()).toBe(acuan.invoice.length);
     expect(await l.prisma.realisasiPenerimaan.count()).toBe(acuan.penerimaan.length);
+    // PB-03: pengeluaran kas harian = mutasi kredit kas/bank tanpa pemindahan antarrekening
+    const keluar = hitungPengeluaranKas(uraiBarisBukuBesar(isi)).pengeluaran;
+    expect(await l.prisma.realisasiPengeluaranKas.count()).toBe(keluar.length);
+    const jumlahKeluar = await l.prisma.realisasiPengeluaranKas.aggregate({
+      _sum: { amount: true },
+    });
+    expect(jumlahKeluar._sum.amount?.toFixed(2)).toBe(
+      keluar.reduce((s, p) => s.plus(p.jumlah), new Uang(0)).toFixed(2),
+    );
     const bank = await l.prisma.realisasiSaldoBank.count();
     expect(bank).toBeGreaterThan(0);
     // Akun yang dibuat dari berkas

@@ -7,8 +7,11 @@
  *  - total penerimaan: `real_payment` menurut tanggal bayar → minggu RUL-13;
  *  - saldo awal bulan = saldo bank akhir bulan sebelumnya; saldo akhir bulan = saldo bank akhir bulan;
  *  - total pengeluaran bulan = saldo awal + penerimaan − saldo akhir (kas bersih keluar).
- * Realisasi per baris dan pengeluaran per minggu tidak tersedia (Jurnal tidak memberi kas per
- * akun per tanggal pada salinan) sehingga ditampilkan "—", bukan 0.
+ *  - pengeluaran per minggu (K-41, RUL-32): `real_cash_out`, mutasi kredit akun kas/bank menurut
+ *    tanggal transaksi tanpa pemindahan antarrekening; tanpa data, total bulan jatuh kembali ke
+ *    turunan di atas dan minggu tetap "—".
+ * Realisasi per baris anggaran tidak tersedia (lawan akun tiap pembayaran menunggu MCP Jurnal)
+ * sehingga ditampilkan "—", bukan 0.
  */
 import { Prisma } from '@prisma/client';
 
@@ -61,6 +64,11 @@ export interface MasukanProyeksi {
 export interface MasukanRealisasi {
   /** Σ `real_payment` per minggu (RUL-13). */
   penerimaanMinggu: D[];
+  /**
+   * Σ `real_cash_out` per minggu (RUL-32, K-41): mutasi kredit kas/bank tanpa pemindahan
+   * antarrekening; null bila bulan itu belum punya data (jalur MCP belum terbit).
+   */
+  pengeluaranMinggu?: D[] | null;
   /** Saldo bank akhir bulan sebelumnya; null bila tidak ada salinan. */
   saldoAwal: D | null;
   /** Saldo bank akhir bulan ini; null bila tidak ada salinan. */
@@ -123,8 +131,12 @@ export function susunLaporanKas(p: MasukanProyeksi, r: MasukanRealisasi | null):
   const akhirR = r?.saldoAkhir ?? null;
   const tersediaR = tanpa(awalR !== null && trR[0] ? awalR.add(trR[0]) : null);
   const tersediaRBulan = awalR !== null && trRBulan ? awalR.add(trRBulan) : null;
-  const teRBulan =
-    awalR !== null && akhirR !== null && trRBulan !== null ? awalR.add(trRBulan).sub(akhirR) : null;
+  const teR: (D | null)[] = r?.pengeluaranMinggu ? r.pengeluaranMinggu.slice(0, 4) : tanpa(null);
+  const teRBulan = r?.pengeluaranMinggu
+    ? jml(r.pengeluaranMinggu)
+    : awalR !== null && akhirR !== null && trRBulan !== null
+      ? awalR.add(trRBulan).sub(akhirR)
+      : null;
 
   const bulanBaris = (arah: ArahKas, proy: D, real: D | null) => sel(proy, real, arah);
   const mingguBaris = (arah: ArahKas, proy: D[], real: (D | null)[]) =>
@@ -197,7 +209,7 @@ export function susunLaporanKas(p: MasukanProyeksi, r: MasukanRealisasi | null):
     jenis: 'total',
     arah: 'pengeluaran',
     label: 'TOTAL PENGELUARAN',
-    minggu: mingguBaris('pengeluaran', teP, [null, null, null, null]),
+    minggu: mingguBaris('pengeluaran', teP, teR),
     bulan: bulanBaris('pengeluaran', jml(teP), teRBulan),
   });
   tambah({

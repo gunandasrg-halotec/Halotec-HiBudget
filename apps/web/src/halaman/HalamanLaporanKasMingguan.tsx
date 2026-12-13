@@ -5,6 +5,7 @@
  * bulan, dan mode presentasi. Warna selisih mengikuti arah baris (penerimaan: realisasi di
  * bawah proyeksi merah; pengeluaran: di atas proyeksi merah).
  */
+import { useTahunTerpilih } from '../tataletak/tahun-terpilih';
 import { Fragment, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { BULAN_PENDEK, BULAN_PANJANG } from '@hibudget/shared';
@@ -198,7 +199,7 @@ function pesanGalat(e: unknown): string {
 
 export function HalamanLaporanKasMingguan() {
   const { data: tahun } = useQuery({ queryKey: ['tahun-anggaran'], queryFn: ambilTahunAnggaran });
-  const year = tahun?.aktif ?? null;
+  const { year } = useTahunTerpilih();
   const [bulan, setBulan] = useState(bulanAwal);
   const presentasi = useModePresentasi();
   const { data, error } = useQuery({

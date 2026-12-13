@@ -140,7 +140,7 @@ describe('TataLetak', () => {
 
   it('menampilkan nama, peran, cakupan, dan tahun anggaran', async () => {
     await gambar(profil());
-    expect(await screen.findByText('Tahun anggaran 2027')).toBeInTheDocument();
+    expect(await screen.findByRole('combobox', { name: 'Tahun anggaran' })).toHaveValue('2027');
     expect(screen.getByText('Asisten Manajer Finance')).toBeInTheDocument();
     expect(screen.getByText(/Semua unit/)).toBeInTheDocument();
     expect(screen.getByText(/^Jurnal:/)).toBeInTheDocument();

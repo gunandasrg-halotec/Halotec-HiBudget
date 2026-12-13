@@ -3,6 +3,7 @@
 // Satu-satunya pintu ke Mekari Jurnal. Antarmukanya ditulis dalam istilah domain, bukan
 // istilah Jurnal; modul lain tidak boleh mengenal MCP (K-03). Semua metode hanya membaca:
 // HiBudget tidak pernah menulis ke Jurnal (BR-14).
+import type { PengeluaranKasHarian } from '../pengeluaran-kas.js';
 import type {
   AkunJurnal,
   InvoiceJurnal,
@@ -86,6 +87,8 @@ export interface JurnalGateway {
   saldoBank(tahun: number, dariBulan: number, sampaiBulan: number): Promise<SaldoBankBulanan[]>;
   /** Perolehan aset tetap berdasarkan tanggal perolehan (FR-35). */
   perolehanAset(dari: Date, sampai: Date): Promise<PerolehanAset[]>;
+  /** Pengeluaran kas harian dari mutasi kredit akun kas/bank, tanpa pemindahan antarrekening (RUL-32). */
+  pengeluaranKas(dari: Date, sampai: Date): Promise<PengeluaranKasHarian[]>;
   umurPiutang(tanggal: Date): Promise<PiutangInvoice[]>;
   umurHutang(tanggal: Date): Promise<HutangTagihan[]>;
   daftarProduk(): Promise<ProdukJurnal[]>;

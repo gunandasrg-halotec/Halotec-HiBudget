@@ -4,6 +4,7 @@
  * dokumen) mengikuti filter periode (RUL-26). Realisasi yang belum ada tampil "—" disertai
  * pemberitahuan, tidak pernah digambar sebagai nol (FR-53).
  */
+import { useTahunTerpilih } from '../tataletak/tahun-terpilih';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { BULAN_PENDEK, PERIODE } from '@hibudget/shared';
@@ -58,7 +59,7 @@ export function HalamanDasbor({ pergiKe }: { pergiKe: (kunci: string) => void })
   const pengguna = usePenggunaMasuk();
   const [periode, setPeriode] = useState<KodePeriodeDasbor>('tahun');
   const { data: tahun } = useQuery({ queryKey: ['tahun-anggaran'], queryFn: ambilTahunAnggaran });
-  const aktif = tahun?.aktif ?? null;
+  const { year: aktif } = useTahunTerpilih();
   const { data: d, error } = useQuery({
     queryKey: ['dasbor', aktif, periode],
     queryFn: () => ambilDasbor(aktif!, periode),
