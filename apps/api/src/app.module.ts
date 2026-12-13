@@ -22,6 +22,7 @@ import { KasTahunanModule } from './kas-tahunan/kas-tahunan.module.js';
 import { JurnalGatewayModule } from './jurnal/gateway/jurnal.module.js';
 import { RealisasiModule } from './realisasi/realisasi.module.js';
 import { SinkronisasiModule } from './sinkronisasi/sinkronisasi.module.js';
+import { LaporanModule } from './laporan/laporan.module.js';
 
 @Module({
   imports: [
@@ -50,6 +51,7 @@ import { SinkronisasiModule } from './sinkronisasi/sinkronisasi.module.js';
     KasTahunanModule,
     RealisasiModule,
     SinkronisasiModule,
+    LaporanModule,
     KesehatanModule,
   ],
 })
