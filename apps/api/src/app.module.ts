@@ -19,6 +19,7 @@ import { BarisAnggaranModule } from './baris-anggaran/baris-anggaran.module.js';
 import { LabaRugiModule } from './laba-rugi/laba-rugi.module.js';
 import { PersetujuanModule } from './persetujuan/persetujuan.module.js';
 import { KasTahunanModule } from './kas-tahunan/kas-tahunan.module.js';
+import { JurnalGatewayModule } from './jurnal/gateway/jurnal.module.js';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { KasTahunanModule } from './kas-tahunan/kas-tahunan.module.js';
       envFilePath: ['.env', '../../.env'],
     }),
     PrismaModule,
+    JurnalGatewayModule,
     AuditModule,
     AuthModule,
     AksesModule,
