@@ -1,9 +1,16 @@
 /** Uji Kotak Persetujuan, pesan dasbor, dan lencana menu (US-33, FR-24…FR-27, BR-07, SRS-S08). */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as api from '../api';
-import type { ButirKotakPersetujuan, KotakPersetujuan, RingkasanAnggaranTahunan } from '../api';
+import type {
+  ButirKotakPersetujuan,
+  EntriRiwayatPersetujuan,
+  KotakPersetujuan,
+  RingkasanAnggaranTahunan,
+} from '../api';
+import { waktuLog } from './HalamanAudit';
+import { DaftarRiwayatPersetujuan } from './persetujuan/RiwayatPersetujuan';
 import { gambarLayar, labaRugiKosong, profil } from './uji-bantu';
 
 function butir(ubah: Partial<ButirKotakPersetujuan> = {}): ButirKotakPersetujuan {
@@ -214,5 +221,83 @@ describe('Jumlah di dasbor dan menu (US-33, FR-52)', () => {
     gambarLayar('dasbor', profil({ peran: ['staff_mdn'], cakupan: 'medan' }));
     expect(await screen.findByRole('heading', { name: 'Dasbor' })).toBeInTheDocument();
     expect(ambil).not.toHaveBeenCalled();
+  });
+});
+
+const RIWAYAT: EntriRiwayatPersetujuan[] = [
+  {
+    waktu: '2026-12-10T02:00:00.000Z',
+    peristiwa: 'diajukan',
+    peran: 'amf',
+    namaPeran: 'Asisten Manajer Finance',
+    pelaku: { id: 'u-amf', nama: 'Rina' },
+    alasan: null,
+  },
+  {
+    waktu: '2026-12-11T03:30:00.000Z',
+    peristiwa: 'ditolak',
+    tahap: 1,
+    peran: 'gaf',
+    namaPeran: 'GAF Manajer',
+    pelaku: { id: 'u-gaf', nama: 'Budi' },
+    alasan: 'Biaya marketing terlalu tinggi.',
+  },
+  {
+    waktu: '2026-12-12T04:00:00.000Z',
+    peristiwa: 'ditutup',
+    peran: 'dir',
+    namaPeran: 'Direktur',
+    pelaku: { id: 'u-dir', nama: null },
+    alasan: 'Tutup buku selesai',
+  },
+];
+
+describe('Riwayat keputusan (US-34, FR-26)', () => {
+  it('menampilkan peristiwa, tahap, waktu, pelaku, peran, dan alasan', () => {
+    render(<DaftarRiwayatPersetujuan entri={RIWAYAT} />);
+    const daftar = screen.getByRole('list', { name: 'Riwayat keputusan' });
+    const butir = within(daftar).getAllByRole('listitem');
+    expect(butir).toHaveLength(3);
+    expect(within(butir[0]!).getByText('Diajukan')).toBeInTheDocument();
+    expect(butir[0]).toHaveTextContent(
+      `${waktuLog(RIWAYAT[0]!.waktu)} · Rina · Asisten Manajer Finance`,
+    );
+    expect(within(butir[1]!).getByText('Ditolak — tahap 1')).toBeInTheDocument();
+    expect(butir[1]).toHaveClass('tolak');
+    expect(butir[1]).toHaveTextContent('Alasan: Biaya marketing terlalu tinggi.');
+    expect(within(butir[2]!).getByText('Ditutup')).toBeInTheDocument();
+    expect(butir[2]).toHaveTextContent('Pengguna tidak dikenal · Direktur');
+    expect(butir[2]).toHaveTextContent('Catatan: Tutup buku selesai');
+    // Hanya membaca: tidak ada tombol ubah/hapus.
+    expect(within(daftar).queryByRole('button')).toBeNull();
+  });
+
+  it('riwayat kosong', () => {
+    render(<DaftarRiwayatPersetujuan entri={[]} />);
+    expect(screen.getByText('Belum ada riwayat.')).toBeInTheDocument();
+  });
+
+  it('tampil di rincian Kotak Persetujuan di bawah "Riwayat & tahap"', async () => {
+    vi.spyOn(api, 'ambilKotakPersetujuan').mockResolvedValue(kotak([butir(), kasFeb()]));
+    const ambil = vi.spyOn(api, 'ambilRiwayatPersetujuan').mockResolvedValue(RIWAYAT);
+    gambarLayar('setuju', profil({ peran: ['gaf'] }));
+
+    const daftar = await screen.findByRole('list', { name: 'Riwayat keputusan' });
+    expect(ambil).toHaveBeenCalledWith('annual', 'd-1');
+    expect(screen.getByText('Riwayat keputusan')).toBeInTheDocument();
+    const tahap = screen.getByRole('list', { name: 'Riwayat & tahap' });
+    expect(tahap.compareDocumentPosition(daftar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(daftar).getByText('Ditolak — tahap 1')).toBeInTheDocument();
+
+    // Pindah ke dokumen kas meminta riwayat dokumen itu.
+    await userEvent.click(screen.getByText('Anggaran Kas Februari 2027 — v1'));
+    expect(ambil).toHaveBeenCalledWith('monthly_cash', 'k-2');
+  });
+
+  it('dokumen tanpa riwayat menampilkan "Belum ada riwayat."', async () => {
+    vi.spyOn(api, 'ambilKotakPersetujuan').mockResolvedValue(kotak([butir()]));
+    vi.spyOn(api, 'ambilRiwayatPersetujuan').mockResolvedValue([]);
+    gambarLayar('setuju', profil({ peran: ['gaf'] }));
+    expect(await screen.findByText('Belum ada riwayat.')).toBeInTheDocument();
   });
 });

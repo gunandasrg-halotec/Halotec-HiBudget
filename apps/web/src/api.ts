@@ -792,3 +792,18 @@ export function tolakAnggaranKas(
     body: JSON.stringify({ alasan }),
   });
 }
+
+// US-34 — riwayat persetujuan pada dokumen (FR-26, ENT-23, ENT-24).
+
+import type { EntriRiwayatPersetujuan, JenisDokumenPersetujuan } from '@hibudget/shared';
+export type { EntriRiwayatPersetujuan };
+
+/** `GET /approvals/:jenis/:id/history` — riwayat dokumen, dari yang terlama. */
+export function ambilRiwayatPersetujuan(
+  jenis: JenisDokumenPersetujuan,
+  id: string,
+): Promise<EntriRiwayatPersetujuan[]> {
+  return panggil<EntriRiwayatPersetujuan[]>(
+    `/approvals/${encodeURIComponent(jenis)}/${encodeURIComponent(id)}/history`,
+  );
+}

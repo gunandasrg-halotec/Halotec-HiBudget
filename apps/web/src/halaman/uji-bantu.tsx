@@ -55,6 +55,10 @@ export function gambarLayar(
       dokumen: [],
     });
   }
+  // Riwayat keputusan di rincian Kotak Persetujuan (US-34); uji riwayat menirukannya sendiri.
+  if (!vi.isMockFunction(api.ambilRiwayatPersetujuan)) {
+    vi.spyOn(api, 'ambilRiwayatPersetujuan').mockResolvedValue([]);
+  }
   vi.spyOn(api, 'ambilKesehatan').mockResolvedValue({
     status: 'ok',
     layanan: 'hibudget-api',

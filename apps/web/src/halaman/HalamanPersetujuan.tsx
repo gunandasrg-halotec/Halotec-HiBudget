@@ -3,7 +3,7 @@
  * `detail(s)`, `doApprove`, `doReject`.
  *
  * Kiri: daftar dokumen; yang menunggu pengguna terpilih otomatis. Kanan: ringkasan, lini masa
- * tahap, catatan penolakan sebelumnya, dan tombol Tolak…/Setujui bila dokumen menunggu
+ * tahap, riwayat keputusan (US-34), catatan penolakan sebelumnya, dan tombol Tolak…/Setujui bila dokumen menunggu
  * pengguna ini. Keputusan memakai API-17 (tahunan) dan API-25 (kas); API memeriksa ulang.
  */
 import { useState } from 'react';
@@ -39,6 +39,7 @@ import {
   type RagamCip,
 } from '../komponen';
 import { IsiHalaman, KepalaLayar } from './KepalaLayar';
+import { RiwayatPersetujuan } from './persetujuan/RiwayatPersetujuan';
 import { KUNCI_KOTAK, useKotakPersetujuan } from '../tataletak/kotak';
 import { KUNCI_LONCENG } from '../tataletak/Lonceng';
 import { useRute } from '../tataletak/rute';
@@ -217,6 +218,7 @@ function Rincian({ d }: { d: ButirKotakPersetujuan }) {
     void klien.invalidateQueries({ queryKey: ['anggaran-tahunan'] });
     void klien.invalidateQueries({ queryKey: ['tahun-anggaran'] });
     void klien.invalidateQueries({ queryKey: KUNCI_LONCENG });
+    void klien.invalidateQueries({ queryKey: ['riwayat-persetujuan'] });
   };
 
   const setujui = useMutation({
@@ -300,6 +302,9 @@ function Rincian({ d }: { d: ButirKotakPersetujuan }) {
             </li>
           ))}
         </ul>
+
+        {/* US-34 (FR-26): riwayat keputusan di bawah tahap — tambahan atas mockup `detail(s)`. */}
+        <RiwayatPersetujuan jenis={d.jenis} id={d.id} />
 
         {d.catatanTolak ? (
           <Catatan ragam="bahaya">Catatan penolakan sebelumnya: {d.catatanTolak}</Catatan>
