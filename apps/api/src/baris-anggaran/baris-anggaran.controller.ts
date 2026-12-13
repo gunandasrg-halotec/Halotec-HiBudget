@@ -2,7 +2,20 @@
  * API-12 `GET /annual/:year/lines?tab=`, API-13 `PATCH /annual/:year/lines`, API-14
  * `POST /annual/:year/lines/add-account` (US-20, FR-06, FR-06a, FR-08, FR-14, BR-02).
  */
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Query,
+  Res,
+  StreamableFile,
+} from '@nestjs/common';
+import type { FastifyReply } from 'fastify';
 import {
   peranAktor,
   type BagianAkun,
@@ -13,7 +26,8 @@ import {
 import { Butuh, ButuhKeadaan } from '../akses/dekorator.js';
 import { PenggunaSaatIni } from '../auth/publik.decorator.js';
 import type { MuatanAkses } from '../auth/auth.service.js';
-import { DtoSalin, DtoSaringanBaris, DtoTambahAkun, DtoUbahBaris } from './dto.js';
+import { ExcelAnggaranService, type HasilImporExcel } from './excel.service.js';
+import { DtoImporExcel, DtoSalin, DtoSaringanBaris, DtoTambahAkun, DtoUbahBaris } from './dto.js';
 import { SalinAnggaranService, type HasilSalin } from './salin.service.js';
 import {
   BarisAnggaranService,
@@ -43,6 +57,7 @@ export class BarisAnggaranController {
   constructor(
     private readonly baris: BarisAnggaranService,
     private readonly salinan: SalinAnggaranService,
+    private readonly excel: ExcelAnggaranService,
   ) {}
 
   @Get(':year/lines')
@@ -91,5 +106,38 @@ export class BarisAnggaranController {
     @PenggunaSaatIni() p: MuatanAkses,
   ): Promise<HasilSalin> {
     return this.salinan.salin(year, b.sumber, aktorDari(p));
+  }
+
+  /** US-67 — ekspor anggaran tahunan ke Excel (satu lembar per tab isian, FR-13). */
+  @Get(':year/lines/export')
+  @Butuh('lihat_anggaran')
+  async ekspor(
+    @Param('year', ParseIntPipe) year: number,
+    @Res({ passthrough: true }) balas: FastifyReply,
+    @PenggunaSaatIni() p: MuatanAkses,
+  ): Promise<StreamableFile> {
+    const { isi, nama } = await this.excel.ekspor(year, aktorDari(p));
+    balas.header(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    balas.header('Content-Disposition', `attachment; filename="${nama}"`);
+    return new StreamableFile(isi);
+  }
+
+  /**
+   * US-67 — impor Excel: `terapkan: false` memeriksa dan menampilkan pratinjau perubahan;
+   * `terapkan: true` menulis semua atau tidak sama sekali (FR-13).
+   */
+  @Post(':year/lines/import')
+  @HttpCode(200)
+  @Butuh('isi_anggaran_tahunan')
+  @ButuhKeadaan(KEADAAN_TAHUN)
+  impor(
+    @Param('year', ParseIntPipe) year: number,
+    @Body() b: DtoImporExcel,
+    @PenggunaSaatIni() p: MuatanAkses,
+  ): Promise<HasilImporExcel> {
+    return this.excel.impor(year, b.isi, b.terapkan, aktorDari(p));
   }
 }

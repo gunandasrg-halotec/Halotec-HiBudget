@@ -15,7 +15,17 @@ import {
   type BarisAvr,
   type LaporanAvr,
 } from '../api';
-import { Baris, BungkusTabel, Catatan, Cip, Pilihan, Serapan, Tabel, Tombol } from '../komponen';
+import {
+  Baris,
+  BungkusTabel,
+  Catatan,
+  Cip,
+  PenandaSumberData,
+  Pilihan,
+  Serapan,
+  Tabel,
+  Tombol,
+} from '../komponen';
 import { SelNilai } from './anggaran-tahunan/sel';
 import { useModePresentasi } from './HalamanAnggaranTahunan';
 import { IsiHalaman, KepalaLayar } from './KepalaLayar';
@@ -265,6 +275,7 @@ export function HalamanAnggaranVsRealisasi() {
           </>
         }
       />
+      <PenandaSumberData />
       <div className="mb-3 flex flex-wrap items-center gap-2">
         {pemilih}
         <span className="text-xs text-redup">Klik nama kelompok untuk membuka akun.</span>

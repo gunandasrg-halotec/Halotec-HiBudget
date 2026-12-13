@@ -6,7 +6,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { App } from '../App';
 import { periodeSinkron, waktuSinkron } from './HalamanSinkronisasi';
 import * as api from '../api';
-import type { LaporanPemetaan, ProfilSaya, RunSinkron, StatusSinkron } from '../api';
+import type {
+  DetailImpor,
+  LaporanPemetaan,
+  ProfilSaya,
+  RiwayatImpor,
+  RunSinkron,
+  StatusSinkron,
+} from '../api';
 
 const profil = (peran: string, sisa: Partial<ProfilSaya> = {}): ProfilSaya => ({
   id: `p-${peran}`,
@@ -86,7 +93,22 @@ const PEMETAAN: LaporanPemetaan = {
   ],
 };
 
-async function gambar(p: ProfilSaya, s: StatusSinkron, pemetaan: LaporanPemetaan = PEMETAAN) {
+async function gambar(
+  p: ProfilSaya,
+  s: StatusSinkron,
+  pemetaan: LaporanPemetaan = PEMETAAN,
+  riwayatImpor: RiwayatImpor[] = [],
+) {
+  vi.spyOn(api, 'ambilRiwayatImpor').mockResolvedValue(riwayatImpor);
+  vi.spyOn(api, 'ambilSumberData').mockResolvedValue({
+    sumber: s.sumber,
+    mcpTersedia: s.tersedia,
+    diperbarui: s.terakhirBerhasil,
+    periodeDari: s.periodeDari,
+    periodeSampai: s.periodeSampai,
+    berkas: s.sumber === 'csv' ? 'bb.csv' : null,
+    oleh: null,
+  });
   vi.spyOn(api, 'ambilPemetaanProduk').mockResolvedValue(pemetaan);
   window.location.hash = '#/sync';
   vi.spyOn(api, 'ambilSaya').mockResolvedValue(p);
@@ -181,10 +203,184 @@ describe('Sinkronisasi Jurnal (US-51)', () => {
     expect(screen.getByText('Belum ada sinkronisasi.')).toBeInTheDocument();
   });
 
-  it('impor CSV buku besar tampil nonaktif (ditunda ke R2)', async () => {
+  it('tombol Impor CSV buku besar tersedia bagi pemegang hak dan tidak bagi lainnya', async () => {
     await gambar(profil('amf'), status());
-    expect(screen.getByRole('button', { name: 'Impor CSV buku besar' })).toBeDisabled();
-    expect(screen.getByText('R2 — ditunda')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Impor CSV buku besar' })).toBeEnabled();
+    expect(screen.queryByText('R2 — ditunda')).not.toBeInTheDocument();
+  });
+
+  it('mode cadangan: sumber Impor CSV, catatan, dan riwayat impor', async () => {
+    await gambar(
+      profil('amf'),
+      status({ sumber: 'csv', tersedia: false, pesanTakTersedia: 'MCP belum terhubung.' }),
+      PEMETAAN,
+      [
+        {
+          id: 'i-1',
+          namaBerkas: 'buku_besar_jan-mar_2027.csv',
+          status: 'diterapkan',
+          periode: { tahun: 2027, dariBulan: 1, sampaiBulan: 3 },
+          baris: 4128,
+          diunggahOleh: 'Rina Sari',
+          diunggahPada: '2027-04-05T02:41:00.000Z',
+          diterapkanPada: '2027-04-05T02:45:00.000Z',
+          hasil: 'diterapkan',
+          galat: 0,
+          peringatan: 1,
+        },
+      ],
+    );
+    expect(screen.getByText('Impor CSV')).toBeInTheDocument();
+    expect(screen.getByText(/Mode cadangan aktif/)).toBeInTheDocument();
+    expect(await screen.findByText('Riwayat impor')).toBeInTheDocument();
+    expect(screen.getByText('buku_besar_jan-mar_2027.csv')).toBeInTheDocument();
+    expect(screen.getByText('4.128')).toBeInTheDocument();
+  });
+
+  it('alur impor: unggah, pemetaan, validasi, lalu terapkan', async () => {
+    const pemetaan = {
+      akun: 'Nama Akun',
+      kodeAkun: null,
+      namaAkun: null,
+      tanggal: 'Tanggal',
+      transaksi: 'Transaksi',
+      nomor: 'Nomor',
+      keterangan: 'Keterangan',
+      debit: 'Debit',
+      kredit: 'Kredit',
+      saldo: 'Saldo',
+      produk: null,
+      tags: 'Tags',
+      formatTanggal: 'dd/mm/yyyy' as const,
+      formatAngka: 'titik' as const,
+    };
+    const detail: DetailImpor = {
+      id: 'i-9',
+      namaBerkas: 'gl.csv',
+      ukuran: 2048,
+      status: 'pratinjau',
+      diunggahOleh: 'Rina Sari',
+      diunggahPada: '2027-04-05T02:41:00.000Z',
+      diterapkanPada: null,
+      kolom: [
+        'Nama Akun',
+        'Tanggal',
+        'Transaksi',
+        'Nomor',
+        'Keterangan',
+        'Debit',
+        'Kredit',
+        'Saldo',
+        'Tags',
+      ],
+      contoh: [
+        ['(1-11100) Cash', '02/01/2027', 'Bank Transfer', 'KB-1', 'x', '0.0', '1000.0', '9.0', ''],
+      ],
+      jumlahBarisMentah: 120,
+      pemetaan,
+      masalahPemetaan: [],
+      profilDipakai: null,
+      periodeDipilih: null,
+      validasi: {
+        jumlahBaris: 118,
+        jumlahSaldoAwal: 2,
+        totalDebit: '5000000.00',
+        totalKredit: '5000000.00',
+        selisih: '0.00',
+        terdeteksi: {
+          tahun: 2027,
+          dariBulan: 1,
+          sampaiBulan: 3,
+          tanggalPertama: '2027-01-02',
+          tanggalTerakhir: '2027-03-31',
+        },
+        periode: { tahun: 2027, dariBulan: 1, sampaiBulan: 3 },
+        akunTakDikenal: { jumlah: 1, contoh: [{ kode: '8-10000', nama: 'Interest Income' }] },
+        barisGanda: { jumlah: 0, contoh: [] },
+        transaksiTakSeimbang: { jumlah: 0, contoh: [] },
+        galatBaris: { jumlah: 0, contoh: [] },
+        bulanAkrual: [1, 2, 3],
+        bulanKas: [1, 2],
+        ringkasan: { labaRugi: 20, invoice: 3, penerimaan: 1, saldoBank: 2, akunBerlabaRugi: 7 },
+        temuan: [
+          {
+            tingkat: 'peringatan',
+            kode: 'akun_tak_dikenal',
+            pesan:
+              '1 akun belum ada di daftar akun HiBudget; akan ditambahkan saat impor diterapkan.',
+          },
+        ],
+        bisaDiterapkan: true,
+      },
+      hasilTerapan: null,
+    };
+    await gambar(profil('amf'), status());
+    const unggah = vi.spyOn(api, 'unggahBukuBesar').mockResolvedValue(detail);
+    const terapkan = vi
+      .spyOn(api, 'terapkanImpor')
+      .mockResolvedValue({ ...detail, status: 'diterapkan' });
+    vi.spyOn(api, 'batalkanImpor').mockResolvedValue(undefined);
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Impor CSV buku besar' }));
+    const berkas = new File(['Nama Akun,Tanggal\n'], 'gl.csv', { type: 'text/csv' });
+    await user.upload(screen.getByLabelText('1–2. Berkas CSV buku besar'), berkas);
+
+    expect(await screen.findByRole('heading', { name: '3. Pemetaan kolom' })).toBeInTheDocument();
+    expect(unggah).toHaveBeenCalledWith(expect.objectContaining({ namaBerkas: 'gl.csv' }));
+    expect(screen.getByRole('heading', { name: '4. Pratinjau & validasi' })).toBeInTheDocument();
+    expect(screen.getByText('seimbang')).toBeInTheDocument();
+    expect(screen.getByText(/1 akun belum ada di daftar akun/)).toBeInTheDocument();
+    expect(screen.getByText(/Menerapkan impor akan mengganti/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Terapkan impor' }));
+    await waitFor(() => expect(terapkan).toHaveBeenCalledWith('i-9'));
+  });
+
+  it('impor yang tidak lolos validasi tidak dapat diterapkan', async () => {
+    await gambar(profil('amf'), status());
+    vi.spyOn(api, 'batalkanImpor').mockResolvedValue(undefined);
+    vi.spyOn(api, 'unggahBukuBesar').mockResolvedValue({
+      id: 'i-8',
+      namaBerkas: 'rusak.csv',
+      ukuran: 10,
+      status: 'pratinjau',
+      diunggahOleh: null,
+      diunggahPada: '2027-04-05T02:41:00.000Z',
+      diterapkanPada: null,
+      kolom: ['A', 'B'],
+      contoh: [],
+      jumlahBarisMentah: 1,
+      pemetaan: {
+        akun: null,
+        kodeAkun: null,
+        namaAkun: null,
+        tanggal: null,
+        transaksi: null,
+        nomor: null,
+        keterangan: null,
+        debit: null,
+        kredit: null,
+        saldo: null,
+        produk: null,
+        tags: null,
+        formatTanggal: 'dd/mm/yyyy',
+        formatAngka: 'titik',
+      },
+      masalahPemetaan: ['Kolom Tanggal wajib dipetakan.'],
+      profilDipakai: null,
+      periodeDipilih: null,
+      validasi: null,
+      hasilTerapan: null,
+    });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Impor CSV buku besar' }));
+    await user.upload(
+      screen.getByLabelText('1–2. Berkas CSV buku besar'),
+      new File(['A,B\n1,2\n'], 'rusak.csv', { type: 'text/csv' }),
+    );
+    expect(await screen.findByText('Kolom Tanggal wajib dipetakan.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Terapkan impor' })).toBeDisabled();
   });
 
   it('sedang berjalan: tombol nonaktif dan tampil catatan', async () => {

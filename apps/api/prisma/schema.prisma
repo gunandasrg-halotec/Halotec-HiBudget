@@ -166,6 +166,14 @@ enum SumberData {
   @@map("sumber_data")
 }
 
+/// Keadaan satu impor CSV buku besar (US-64…US-66): berkas dipratinjau dulu, baru diterapkan.
+enum StatusImpor {
+  pratinjau
+  diterapkan
+
+  @@map("status_impor")
+}
+
 enum StatusSinkronisasi {
   berjalan
   selesai
@@ -573,6 +581,49 @@ model Akun {
   @@map("account")
 }
 
+/// ENT-26 — impor CSV buku besar [R2] (FR-36a). Berkas disimpan utuh sebagai lampiran impor;
+/// `sync_run` baru dibuat saat impor diterapkan (satu impor ↔ satu run).
+model ImporCsv {
+  id          String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  syncRunId   String?     @unique @map("sync_run_id") @db.Uuid
+  fileName    String      @map("file_name")
+  fileContent String      @map("file_content")
+  fileSize    Int         @map("file_size")
+  /// Pemetaan kolom berkas → kolom HiBudget (lihat `PemetaanKolom`).
+  columnMap   Json        @map("column_map")
+  /// Periode yang dinyatakan pengunggah: tahun dan bulan awal/akhir (1..12).
+  periodYear  Int?        @map("period_year") @db.SmallInt
+  periodFrom  Int?        @map("period_from") @db.SmallInt
+  periodTo    Int?        @map("period_to") @db.SmallInt
+  rows        Int?
+  debitTotal  Decimal?    @map("debit_total") @db.Decimal(20, 2)
+  creditTotal Decimal?    @map("credit_total") @db.Decimal(20, 2)
+  /// Hasil validasi terakhir (galat dan peringatan), disimpan untuk riwayat.
+  validation  Json?
+  status      StatusImpor @default(pratinjau)
+  uploadedBy  String      @map("uploaded_by") @db.Uuid
+  uploadedAt  DateTime    @default(now()) @map("uploaded_at") @db.Timestamptz(3)
+  appliedAt   DateTime?   @map("applied_at") @db.Timestamptz(3)
+
+  sinkron SinkronisasiRun? @relation(fields: [syncRunId], references: [id], onDelete: SetNull)
+
+  @@index([uploadedAt])
+  @@map("csv_import")
+}
+
+/// Profil pemetaan kolom tersimpan (US-64): dipakai ulang pada impor berikutnya.
+model ProfilImporCsv {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name       String   @unique
+  columnMap  Json     @map("column_map")
+  /// Kepala kolom berkas saat profil disimpan; dipakai mencocokkan profil dengan berkas baru.
+  headers    Json
+  createdBy  String   @map("created_by") @db.Uuid
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("csv_import_profile")
+}
+
 /// ENT-25 — satu kali jalannya sinkronisasi atau impor.
 model SinkronisasiRun {
   id          String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -589,6 +640,7 @@ model SinkronisasiRun {
   /// Pengguna yang memicu; kosong untuk sinkron terjadwal.
   triggeredBy String?            @map("triggered_by") @db.Uuid
 
+  impor         ImporCsv?
   realisasiAkun RealisasiAkunBulan[]
   invoice       RealisasiInvoice[]
   capex         RealisasiCapex[]

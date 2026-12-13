@@ -4,13 +4,15 @@
  * tabel "Data yang dipakai HiBudget", dan riwayat sinkronisasi. Saat MCP tidak tersedia layar
  * menjelaskan keadaan nonaktif dan fitur lain tetap berjalan (FR-37).
  *
- * Impor CSV buku besar (FR-36a) ditunda ke R2: tombolnya tampil nonaktif dengan keterangan.
+ * Impor CSV buku besar (FR-36a, US-64…US-66): tombol membuka `ModalImporCsv`; saat MCP tidak
+ * tersedia, layar menandai mode cadangan dan memuat riwayat impor.
  */
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { bolehKemampuan, BULAN_PENDEK, type KodePeran } from '@hibudget/shared';
 import {
   GalatApi,
+  ambilRiwayatImpor,
   ambilStatusSinkron,
   picuSinkron,
   type RunSinkron,
@@ -32,6 +34,7 @@ import {
 import { usePenggunaMasuk } from '../tataletak/sesi';
 import { IsiHalaman, KepalaLayar } from './KepalaLayar';
 import { KartuPemetaanProduk } from './sinkronisasi/KartuPemetaanProduk';
+import { ModalImporCsv } from './sinkronisasi/ModalImporCsv';
 
 const JEDA_POLLING_MS = 2000;
 
@@ -110,6 +113,7 @@ export function HalamanSinkronisasi() {
   const pengguna = usePenggunaMasuk();
   const { tampilkan } = useToast();
   const klien = useQueryClient();
+  const [impor, setImpor] = useState(false);
   const boleh = bolehKemampuan(pengguna.peran as KodePeran[], pengguna.super, 'picu_sinkronisasi');
 
   const { data, error, isPending, refetch } = useQuery({
@@ -117,6 +121,12 @@ export function HalamanSinkronisasi() {
     queryFn: ambilStatusSinkron,
     // Selama sinkron berjalan di antrean, layar memuat ulang sendiri sampai selesai.
     refetchInterval: (q) => (q.state.data?.sedangBerjalan ? JEDA_POLLING_MS : false),
+  });
+
+  const { data: riwayatImpor } = useQuery({
+    queryKey: ['riwayat-impor'],
+    queryFn: ambilRiwayatImpor,
+    enabled: boleh,
   });
 
   const picu = useMutation({
@@ -140,9 +150,15 @@ export function HalamanSinkronisasi() {
 
   const aksi = (s: StatusSinkron | undefined) => (
     <div className="flex items-center gap-2">
-      <Tombol disabled title="Impor CSV buku besar (FR-36a) ditunda ke rilis berikutnya (R2)">
-        Impor CSV buku besar
-      </Tombol>
+      {boleh ? (
+        <Tombol
+          ragam={s && !s.tersedia ? 'utama' : 'biasa'}
+          title="Jalur cadangan saat MCP Jurnal tidak tersedia (FR-36a)"
+          onClick={() => setImpor(true)}
+        >
+          Impor CSV buku besar
+        </Tombol>
+      ) : null}
       {boleh ? (
         <Tombol
           ragam="utama"
@@ -158,7 +174,7 @@ export function HalamanSinkronisasi() {
   const kepala = (s?: StatusSinkron) => (
     <KepalaLayar
       judul="Sinkronisasi Jurnal"
-      keterangan="Realisasi ditarik dari Mekari Jurnal lewat MCP (K-03). HiBudget hanya membaca dan tidak pernah menulis ke Jurnal. Impor CSV buku besar sebagai jalur cadangan menyusul pada R2 (K-27)."
+      keterangan="Realisasi ditarik dari Mekari Jurnal lewat MCP (K-03). HiBudget hanya membaca dan tidak pernah menulis ke Jurnal. Bila akses MCP tertutup, realisasi dapat diisi dari berkas CSV buku besar yang diekspor dari Jurnal (K-27)."
       kode={['FR-30', 'FR-36', 'FR-36a', 'FR-37', 'K-03', 'K-27']}
       aksi={aksi(s)}
     />
@@ -185,9 +201,13 @@ export function HalamanSinkronisasi() {
 
   const s = data;
   const adaData = s.terakhirBerhasil !== null;
+  const dariCsv = s.sumber === 'csv';
+  const imporTerakhir = riwayatImpor?.find((r) => r.hasil === 'diterapkan') ?? null;
   const sumberTeks =
     s.sumber === 'tidak_ada' ? (
       <span className="text-bahaya">Tidak ada</span>
+    ) : dariCsv ? (
+      <span className="text-merek">Impor CSV</span>
     ) : (
       <span className="text-ok">MCP Jurnal{s.gateway === 'tiruan' ? ' (tiruan)' : ''}</span>
     );
@@ -201,29 +221,50 @@ export function HalamanSinkronisasi() {
           label="Sumber data realisasi"
           nilai={<span className="text-xl">{sumberTeks}</span>}
           keterangan={
-            s.tersedia
-              ? 'MCP terhubung — sinkron otomatis'
-              : adaData
-                ? 'MCP tidak tersedia — memakai data sinkron terakhir'
-                : 'MCP tidak tersedia dan belum ada data realisasi'
+            dariCsv
+              ? s.tersedia
+                ? 'Impor CSV terbaru — sinkron MCP berikutnya mengambil alih'
+                : 'MCP tidak tersedia — memakai berkas buku besar'
+              : s.tersedia
+                ? 'MCP terhubung — sinkron otomatis'
+                : adaData
+                  ? 'MCP tidak tersedia — memakai data sinkron terakhir'
+                  : 'MCP tidak tersedia dan belum ada data realisasi'
           }
         />
         <Kpi
           label="Pembaruan terakhir"
           nilai={<span className="text-xl">{waktuSinkron(s.terakhirBerhasil)}</span>}
-          keterangan={`Terjadwal: ${s.jadwal} · dapat dipicu manual`}
+          keterangan={
+            dariCsv && imporTerakhir
+              ? `Berkas ${imporTerakhir.namaBerkas} · oleh ${imporTerakhir.diunggahOleh ?? '—'}`
+              : `Terjadwal: ${s.jadwal} · dapat dipicu manual`
+          }
         />
         <Kpi
           label="Periode realisasi tercakup"
           nilai={<span className="text-xl">{periodeSinkron(s.periodeDari, s.periodeSampai)}</span>}
-          keterangan="Hanya tahun anggaran Berlaku/Ditutup dan bulan kas Disetujui/Ditutup (RUL-25)"
+          keterangan={
+            dariCsv && imporTerakhir?.baris
+              ? `${imporTerakhir.baris.toLocaleString('id-ID')} baris jurnal · debit = kredit`
+              : 'Hanya tahun anggaran Berlaku/Ditutup dan bulan kas Disetujui/Ditutup (RUL-25)'
+          }
         />
       </div>
 
-      {!s.tersedia ? (
+      {dariCsv ? (
+        <Catatan>
+          <b>Mode cadangan aktif.</b> Realisasi berasal dari impor CSV buku besar, bukan dari MCP.
+          Angka realisasi tetap tampil di dasbor dan laporan, dengan penanda sumber “Impor CSV”.
+          Begitu MCP tersedia kembali, sinkronisasi otomatis mengambil alih dan data impor menjadi
+          riwayat.
+        </Catatan>
+      ) : null}
+      {!s.tersedia && !dariCsv ? (
         <Catatan ragam="bahaya">
           <b>MCP Jurnal tidak tersedia.</b> {s.pesanTakTersedia ?? ''} Modul realisasi
-          dinonaktifkan; penyusunan dan persetujuan anggaran tetap berjalan (FR-37).
+          dinonaktifkan; penyusunan dan persetujuan anggaran tetap berjalan (FR-37). Sebagai
+          cadangan, gunakan <b>Impor CSV buku besar</b> (K-27).
           {adaData ? ' Angka realisasi yang tampil berasal dari sinkron terakhir.' : null}
         </Catatan>
       ) : null}
@@ -263,13 +304,20 @@ export function HalamanSinkronisasi() {
                 </tbody>
               </Tabel>
             </BungkusTabel>
+            {dariCsv ? (
+              <div className="mt-2 text-xs text-redup">
+                Buku besar tidak memuat daftar piutang terbuka per invoice: selama mode cadangan,
+                saldo piutang awal pada Anggaran Kas Tahunan diisi manual atau dari ekspor Aged
+                Receivables terpisah (BR-29).
+              </div>
+            ) : null}
           </IsiKartu>
         </Kartu>
 
         <Kartu>
           <KepalaKartu
             judul="Jalur cadangan: impor CSV buku besar"
-            aksi={<Cip>R2 — ditunda</Cip>}
+            aksi={<Cip ragam={dariCsv ? 'ingat' : 'netral'}>{dariCsv ? 'Aktif' : 'Siaga'}</Cip>}
           />
           <IsiKartu>
             {LANGKAH_CSV.map(([judul, isi]) => (
@@ -278,9 +326,64 @@ export function HalamanSinkronisasi() {
                 <div className="mt-0.75 text-xs text-redup">{isi}</div>
               </div>
             ))}
+            <div className="mt-2 text-xs text-redup">
+              Impor hanya menulis data realisasi; anggaran tidak pernah diubah oleh impor. HiBudget
+              tetap tidak pernah menulis ke Jurnal (K-03, BR-14, BR-27).
+            </div>
           </IsiKartu>
         </Kartu>
       </div>
+
+      {riwayatImpor && riwayatImpor.length > 0 ? (
+        <Kartu className="mt-3.5">
+          <KepalaKartu judul="Riwayat impor" />
+          <IsiKartu>
+            <BungkusTabel className="max-h-none border-0">
+              <Tabel>
+                <thead>
+                  <tr>
+                    <th>Waktu</th>
+                    <th>Berkas</th>
+                    <th>Periode</th>
+                    <th className="text-right tabular-nums">Baris</th>
+                    <th>Oleh</th>
+                    <th>Hasil</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {riwayatImpor.map((r) => (
+                    <tr key={r.id}>
+                      <td className="font-mono text-xs whitespace-nowrap">
+                        {waktuSinkron(r.diterapkanPada ?? r.diunggahPada)}
+                      </td>
+                      <td>{r.namaBerkas}</td>
+                      <td>
+                        {r.periode
+                          ? periodeSinkron(
+                              `${r.periode.tahun}-${String(r.periode.dariBulan).padStart(2, '0')}-01`,
+                              `${r.periode.tahun}-${String(r.periode.sampaiBulan).padStart(2, '0')}-01`,
+                            )
+                          : '—'}
+                      </td>
+                      <td className="text-right tabular-nums">
+                        {r.baris === null ? '—' : r.baris.toLocaleString('id-ID')}
+                      </td>
+                      <td>{r.diunggahOleh ?? '—'}</td>
+                      <td>
+                        {r.hasil === 'diterapkan' ? (
+                          <Cip ragam="ok">Berhasil · {r.galat} galat</Cip>
+                        ) : (
+                          <Cip>Belum diterapkan</Cip>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Tabel>
+            </BungkusTabel>
+          </IsiKartu>
+        </Kartu>
+      ) : null}
 
       <Kartu className="mt-3.5">
         <KepalaKartu judul="Riwayat sinkronisasi" />
@@ -321,6 +424,8 @@ export function HalamanSinkronisasi() {
           </BungkusTabel>
         </IsiKartu>
       </Kartu>
+
+      <ModalImporCsv terbuka={impor} onTutup={() => setImpor(false)} />
 
       {/* US-52 — produk Jurnal yang belum dipetakan ke proyek */}
       {adaData ? <KartuPemetaanProduk /> : null}

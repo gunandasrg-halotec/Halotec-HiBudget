@@ -210,6 +210,17 @@ export function gambarLayar(
   if (!vi.isMockFunction(api.ambilKasTahunan)) {
     vi.spyOn(api, 'ambilKasTahunan').mockResolvedValue(kasTahunanKosong());
   }
+  if (!vi.isMockFunction(api.ambilSumberData)) {
+    vi.spyOn(api, 'ambilSumberData').mockResolvedValue({
+      sumber: 'mcp',
+      mcpTersedia: true,
+      diperbarui: null,
+      periodeDari: null,
+      periodeSampai: null,
+      berkas: null,
+      oleh: null,
+    });
+  }
   if (!vi.isMockFunction(api.ambilDasbor)) {
     vi.spyOn(api, 'ambilDasbor').mockResolvedValue(dasborKosong());
   }

@@ -17,7 +17,7 @@ import { ZodValidationPipe } from 'nestjs-zod';
 import { PostgreSqlContainer, StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { PrismaClient } from '@prisma/client';
 import { AppModule } from '../src/app.module.js';
-import { AWALAN_API } from '../src/konstanta.js';
+import { AWALAN_API, BATAS_BADAN_PERMINTAAN } from '../src/konstanta.js';
 import { sandikanKataSandi } from '../src/auth/kata-sandi.js';
 
 const AKAR_API = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -56,7 +56,9 @@ export async function siapkanLingkungan(): Promise<Lingkungan> {
 
   const prisma = new PrismaClient({ datasources: { db: { url } } });
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
-  const app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter());
+  const app = moduleRef.createNestApplication<NestFastifyApplication>(
+    new FastifyAdapter({ bodyLimit: BATAS_BADAN_PERMINTAAN }),
+  );
   app.setGlobalPrefix(AWALAN_API);
   await app.register(fastifyCookie as never);
   app.useGlobalPipes(new ZodValidationPipe());
