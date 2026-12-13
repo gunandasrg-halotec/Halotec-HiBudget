@@ -24,6 +24,7 @@ import { RealisasiModule } from './realisasi/realisasi.module.js';
 import { SinkronisasiModule } from './sinkronisasi/sinkronisasi.module.js';
 import { LaporanModule } from './laporan/laporan.module.js';
 import { AvrModule } from './laporan/avr/avr.module.js';
+import { LaporanKasMingguanModule } from './laporan/kas-mingguan.module.js';
 
 @Module({
   imports: [
@@ -54,6 +55,7 @@ import { AvrModule } from './laporan/avr/avr.module.js';
     SinkronisasiModule,
     LaporanModule,
     AvrModule,
+    LaporanKasMingguanModule,
     KesehatanModule,
   ],
 })

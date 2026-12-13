@@ -1312,3 +1312,45 @@ export function ambilLaporanPendapatan(
 ): Promise<LaporanPendapatan> {
   return panggil<LaporanPendapatan>(`/reports/revenue?year=${year}&from=${dari}&to=${sampai}`);
 }
+
+// ── US-59 — Laporan Kas Mingguan (API-30) ─────────────────────────────────────
+
+export type WarnaSelisihKas = 'merah' | 'hijau' | null;
+
+/** Satu sel laporan: realisasi/selisih `null` = "—". */
+export interface SelLaporanKas {
+  proyeksi: string;
+  realisasi: string | null;
+  selisih: string | null;
+  warna: WarnaSelisihKas;
+}
+
+export interface BarisLaporanKas {
+  jenis: 'saldo_awal' | 'bagian' | 'baris' | 'total' | 'kas_tersedia' | 'saldo_akhir';
+  arah: 'penerimaan' | 'pengeluaran' | 'saldo';
+  label: string;
+  sumber: 'anggaran' | 'jurnal' | 'manual' | null;
+  keterangan: string | null;
+  akun: string | null;
+  diLuarAnggaran: boolean;
+  minggu: SelLaporanKas[];
+  bulan: SelLaporanKas | null;
+}
+
+export interface LaporanKasMingguan {
+  year: number;
+  month: number;
+  statusDokumen: 'draf' | 'diajukan' | 'disetujui' | 'ditutup' | null;
+  gerbang: { terbuka: boolean; sebab: string | null };
+  adaRealisasi: boolean;
+  catatan: string[];
+  baris: BarisLaporanKas[];
+  ringkasan: (SelLaporanKas & { label: string; arah: 'penerimaan' | 'pengeluaran' | 'saldo' })[];
+  grafik: { proyeksi: string[]; realisasi: (string | null)[] };
+  pengeluaranDiLuarAnggaran: string;
+}
+
+/** API-30 `GET /reports/cash-weekly?year=&month=`. */
+export function ambilLaporanKasMingguan(year: number, month: number): Promise<LaporanKasMingguan> {
+  return panggil<LaporanKasMingguan>(`/reports/cash-weekly?year=${year}&month=${month}`);
+}
