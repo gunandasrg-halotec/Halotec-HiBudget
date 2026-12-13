@@ -33,6 +33,7 @@ function baris(sisa: Partial<BarisLog> = {}): BarisLog {
 async function gambar(halaman: HalamanLog) {
   vi.spyOn(api, 'ambilSaya').mockResolvedValue(ADMIN);
   vi.spyOn(api, 'ambilLonceng').mockResolvedValue({ belumDibaca: 0, butir: [] });
+  vi.spyOn(api, 'ambilKotakPersetujuan').mockResolvedValue({ jumlahMenungguSaya: 0, dokumen: [] });
   vi.spyOn(api, 'ambilKesehatan').mockResolvedValue({
     status: 'ok',
     layanan: 'hibudget-api',

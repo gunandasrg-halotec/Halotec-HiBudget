@@ -261,3 +261,59 @@
     padding: 9px 12px;
   }
 }
+
+/*
+ * Lini masa tahap persetujuan — `.tl` pada mockup v1.0 (Kotak Persetujuan, US-33):
+ * titik abu "Belum", hijau "Selesai", jingga bercincin "Menunggu keputusan".
+ */
+@layer components {
+  .lini-masa {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .lini-masa li {
+    position: relative;
+    padding: 0 0 14px 24px;
+  }
+
+  .lini-masa li::before {
+    content: '';
+    position: absolute;
+    left: 5px;
+    top: 5px;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #c3cedd;
+  }
+
+  .lini-masa li::after {
+    content: '';
+    position: absolute;
+    left: 10px;
+    top: 18px;
+    bottom: -2px;
+    width: 1px;
+    background: var(--color-garis);
+  }
+
+  .lini-masa li:last-child::after {
+    display: none;
+  }
+
+  .lini-masa li.selesai::before {
+    background: var(--color-ok);
+  }
+
+  .lini-masa li.menunggu::before {
+    background: #e09a1f;
+    box-shadow: 0 0 0 4px #ffe8bd;
+  }
+
+  .lini-masa small {
+    display: block;
+    color: var(--color-redup);
+  }
+}

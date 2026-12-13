@@ -14,11 +14,14 @@ import { HalamanAsetCapex } from '../halaman/HalamanAsetCapex';
 import { HalamanAturanKas } from '../halaman/HalamanAturanKas';
 import { HalamanAudit } from '../halaman/HalamanAudit';
 import { HalamanPengguna } from '../halaman/HalamanPengguna';
+import { HalamanPersetujuan } from '../halaman/HalamanPersetujuan';
+import { PesanPersetujuanDasbor } from '../halaman/PesanPersetujuanDasbor';
 import { HalamanProyek } from '../halaman/HalamanProyek';
 import { HalamanTahunAnggaran } from '../halaman/HalamanTahunAnggaran';
 import { KepalaHalaman, type StatusJurnal } from './KepalaHalaman';
 import { MenuSamping } from './MenuSamping';
 import { cariMenu, menuAwal, menuUntuk } from './navigasi';
+import { useKotakPersetujuan } from './kotak';
 import { useRute } from './rute';
 import { usePenggunaMasuk } from './sesi';
 
@@ -36,7 +39,7 @@ function HalamanBelumDibangun({ judul, cerita }: { judul: string; cerita: string
   );
 }
 
-function Isi({ kunci }: { kunci: string }) {
+function Isi({ kunci, pergiKe }: { kunci: string; pergiKe: (kunci: string) => void }) {
   if (kunci === 'galeri') return <GaleriKomponen />;
   // Layar yang sudah dibangun menggambar kepala halamannya sendiri (pola `head()` mockup).
   if (kunci === 'user') return <HalamanPengguna />;
@@ -47,6 +50,7 @@ function Isi({ kunci }: { kunci: string }) {
   if (kunci === 'aturan') return <HalamanAturanKas />;
   if (kunci === 'tahunan') return <HalamanAnggaranTahunan />;
   if (kunci === 'aset') return <HalamanAsetCapex />;
+  if (kunci === 'setuju') return <HalamanPersetujuan />;
 
   const menu = cariMenu(kunci);
   if (!menu) return null;
@@ -56,6 +60,8 @@ function Isi({ kunci }: { kunci: string }) {
       <div className="mb-4">
         <h1 className="m-0 text-[22px] font-bold tracking-[-0.01em]">{menu.label}</h1>
       </div>
+      {/* US-33 (FR-52): jumlah dokumen yang menunggu penyetuju, sebelum dasbor US-53 jadi. */}
+      {kunci === 'dasbor' ? <PesanPersetujuanDasbor onBuka={() => pergiKe('setuju')} /> : null}
       <HalamanBelumDibangun judul={menu.label} cerita={menu.cerita} />
     </div>
   );
@@ -87,19 +93,26 @@ export function TataLetak() {
       ? { keadaan: 'sinkron', waktu: new Date().toLocaleDateString('id-ID') }
       : { keadaan: 'tidak-tersedia' };
 
+  // US-33 — lencana jumlah dokumen yang menunggu pada menu Kotak Persetujuan.
+  const { data: kotak } = useKotakPersetujuan();
+
   const judul = tujuan === 'galeri' ? 'Galeri komponen' : (cariMenu(tujuan)?.label ?? '');
 
   return (
     <PenyediaToast>
       <div className="grid min-h-screen grid-cols-[244px_1fr]">
-        <MenuSamping jalurAktif={tujuan} onPilih={pergiKe} />
+        <MenuSamping
+          jalurAktif={tujuan}
+          onPilih={pergiKe}
+          jumlahMenunggu={kotak?.jumlahMenungguSaya ?? 0}
+        />
         <section className="min-w-0">
           <KepalaHalaman
             judul={judul}
             tahunAnggaran={tahun?.aktif ?? null}
             statusJurnal={statusJurnal}
           />
-          <Isi kunci={tujuan} />
+          <Isi kunci={tujuan} pergiKe={pergiKe} />
         </section>
       </div>
     </PenyediaToast>

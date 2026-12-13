@@ -58,6 +58,10 @@ afterEach(() => {
 describe('Lonceng', () => {
   it('menampilkan jumlah belum dibaca pada lencana', async () => {
     vi.spyOn(api, 'ambilLonceng').mockResolvedValue(DAFTAR);
+    vi.spyOn(api, 'ambilKotakPersetujuan').mockResolvedValue({
+      jumlahMenungguSaya: 0,
+      dokumen: [],
+    });
     gambar();
     expect(
       await screen.findByRole('button', { name: 'Notifikasi, 1 belum dibaca' }),
@@ -67,6 +71,10 @@ describe('Lonceng', () => {
 
   it('tanpa notifikasi belum dibaca, lencana tidak tampil', async () => {
     vi.spyOn(api, 'ambilLonceng').mockResolvedValue({ belumDibaca: 0, butir: [] });
+    vi.spyOn(api, 'ambilKotakPersetujuan').mockResolvedValue({
+      jumlahMenungguSaya: 0,
+      dokumen: [],
+    });
     gambar();
     await waitFor(() => expect(api.ambilLonceng).toHaveBeenCalled());
     expect(screen.queryByTestId('lencana-lonceng')).not.toBeInTheDocument();
@@ -77,6 +85,10 @@ describe('Lonceng', () => {
 
   it('membuka daftar notifikasi dengan perihal dan waktu singkat', async () => {
     vi.spyOn(api, 'ambilLonceng').mockResolvedValue(DAFTAR);
+    vi.spyOn(api, 'ambilKotakPersetujuan').mockResolvedValue({
+      jumlahMenungguSaya: 0,
+      dokumen: [],
+    });
     gambar();
     await userEvent.click(await screen.findByRole('button', { name: /belum dibaca/ }));
     const panel = screen.getByRole('dialog', { name: 'Notifikasi' });
@@ -109,6 +121,10 @@ describe('Lonceng', () => {
 
   it('butir yang sudah dibaca tidak ditandai ulang', async () => {
     vi.spyOn(api, 'ambilLonceng').mockResolvedValue(DAFTAR);
+    vi.spyOn(api, 'ambilKotakPersetujuan').mockResolvedValue({
+      jumlahMenungguSaya: 0,
+      dokumen: [],
+    });
     const tandai = vi.spyOn(api, 'tandaiLoncengDibaca');
     gambar();
     await userEvent.click(await screen.findByRole('button', { name: /belum dibaca/ }));
@@ -131,6 +147,10 @@ describe('Lonceng', () => {
 
   it('Escape menutup panel', async () => {
     vi.spyOn(api, 'ambilLonceng').mockResolvedValue(DAFTAR);
+    vi.spyOn(api, 'ambilKotakPersetujuan').mockResolvedValue({
+      jumlahMenungguSaya: 0,
+      dokumen: [],
+    });
     gambar();
     await userEvent.click(await screen.findByRole('button', { name: /belum dibaca/ }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
