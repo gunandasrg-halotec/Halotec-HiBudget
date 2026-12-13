@@ -152,13 +152,17 @@ export class SalinanRealisasiService {
             a.id,
           ]),
         );
+        const proyekAda = await trx.proyek.findMany({
+          select: { id: true, jurnalProductId: true, jurnalProductName: true },
+        });
         const proyekPerProduk = new Map(
-          (
-            await trx.proyek.findMany({
-              where: { jurnalProductId: { not: null } },
-              select: { id: true, jurnalProductId: true },
-            })
-          ).map((p) => [p.jurnalProductId!, p.id]),
+          proyekAda.filter((p) => p.jurnalProductId).map((p) => [p.jurnalProductId!, p.id]),
+        );
+        // Proyek lama hanya menyimpan nama produk (US-15): cocokkan nama bila id belum terisi.
+        const proyekPerNama = new Map(
+          proyekAda
+            .filter((p) => !p.jurnalProductId && p.jurnalProductName)
+            .map((p) => [p.jurnalProductName!.trim().toLowerCase(), p.id]),
         );
         const itemCapex = new Map(
           (await trx.itemCapex.findMany({ select: { id: true, name: true } })).map((i) => [
@@ -199,7 +203,10 @@ export class SalinanRealisasiService {
           const unik = new Map<string, Prisma.RealisasiInvoiceCreateManyInput>();
           for (const i of x.invoice) {
             const kunci = `${i.nomor}|${i.tanggalTerbit.toISOString().slice(0, 10)}`;
-            const projectId = i.produkId ? (proyekPerProduk.get(i.produkId) ?? null) : null;
+            const projectId =
+              (i.produkId ? proyekPerProduk.get(i.produkId) : undefined) ??
+              (i.produkNama ? proyekPerNama.get(i.produkNama.trim().toLowerCase()) : undefined) ??
+              null;
             const ada = unik.get(kunci);
             if (ada) {
               ada.amount = new Desimal(ada.amount as Prisma.Decimal).plus(i.jumlah);
