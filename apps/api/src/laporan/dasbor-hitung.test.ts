@@ -80,3 +80,64 @@ describe('jumlahAtas', () => {
     expect(jumlahAtas(dua({ 1: 1, 3: 4 }), [1, 3]).toString()).toBe('5');
   });
 });
+
+import { hitungBiayaLaba, type AkunBiaya } from './dasbor-hitung.js';
+
+describe('hitungBiayaLaba (RUL-24, FR-48, FR-49)', () => {
+  const kel = (code: string, name: string, isi: Record<number, number>): AkunBiaya => ({
+    kelompok: { code, name },
+    bulan: dua(isi),
+  });
+  const dasar = {
+    bulan: [1, 2, 3],
+    terealisasi: [1, 2],
+    pendapatanAnggaran: dua({ 1: 100, 2: 100, 3: 100 }),
+    invoice: dua({ 1: 80, 2: 60 }),
+    hpp: {
+      anggaran: [
+        kel('5-10000', 'Purchasing', { 1: 30, 2: 30, 3: 30 }),
+        kel('5-30000', 'Gaji', { 1: 10, 2: 10, 3: 10 }),
+      ],
+      realisasi: [
+        kel('5-10000', 'Purchasing', { 1: 25, 2: 20 }),
+        kel('5-30000', 'Gaji', { 1: 10, 2: 10 }),
+      ],
+    },
+    opex: {
+      anggaran: [kel('6-10000', 'Marketing', { 1: 20, 2: 20, 3: 20 })],
+      realisasi: [kel('6-10000', 'Marketing', { 1: 5, 2: 5 })],
+    },
+  };
+  it('laba kotor dan laba operasional realisasi memakai pendapatan basis invoice', () => {
+    const h = hitungBiayaLaba(dasar);
+    expect(h.hpp.realisasi).toBe('65.00');
+    expect(h.opex.realisasi).toBe('10.00');
+    expect(h.labaKotor.realisasi).toBe('75.00'); // 140 − 65
+    expect(h.labaOperasional.realisasi).toBe('65.00'); // 75 − 10
+    expect(h.labaKotor.anggaran).toBe('180.00'); // 300 − 120
+    expect(h.labaOperasional.anggaran).toBe('120.00');
+  });
+  it('serapan terhadap anggaran periode penuh, per kelompok', () => {
+    const h = hitungBiayaLaba(dasar);
+    expect(h.hpp.anggaranPeriode).toBe('120.00');
+    expect(h.hpp.rasio).toBeCloseTo(65 / 120);
+    const p = h.hpp.kelompok.find((k) => k.kode === '5-10000')!;
+    expect(p.anggaran).toBe('90.00');
+    expect(p.realisasi).toBe('45.00');
+    expect(p.rasio).toBeCloseTo(0.5);
+  });
+  it('rasio HPP dan operasional terhadap pendapatan', () => {
+    const h = hitungBiayaLaba(dasar);
+    expect(h.rasioHppTerhadapPendapatan).toBeCloseTo(65 / 140);
+    expect(h.rasioOpexTerhadapPendapatan).toBeCloseTo(10 / 140);
+  });
+  it('tanpa realisasi: realisasi dan rasio null, anggaran tetap ada; laba bisa negatif', () => {
+    const h = hitungBiayaLaba({ ...dasar, terealisasi: [] });
+    expect(h.hpp.realisasi).toBeNull();
+    expect(h.hpp.kelompok[0]!.realisasi).toBeNull();
+    expect(h.labaKotor.realisasi).toBeNull();
+    expect(h.labaOperasional.anggaran).toBe('120.00');
+    const rugi = hitungBiayaLaba({ ...dasar, pendapatanAnggaran: dua({ 1: 10 }) });
+    expect(rugi.labaKotor.anggaran).toBe('-110.00');
+  });
+});

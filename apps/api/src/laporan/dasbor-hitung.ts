@@ -128,3 +128,120 @@ export function hitungKategori(
     rasioKas: ada ? rasio(k, a) : null,
   };
 }
+
+// ── US-54 — Biaya dan laba (FR-48, FR-49, RUL-22, RUL-24, BR-15, BR-16, K-17) ─────────────
+
+/** Satu akun biaya dengan nilai 12 bulan dan kelompoknya (ENT-04). */
+export interface AkunBiaya {
+  kelompok: { code: string; name: string };
+  bulan: readonly D[];
+}
+
+export interface BarisKelompok {
+  kode: string;
+  nama: string;
+  anggaran: string;
+  /** `null` = belum ada realisasi pada periode (FR-53). */
+  realisasi: string | null;
+  rasio: number | null;
+}
+
+export interface BiayaDasbor {
+  /** Per bulan periode. */
+  anggaranBulan: string[];
+  realisasiBulan: (string | null)[];
+  anggaranPeriode: string;
+  realisasi: string | null;
+  rasio: number | null;
+  kelompok: BarisKelompok[];
+}
+
+export interface HasilBiayaLaba {
+  hpp: BiayaDasbor;
+  opex: BiayaDasbor;
+  /** Laba kotor = pendapatan basis invoice − HPP (RUL-24). */
+  labaKotor: { anggaran: string; realisasi: string | null };
+  /** Laba operasional = laba kotor − beban operasional (RUL-24). */
+  labaOperasional: { anggaran: string; realisasi: string | null };
+  /** HPP ÷ pendapatan dan beban operasional ÷ pendapatan, atas bulan terealisasi (FR-49). */
+  rasioHppTerhadapPendapatan: number | null;
+  rasioOpexTerhadapPendapatan: number | null;
+}
+
+export interface MasukanBiayaLaba {
+  bulan: readonly number[];
+  terealisasi: readonly number[];
+  /** Anggaran pendapatan dan invoice (12 bulan). */
+  pendapatanAnggaran: readonly D[];
+  invoice: readonly D[];
+  hpp: { anggaran: readonly AkunBiaya[]; realisasi: readonly AkunBiaya[] };
+  opex: { anggaran: readonly AkunBiaya[]; realisasi: readonly AkunBiaya[] };
+}
+
+const tambah12 = (akun: readonly AkunBiaya[]): D[] =>
+  Array.from({ length: 12 }, (_, i) => akun.reduce((s, a) => s.add(a.bulan[i] ?? NOL), NOL));
+
+function hitungBiaya(
+  bulan: readonly number[],
+  terealisasi: readonly number[],
+  anggaran: readonly AkunBiaya[],
+  realisasi: readonly AkunBiaya[],
+): BiayaDasbor {
+  const ada = terealisasi.length > 0;
+  const a12 = tambah12(anggaran);
+  const r12 = tambah12(realisasi);
+  const anggaranPeriode = jumlahAtas(a12, bulan);
+  const real = jumlahAtas(r12, terealisasi);
+
+  const peta = new Map<string, { nama: string; a: D; r: D }>();
+  const tampung = (akun: readonly AkunBiaya[], bagian: 'a' | 'r', atas: readonly number[]) => {
+    for (const x of akun) {
+      const g = peta.get(x.kelompok.code) ?? { nama: x.kelompok.name, a: NOL, r: NOL };
+      g[bagian] = g[bagian].add(jumlahAtas(x.bulan, atas));
+      peta.set(x.kelompok.code, g);
+    }
+  };
+  tampung(anggaran, 'a', bulan);
+  tampung(realisasi, 'r', terealisasi);
+  const kelompok = [...peta.entries()]
+    .sort(([x], [y]) => x.localeCompare(y))
+    .map(([kode, g]): BarisKelompok => ({
+      kode,
+      nama: g.nama,
+      anggaran: uang(g.a),
+      realisasi: ada ? uang(g.r) : null,
+      rasio: ada ? rasio(g.r, g.a) : null,
+    }));
+
+  return {
+    anggaranBulan: bulan.map((b) => uang(a12[b - 1] ?? NOL)),
+    realisasiBulan: deretPeriode(r12, bulan, terealisasi),
+    anggaranPeriode: uang(anggaranPeriode),
+    realisasi: ada ? uang(real) : null,
+    rasio: ada ? rasio(real, anggaranPeriode) : null,
+    kelompok,
+  };
+}
+
+export function hitungBiayaLaba(m: MasukanBiayaLaba): HasilBiayaLaba {
+  const ada = m.terealisasi.length > 0;
+  const hpp = hitungBiaya(m.bulan, m.terealisasi, m.hpp.anggaran, m.hpp.realisasi);
+  const opex = hitungBiaya(m.bulan, m.terealisasi, m.opex.anggaran, m.opex.realisasi);
+  const bY = jumlahAtas(m.pendapatanAnggaran, m.bulan);
+  const iY = jumlahAtas(m.invoice, m.terealisasi);
+  const hB = new Prisma.Decimal(hpp.anggaranPeriode);
+  const oB = new Prisma.Decimal(opex.anggaranPeriode);
+  const hR = new Prisma.Decimal(hpp.realisasi ?? 0);
+  const oR = new Prisma.Decimal(opex.realisasi ?? 0);
+  return {
+    hpp,
+    opex,
+    labaKotor: { anggaran: uang(bY.sub(hB)), realisasi: ada ? uang(iY.sub(hR)) : null },
+    labaOperasional: {
+      anggaran: uang(bY.sub(hB).sub(oB)),
+      realisasi: ada ? uang(iY.sub(hR).sub(oR)) : null,
+    },
+    rasioHppTerhadapPendapatan: ada ? rasio(hR, iY) : null,
+    rasioOpexTerhadapPendapatan: ada ? rasio(oR, iY) : null,
+  };
+}

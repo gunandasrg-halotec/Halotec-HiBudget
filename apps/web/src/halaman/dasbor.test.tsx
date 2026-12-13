@@ -110,3 +110,73 @@ describe('Dasbor — Pendapatan (US-53)', () => {
     await waitFor(() => expect(spy).toHaveBeenCalledWith(2027, 'kw2'));
   });
 });
+
+describe('Dasbor — Biaya dan laba (US-54)', () => {
+  const biaya = (): api.BiayaLabaDasbor => ({
+    hpp: {
+      anggaranBulan: nol.map(() => '30000000.00'),
+      realisasiBulan: ['25000000', '20000000', ...Array(10).fill(null)],
+      anggaranPeriode: '360000000.00',
+      realisasi: '45000000.00',
+      rasio: 0.125,
+      kelompok: [
+        {
+          kode: 'G-PURCH',
+          nama: 'Purchasing',
+          anggaran: '240000000.00',
+          realisasi: '45000000.00',
+          rasio: 0.1875,
+        },
+        {
+          kode: 'G-FRT',
+          nama: 'Freight In',
+          anggaran: '120000000.00',
+          realisasi: '0.00',
+          rasio: 0,
+        },
+      ],
+    },
+    opex: {
+      anggaranBulan: nol.map(() => '10000000.00'),
+      realisasiBulan: ['5000000', '5000000', ...Array(10).fill(null)],
+      anggaranPeriode: '120000000.00',
+      realisasi: '10000000.00',
+      rasio: 10 / 120,
+      kelompok: [],
+    },
+    labaKotor: { anggaran: '1000000000.00', realisasi: '95000000.00' },
+    labaOperasional: { anggaran: '880000000.00', realisasi: '-5000000.00' },
+    rasioHppTerhadapPendapatan: 0.32,
+    rasioOpexTerhadapPendapatan: 0.07,
+  });
+
+  it('memisahkan HPP dan operasional, laba kotor dan operasional, serapan per kelompok', async () => {
+    vi.spyOn(api, 'ambilDasbor').mockResolvedValue(dasborBerisi({ biaya: biaya() }));
+    gambarLayar('dasbor', profil({ peran: ['gaf'] }), 'berlaku');
+    expect(await screen.findByText(/Biaya dan laba — HPP/)).toBeTruthy();
+    expect(screen.getByText('HPP — biaya proyek')).toBeTruthy();
+    expect(screen.getByText('Beban operasional')).toBeTruthy();
+    expect(screen.getByText('Laba kotor (invoice − HPP)')).toBeTruthy();
+    expect(screen.getByText('95 jt')).toBeTruthy();
+    // Laba operasional negatif diberi penanda.
+    expect(screen.getByText('-5 jt').className).toContain('text-bahaya');
+    const baris = document.querySelector('[data-kelompok="G-FRT"]') as HTMLElement;
+    // Serapan 0% ≠ "—" dan memunculkan peringatan serapan rendah.
+    expect(within(baris).getByText('0%')).toBeTruthy();
+    expect(within(baris).getByText('serapan rendah')).toBeTruthy();
+  });
+
+  it('tanpa realisasi: kartu menampilkan anggaran periode, tabel realisasi "—"', async () => {
+    const b = biaya();
+    b.hpp = { ...b.hpp, realisasi: null, rasio: null, realisasiBulan: Array(12).fill(null) };
+    b.hpp.kelompok = b.hpp.kelompok.map((k) => ({ ...k, realisasi: null, rasio: null }));
+    b.labaKotor.realisasi = null;
+    b.labaOperasional.realisasi = null;
+    vi.spyOn(api, 'ambilDasbor').mockResolvedValue(dasborBerisi({ biaya: b }));
+    gambarLayar('dasbor', profil({ peran: ['gaf'] }), 'berlaku');
+    await screen.findByText(/Biaya dan laba — HPP/);
+    const baris = document.querySelector('[data-kelompok="G-PURCH"]') as HTMLElement;
+    expect(within(baris).getAllByText('—').length).toBe(2);
+    expect(screen.getAllByText('Anggaran periode').length).toBeGreaterThanOrEqual(3);
+  });
+});

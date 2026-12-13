@@ -15,6 +15,22 @@ beforeAll(async () => {
   const buat = (code: string, name: string, type: string) =>
     l.prisma.akun.create({ data: { code, name, type: type as never } }).then((a) => a.id);
   const pend = await buat('4-10000', 'Autogate System Sales', 'revenue');
+  await l.prisma.kelompokAkun.createMany({
+    data: [
+      { code: 'G-PURCH', name: 'Purchasing', sort: 1 },
+      { code: 'G-MKT', name: 'Marketing', sort: 2 },
+    ],
+  });
+  const hppId = await l.prisma.akun
+    .create({
+      data: { code: '5-10000', name: 'Pembelian', type: 'cogs', groupCode: 'G-PURCH' },
+    })
+    .then((a) => a.id);
+  const opexId = await l.prisma.akun
+    .create({
+      data: { code: '6-10000', name: 'Iklan', type: 'opex', groupCode: 'G-MKT' },
+    })
+    .then((a) => a.id);
   const t = await l.prisma.tahunAnggaran.create({ data: { year: 2027, status: 'berlaku' } });
   await l.prisma.tahunAnggaran.create({ data: { year: 2028, status: 'penyusunan' } });
   const dok = await l.prisma.anggaranTahunan.create({
@@ -46,18 +62,41 @@ beforeAll(async () => {
       });
     }
   }
+  for (let m = 1; m <= 12; m++) {
+    baris.push(
+      {
+        annualBudgetId: dok.id,
+        accountId: hppId,
+        month: m,
+        amount: '30000000.00',
+        category: null as never,
+      },
+      {
+        annualBudgetId: dok.id,
+        accountId: opexId,
+        month: m,
+        amount: '10000000.00',
+        category: null as never,
+      },
+    );
+  }
   await l.prisma.barisAnggaranTahunan.createMany({ data: baris });
   const run = await l.prisma.sinkronisasiRun.create({ data: { source: 'mcp', status: 'selesai' } });
   // Realisasi akrual ada untuk Jan–Mar.
   await l.prisma.realisasiAkunBulan.createMany({
-    data: [1, 2, 3].map((month) => ({
-      fiscalYearId: t.id,
-      accountId: pend,
-      month,
-      amount: '90000000.00',
-      source: 'mcp' as never,
-      syncRunId: run.id,
-    })),
+    data: [1, 2, 3].flatMap((month) =>
+      [
+        { accountId: pend, amount: '90000000.00' },
+        { accountId: hppId, amount: '20000000.00' },
+        { accountId: opexId, amount: '4000000.00' },
+      ].map((r) => ({
+        fiscalYearId: t.id,
+        month,
+        source: 'mcp' as never,
+        syncRunId: run.id,
+        ...r,
+      })),
+    ),
   });
   await l.prisma.realisasiInvoice.createMany({
     data: [
@@ -169,5 +208,35 @@ describe('API-27 dasbor — Pendapatan (US-53)', () => {
     expect((await minta(l, amf.kuki).get('dashboard?year=abc')).status).toBe(400);
     expect((await minta(l, amf.kuki).get('dashboard?year=2027&period=x')).status).toBe(400);
     expect((await minta(l, []).get('dashboard?year=2027')).status).toBe(401);
+  });
+});
+
+describe('API-27 dasbor — Biaya dan laba (US-54)', () => {
+  it('HPP dan operasional terpisah; laba memakai pendapatan basis invoice (RUL-24)', async () => {
+    const gaf = await masukSebagai(l, 'gaf', 'all');
+    const res = await minta(l, gaf.kuki).get('dashboard?year=2027&period=tahun');
+    expect(res.status).toBe(200);
+    const b = res.body.biaya;
+    expect(b.hpp.anggaranPeriode).toBe('360000000.00');
+    expect(b.hpp.realisasi).toBe('60000000.00');
+    expect(b.hpp.rasio).toBeCloseTo(60 / 360);
+    expect(b.opex.anggaranPeriode).toBe('120000000.00');
+    expect(b.opex.realisasi).toBe('12000000.00');
+    expect(b.hpp.kelompok).toEqual([
+      expect.objectContaining({ kode: 'G-PURCH', nama: 'Purchasing', realisasi: '60000000.00' }),
+    ]);
+    // Laba kotor = invoice 210 − HPP 60; operasional = − 12 (bukan kas, bukan akun pendapatan).
+    expect(b.labaKotor.realisasi).toBe('150000000.00');
+    expect(b.labaOperasional.realisasi).toBe('138000000.00');
+    expect(b.labaKotor.anggaran).toBe('1000000000.00'); // 1360 − 360
+    expect(b.rasioHppTerhadapPendapatan).toBeCloseTo(60 / 210);
+  });
+
+  it('periode tanpa realisasi: realisasi null, anggaran tetap', async () => {
+    const gaf = await masukSebagai(l, 'gaf', 'all');
+    const res = await minta(l, gaf.kuki).get('dashboard?year=2027&period=sem2');
+    expect(res.body.biaya.hpp.realisasi).toBeNull();
+    expect(res.body.biaya.hpp.anggaranPeriode).toBe('180000000.00');
+    expect(res.body.biaya.labaKotor.realisasi).toBeNull();
   });
 });

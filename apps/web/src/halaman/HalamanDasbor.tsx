@@ -11,6 +11,7 @@ import { ambilDasbor, ambilTahunAnggaran, type Dasbor, type KodePeriodeDasbor } 
 import { Catatan, Cip, Segmen } from '../komponen';
 import { KepalaLayar, IsiHalaman } from './KepalaLayar';
 import { PesanPersetujuanDasbor } from './PesanPersetujuanDasbor';
+import { BagianBiayaLaba } from './dasbor/BagianBiayaLaba';
 import { BagianPendapatan } from './dasbor/BagianPendapatan';
 import { rentangBulan } from './dasbor/pembantu';
 
@@ -102,6 +103,7 @@ export function HalamanDasbor({ pergiKe }: { pergiKe: (kunci: string) => void })
         <>
           <PemberitahuanRealisasi d={d} />
           <BagianPendapatan d={d} pergiKe={pergiKe} />
+          <BagianBiayaLaba d={d} />
         </>
       ) : null}
     </IsiHalaman>

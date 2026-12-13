@@ -1399,12 +1399,39 @@ export interface PendapatanDasbor {
   kategoriTakTerpetakan: { invoice: string; kas: string } | null;
 }
 
+export interface BarisKelompokDasbor {
+  kode: string;
+  nama: string;
+  anggaran: string;
+  realisasi: string | null;
+  rasio: number | null;
+}
+
+export interface BiayaDasbor {
+  anggaranBulan: string[];
+  realisasiBulan: (string | null)[];
+  anggaranPeriode: string;
+  realisasi: string | null;
+  rasio: number | null;
+  kelompok: BarisKelompokDasbor[];
+}
+
+export interface BiayaLabaDasbor {
+  hpp: BiayaDasbor;
+  opex: BiayaDasbor;
+  labaKotor: { anggaran: string; realisasi: string | null };
+  labaOperasional: { anggaran: string; realisasi: string | null };
+  rasioHppTerhadapPendapatan: number | null;
+  rasioOpexTerhadapPendapatan: number | null;
+}
+
 export interface Dasbor {
   tahun: number;
   periode: InfoPeriodeDasbor;
   dokumen: { status: string };
   realisasi: { tersedia: boolean; sebab: string | null; bulanTerakhir: number | null };
   pendapatan: PendapatanDasbor;
+  biaya: BiayaLabaDasbor;
 }
 
 /** API-27 `GET /dashboard?year=&period=`. */

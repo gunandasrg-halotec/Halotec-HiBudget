@@ -105,6 +105,18 @@ export function kasBulananKosong(
   };
 }
 
+export function biayaKosong(sisa: Partial<api.BiayaDasbor> = {}): api.BiayaDasbor {
+  return {
+    anggaranBulan: Array.from({ length: 12 }, () => '0.00'),
+    realisasiBulan: Array.from({ length: 12 }, () => null),
+    anggaranPeriode: '0.00',
+    realisasi: null,
+    rasio: null,
+    kelompok: [],
+    ...sisa,
+  };
+}
+
 /** Dasbor tanpa realisasi (US-53); `sisa` menimpa sebagian. */
 export function dasborKosong(sisa: Partial<api.Dasbor> = {}): api.Dasbor {
   const nol = Array.from({ length: 12 }, () => '0.00');
@@ -137,6 +149,14 @@ export function dasborKosong(sisa: Partial<api.Dasbor> = {}): api.Dasbor {
       rasioTertagih: null,
       kategori: [],
       kategoriTakTerpetakan: null,
+    },
+    biaya: {
+      hpp: biayaKosong(),
+      opex: biayaKosong(),
+      labaKotor: { anggaran: '0.00', realisasi: null },
+      labaOperasional: { anggaran: '0.00', realisasi: null },
+      rasioHppTerhadapPendapatan: null,
+      rasioOpexTerhadapPendapatan: null,
     },
     ...sisa,
   };

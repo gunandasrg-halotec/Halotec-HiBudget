@@ -52,12 +52,12 @@ function BarisKategori({ k, ada }: { k: KategoriDasbor; ada: boolean }) {
         <div className="mt-1.5 grid grid-cols-[62px_1fr_92px] items-center gap-2 text-xs">
           <span>Invoice</span>
           <BilahKemajuan persen={(k.rasioInvoice ?? 0) * 100} label={`Invoice ${meta.nama}`} />
-          <span className="num text-right tabular-nums">
+          <span className="text-right tabular-nums">
             {tampilRp(k.invoice)} · {tampilPersen(k.rasioInvoice)}
           </span>
           <span>Kas</span>
           <BilahKemajuan persen={(k.rasioKas ?? 0) * 100} label={`Kas ${meta.nama}`} ragam="ok" />
-          <span className="num text-right tabular-nums">
+          <span className="text-right tabular-nums">
             {tampilRp(k.kas)} · {tampilPersen(k.rasioKas)}
           </span>
         </div>

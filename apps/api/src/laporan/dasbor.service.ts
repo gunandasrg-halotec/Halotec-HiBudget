@@ -16,8 +16,11 @@ import {
 import { PrismaService } from '../prisma/prisma.service.js';
 import { DataLaporanService, nolBulanLaporan } from './data-laporan.service.js';
 import {
+  hitungBiayaLaba,
   hitungKategori,
   hitungPendapatan,
+  type AkunBiaya,
+  type HasilBiayaLaba,
   type HasilPendapatan,
   type KategoriDasbor,
 } from './dasbor-hitung.js';
@@ -47,6 +50,7 @@ export interface Dasbor {
   /** Gerbang akrual RUL-25; `sebab` menjelaskan "—" (FR-53). */
   realisasi: { tersedia: boolean; sebab: string | null; bulanTerakhir: number | null };
   pendapatan: PendapatanDasbor;
+  biaya: HasilBiayaLaba;
 }
 
 @Injectable()
@@ -169,6 +173,27 @@ export class DasborService {
         kasKat.get(k) ?? nol,
       ),
     );
+    const biayaAkun = (daftar: typeof data.anggaran, jenis: 'cogs' | 'opex'): AkunBiaya[] =>
+      daftar
+        .filter((a) => a.type === jenis)
+        .map((a) => ({
+          kelompok: a.kelompok ?? { code: a.induk.code, name: a.induk.name },
+          bulan: a.bulan,
+        }));
+    const biaya = hitungBiayaLaba({
+      bulan: bagian.bulan,
+      terealisasi: bagian.terealisasi,
+      pendapatanAnggaran: anggaran,
+      invoice,
+      hpp: {
+        anggaran: biayaAkun(data.anggaran, 'cogs'),
+        realisasi: biayaAkun(data.realisasi, 'cogs'),
+      },
+      opex: {
+        anggaran: biayaAkun(data.anggaran, 'opex'),
+        realisasi: biayaAkun(data.realisasi, 'opex'),
+      },
+    });
     const adaTakTerpetakan =
       bagian.terealisasi.length > 0 &&
       [...invoiceTakTerpetakan, ...kasTakTerpetakan].some((v) => !v.isZero());
@@ -183,6 +208,7 @@ export class DasborService {
       },
       dokumen: { status: data.dokumen.status },
       realisasi: ringkasRealisasi(gerbang, bagian.terealisasi.length > 0, data.bulanTerealisasi),
+      biaya,
       pendapatan: {
         ...pendapatan,
         kategori,
