@@ -1103,3 +1103,99 @@ export function tambahBarisKas(
 export function hapusBarisKas(year: number, id: string): Promise<{ dihapus: string }> {
   return panggil<{ dihapus: string }>(`/annual/${year}/cash/lines/${id}`, { method: 'DELETE' });
 }
+
+// ───────────────────────────────────────────────────────────────────────────────
+// US-48 / US-51 — sinkronisasi Jurnal (API-32, API-33, FR-36, FR-37).
+// ───────────────────────────────────────────────────────────────────────────────
+
+export interface RunSinkron {
+  id: string;
+  pemicu: 'terjadwal' | 'manual';
+  mulai: string;
+  selesai: string | null;
+  status: 'berjalan' | 'selesai' | 'gagal';
+  periodeDari: string | null;
+  periodeSampai: string | null;
+  counts: Record<string, unknown> | null;
+  galat: string | null;
+  oleh: string | null;
+}
+
+export interface BarisDataSinkron {
+  kode: string;
+  nama: string;
+  dipakaiUntuk: string;
+  jumlah: number;
+  satuan: string;
+}
+
+export interface StatusSinkron {
+  sumber: 'mcp' | 'tidak_ada';
+  gateway: 'mcp' | 'tiruan';
+  tersedia: boolean;
+  pesanTakTersedia: string | null;
+  jadwal: string;
+  sedangBerjalan: boolean;
+  terakhirBerhasil: string | null;
+  periodeDari: string | null;
+  periodeSampai: string | null;
+  data: BarisDataSinkron[];
+  riwayat: RunSinkron[];
+}
+
+/** API-32 `GET /sync/status`. */
+export function ambilStatusSinkron(): Promise<StatusSinkron> {
+  return panggil<StatusSinkron>('/sync/status');
+}
+
+/** API-33 `POST /sync/run` — memicu sinkronisasi manual. */
+export function picuSinkron(): Promise<RunSinkron> {
+  return panggil<RunSinkron>('/sync/run', { method: 'POST' });
+}
+
+// ───────────────────────────────────────────────────────────────────────────────
+// US-52 — pemetaan produk Jurnal → proyek (SRS-I06, K-16).
+// ───────────────────────────────────────────────────────────────────────────────
+
+export interface ProdukTakTerpetakan {
+  produkId: string | null;
+  produkNama: string | null;
+  jumlahInvoice: number;
+  /** String desimal rupiah penuh. */
+  totalInvoice: string;
+}
+
+export interface PilihanProyekPemetaan {
+  id: string;
+  kode: string;
+  nama: string;
+  produkId: string | null;
+  produkNama: string | null;
+}
+
+export interface LaporanPemetaan {
+  takTerpetakan: ProdukTakTerpetakan[];
+  jumlahInvoiceTakTerpetakan: number;
+  proyek: PilihanProyekPemetaan[];
+}
+
+/** `GET /sync/unmapped-products` — invoice yang produknya belum dipetakan ke proyek. */
+export function ambilPemetaanProduk(): Promise<LaporanPemetaan> {
+  return panggil<LaporanPemetaan>('/sync/unmapped-products');
+}
+
+/** `POST /sync/product-mapping` — memetakan produk Jurnal ke proyek (hak kelola_master). */
+export function petakanProduk(
+  produkId: string,
+  projectId: string,
+): Promise<{ invoiceDiperbarui: number }> {
+  return panggil('/sync/product-mapping', {
+    method: 'POST',
+    body: JSON.stringify({ produkId, projectId }),
+  });
+}
+
+/** `DELETE /sync/product-mapping/:projectId` — melepas pemetaan sebuah proyek. */
+export function lepasPemetaanProduk(projectId: string): Promise<{ invoiceDiperbarui: number }> {
+  return panggil(`/sync/product-mapping/${projectId}`, { method: 'DELETE' });
+}

@@ -1,0 +1,329 @@
+/**
+ * Layar Sinkronisasi Jurnal (US-51, FR-30, FR-36, FR-37, K-03) — mockup v1.0 `P.sync`:
+ * tiga kartu ringkasan (sumber data, pembaruan terakhir, periode tercakup), catatan keadaan,
+ * tabel "Data yang dipakai HiBudget", dan riwayat sinkronisasi. Saat MCP tidak tersedia layar
+ * menjelaskan keadaan nonaktif dan fitur lain tetap berjalan (FR-37).
+ *
+ * Impor CSV buku besar (FR-36a) ditunda ke R2: tombolnya tampil nonaktif dengan keterangan.
+ */
+import { useEffect, type ReactNode } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { bolehKemampuan, BULAN_PENDEK, type KodePeran } from '@hibudget/shared';
+import {
+  GalatApi,
+  ambilStatusSinkron,
+  picuSinkron,
+  type RunSinkron,
+  type StatusSinkron,
+} from '../api';
+import {
+  BungkusTabel,
+  Catatan,
+  Cip,
+  IsiKartu,
+  Kartu,
+  KepalaKartu,
+  Kpi,
+  Tabel,
+  Tombol,
+  useToast,
+  type RagamCip,
+} from '../komponen';
+import { usePenggunaMasuk } from '../tataletak/sesi';
+import { IsiHalaman, KepalaLayar } from './KepalaLayar';
+import { KartuPemetaanProduk } from './sinkronisasi/KartuPemetaanProduk';
+
+const JEDA_POLLING_MS = 2000;
+
+/** `2027-03-30T09:41:00Z` → `30 Mar 2027 09:41` (waktu setempat). */
+export function waktuSinkron(iso: string | null): string {
+  if (!iso) return '—';
+  const w = new Date(iso);
+  if (Number.isNaN(w.getTime())) return iso;
+  const d = (n: number) => String(n).padStart(2, '0');
+  return `${w.getDate()} ${BULAN_PENDEK[w.getMonth()]} ${w.getFullYear()} ${d(w.getHours())}:${d(w.getMinutes())}`;
+}
+
+/** `2027-01-01`…`2027-03-31` → `Jan–Mar 2027`. */
+export function periodeSinkron(dari: string | null, sampai: string | null): string {
+  if (!dari || !sampai) return '—';
+  const [t1, b1] = dari.split('-').map(Number);
+  const [t2, b2] = sampai.split('-').map(Number);
+  const nama = (b: number | undefined) => BULAN_PENDEK[(b ?? 1) - 1];
+  if (t1 === t2) return b1 === b2 ? `${nama(b1)} ${t1}` : `${nama(b1)}–${nama(b2)} ${t1}`;
+  return `${nama(b1)} ${t1}–${nama(b2)} ${t2}`;
+}
+
+const RAGAM_STATUS: Record<RunSinkron['status'], RagamCip> = {
+  berjalan: 'info',
+  selesai: 'ok',
+  gagal: 'bahaya',
+};
+const NAMA_STATUS: Record<RunSinkron['status'], string> = {
+  berjalan: 'Berjalan',
+  selesai: 'Berhasil',
+  gagal: 'Gagal',
+};
+
+function pesanGalat(e: unknown): string {
+  return e instanceof GalatApi ? e.message : 'Sinkronisasi gagal dipicu. Coba lagi.';
+}
+
+function ringkasHasil(r: RunSinkron): ReactNode {
+  if (r.status === 'berjalan') return <Cip ragam="info">Berjalan…</Cip>;
+  if (r.status === 'gagal') {
+    return (
+      <>
+        <Cip ragam="bahaya">Gagal</Cip>
+        {r.galat ? <div className="mt-1 text-xs text-redup">{r.galat}</div> : null}
+      </>
+    );
+  }
+  const n = (k: string) => Number(r.counts?.[k] ?? 0);
+  const baris = n('labaRugi') + n('invoice') + n('penerimaan') + n('saldoBank') + n('capex');
+  return (
+    <>
+      <Cip ragam="ok">Berhasil</Cip>
+      <div className="mt-1 text-xs text-redup">{baris.toLocaleString('id-ID')} baris realisasi</div>
+    </>
+  );
+}
+
+const LANGKAH_CSV: [string, string][] = [
+  [
+    '1. Ekspor dari Jurnal',
+    'Di Mekari Jurnal: Laporan → Buku Besar → pilih periode → Ekspor CSV, seluruh akun.',
+  ],
+  ['2. Unggah berkas', 'Berkas disimpan sebagai lampiran impor beserta pengunggah dan waktunya.'],
+  ['3. Pemetaan kolom', 'HiBudget mencocokkan kolom berkas dengan kolom yang dibutuhkan.'],
+  [
+    '4. Pratinjau & validasi',
+    'Keseimbangan debit–kredit, periode, akun tidak dikenal, dan baris ganda diperiksa dulu.',
+  ],
+  [
+    '5. Terapkan',
+    'Realisasi periode itu diganti hasil impor, bukan ditambah. Anggaran tidak pernah diubah.',
+  ],
+];
+
+export function HalamanSinkronisasi() {
+  const pengguna = usePenggunaMasuk();
+  const { tampilkan } = useToast();
+  const klien = useQueryClient();
+  const boleh = bolehKemampuan(pengguna.peran as KodePeran[], pengguna.super, 'picu_sinkronisasi');
+
+  const { data, error, isPending, refetch } = useQuery({
+    queryKey: ['sinkron-status'],
+    queryFn: ambilStatusSinkron,
+    // Selama sinkron berjalan di antrean, layar memuat ulang sendiri sampai selesai.
+    refetchInterval: (q) => (q.state.data?.sedangBerjalan ? JEDA_POLLING_MS : false),
+  });
+
+  const picu = useMutation({
+    mutationFn: picuSinkron,
+    onSuccess: (r) => {
+      tampilkan(
+        r.status === 'gagal'
+          ? 'Sinkron gagal; data realisasi lama tetap dipakai.'
+          : r.status === 'berjalan'
+            ? 'Sinkron dimulai.'
+            : 'Sinkron selesai.',
+      );
+      void klien.invalidateQueries({ queryKey: ['sinkron-status'] });
+    },
+    onError: (e) => tampilkan(pesanGalat(e)),
+  });
+
+  useEffect(() => {
+    if (picu.isSuccess) void refetch();
+  }, [picu.isSuccess, refetch]);
+
+  const aksi = (s: StatusSinkron | undefined) => (
+    <div className="flex items-center gap-2">
+      <Tombol disabled title="Impor CSV buku besar (FR-36a) ditunda ke rilis berikutnya (R2)">
+        Impor CSV buku besar
+      </Tombol>
+      {boleh ? (
+        <Tombol
+          ragam="utama"
+          disabled={!s || !s.tersedia || s.sedangBerjalan || picu.isPending}
+          onClick={() => picu.mutate()}
+        >
+          {picu.isPending || s?.sedangBerjalan ? 'Menyinkronkan…' : 'Sinkronkan sekarang'}
+        </Tombol>
+      ) : null}
+    </div>
+  );
+
+  const kepala = (s?: StatusSinkron) => (
+    <KepalaLayar
+      judul="Sinkronisasi Jurnal"
+      keterangan="Realisasi ditarik dari Mekari Jurnal lewat MCP (K-03). HiBudget hanya membaca dan tidak pernah menulis ke Jurnal. Impor CSV buku besar sebagai jalur cadangan menyusul pada R2 (K-27)."
+      kode={['FR-30', 'FR-36', 'FR-36a', 'FR-37', 'K-03', 'K-27']}
+      aksi={aksi(s)}
+    />
+  );
+
+  if (isPending) {
+    return (
+      <IsiHalaman>
+        {kepala()}
+        <Catatan>Memuat status sinkronisasi…</Catatan>
+      </IsiHalaman>
+    );
+  }
+  if (error || !data) {
+    return (
+      <IsiHalaman>
+        {kepala()}
+        <Catatan ragam="bahaya">
+          {error instanceof GalatApi ? error.message : 'Status sinkronisasi gagal dimuat.'}
+        </Catatan>
+      </IsiHalaman>
+    );
+  }
+
+  const s = data;
+  const adaData = s.terakhirBerhasil !== null;
+  const sumberTeks =
+    s.sumber === 'tidak_ada' ? (
+      <span className="text-bahaya">Tidak ada</span>
+    ) : (
+      <span className="text-ok">MCP Jurnal{s.gateway === 'tiruan' ? ' (tiruan)' : ''}</span>
+    );
+
+  return (
+    <IsiHalaman>
+      {kepala(s)}
+
+      <div className="mb-3.5 grid grid-cols-3 gap-3.5 max-[1100px]:grid-cols-1">
+        <Kpi
+          label="Sumber data realisasi"
+          nilai={<span className="text-xl">{sumberTeks}</span>}
+          keterangan={
+            s.tersedia
+              ? 'MCP terhubung — sinkron otomatis'
+              : adaData
+                ? 'MCP tidak tersedia — memakai data sinkron terakhir'
+                : 'MCP tidak tersedia dan belum ada data realisasi'
+          }
+        />
+        <Kpi
+          label="Pembaruan terakhir"
+          nilai={<span className="text-xl">{waktuSinkron(s.terakhirBerhasil)}</span>}
+          keterangan={`Terjadwal: ${s.jadwal} · dapat dipicu manual`}
+        />
+        <Kpi
+          label="Periode realisasi tercakup"
+          nilai={<span className="text-xl">{periodeSinkron(s.periodeDari, s.periodeSampai)}</span>}
+          keterangan="Hanya tahun anggaran Berlaku/Ditutup dan bulan kas Disetujui/Ditutup (RUL-25)"
+        />
+      </div>
+
+      {!s.tersedia ? (
+        <Catatan ragam="bahaya">
+          <b>MCP Jurnal tidak tersedia.</b> {s.pesanTakTersedia ?? ''} Modul realisasi
+          dinonaktifkan; penyusunan dan persetujuan anggaran tetap berjalan (FR-37).
+          {adaData ? ' Angka realisasi yang tampil berasal dari sinkron terakhir.' : null}
+        </Catatan>
+      ) : null}
+      {s.sedangBerjalan ? <Catatan>Sinkronisasi sedang berjalan…</Catatan> : null}
+      {s.tersedia && !adaData && !s.sedangBerjalan ? (
+        <Catatan>
+          Belum ada sinkronisasi yang berhasil. Realisasi baru ditarik untuk tahun anggaran
+          berstatus Berlaku/Ditutup (BR-25).
+        </Catatan>
+      ) : null}
+
+      <div className="grid grid-cols-[2fr_1fr] gap-3.5 max-[1100px]:grid-cols-1">
+        <Kartu>
+          <KepalaKartu judul="Data yang dipakai HiBudget" />
+          <IsiKartu>
+            <BungkusTabel className="max-h-none border-0">
+              <Tabel>
+                <thead>
+                  <tr>
+                    <th>Data</th>
+                    <th>Dipakai untuk</th>
+                    <th className="text-right tabular-nums">Tersimpan</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {s.data.map((d) => (
+                    <tr key={d.kode}>
+                      <td>
+                        <b>{d.nama}</b>
+                      </td>
+                      <td>{d.dipakaiUntuk}</td>
+                      <td className="text-right tabular-nums">
+                        {d.jumlah.toLocaleString('id-ID')} {d.satuan}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Tabel>
+            </BungkusTabel>
+          </IsiKartu>
+        </Kartu>
+
+        <Kartu>
+          <KepalaKartu
+            judul="Jalur cadangan: impor CSV buku besar"
+            aksi={<Cip>R2 — ditunda</Cip>}
+          />
+          <IsiKartu>
+            {LANGKAH_CSV.map(([judul, isi]) => (
+              <div key={judul} className="border-b border-garis2 py-2 last:border-b-0">
+                <b>{judul}</b>
+                <div className="mt-0.75 text-xs text-redup">{isi}</div>
+              </div>
+            ))}
+          </IsiKartu>
+        </Kartu>
+      </div>
+
+      <Kartu className="mt-3.5">
+        <KepalaKartu judul="Riwayat sinkronisasi" />
+        <IsiKartu>
+          <BungkusTabel className="max-h-none border-0">
+            <Tabel>
+              <thead>
+                <tr>
+                  <th>Waktu</th>
+                  <th>Pemicu</th>
+                  <th>Periode</th>
+                  <th>Oleh</th>
+                  <th>Hasil</th>
+                </tr>
+              </thead>
+              <tbody>
+                {s.riwayat.length === 0 ? (
+                  <tr>
+                    <td colSpan={5}>Belum ada sinkronisasi.</td>
+                  </tr>
+                ) : (
+                  s.riwayat.map((r) => (
+                    <tr key={r.id}>
+                      <td className="font-mono text-xs whitespace-nowrap">
+                        {waktuSinkron(r.mulai)}
+                      </td>
+                      <td>{r.pemicu === 'manual' ? 'Manual' : 'Terjadwal 06:00'}</td>
+                      <td>{periodeSinkron(r.periodeDari, r.periodeSampai)}</td>
+                      <td>{r.oleh ?? 'Sistem'}</td>
+                      <td data-status={RAGAM_STATUS[r.status]} aria-label={NAMA_STATUS[r.status]}>
+                        {ringkasHasil(r)}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </Tabel>
+          </BungkusTabel>
+        </IsiKartu>
+      </Kartu>
+
+      {/* US-52 — produk Jurnal yang belum dipetakan ke proyek */}
+      {adaData ? <KartuPemetaanProduk /> : null}
+    </IsiHalaman>
+  );
+}
