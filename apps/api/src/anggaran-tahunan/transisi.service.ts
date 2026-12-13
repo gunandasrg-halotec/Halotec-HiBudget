@@ -10,6 +10,11 @@
  * (`bolehMemutuskanTahapTahunan`): Direktur, walau Super User, tidak dapat memutuskan tahap
  * GAF Manajer. Setiap keputusan dicatat pada ENT-23 `approval` (hanya INSERT, FR-26);
  * penolakan wajib beralasan (BR-07) dan mengembalikan dokumen ke draf.
+ *
+ * US-31: **tutup** — berlaku → ditutup oleh GAF Manajer **atau** Direktur (FR-23c, K-21,
+ * K-24); catatan penutupan opsional disimpan di log audit (ENT-14 tidak memiliki kolom
+ * catatan). Setelah ditutup seluruh penyuntingan ditolak (BR-24): titik akhir nilai hanya
+ * menerima draf/berlaku. Hanya Direktur yang dapat membuka kembali (US-32).
  */
 import { ConflictException, ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -249,6 +254,61 @@ export class TransisiTahunanService {
         keterangan: 'Tahap 2 disetujui Direktur — Berlaku.',
       });
     }
+  }
+
+  /**
+   * US-31 — menutup dokumen berlaku (FR-23c, BR-24, K-24). Pembaruan bersyarat pada status
+   * berlaku agar dua penutupan bersamaan tidak sama-sama lolos.
+   */
+  async tutup(year: number, aktor: AktorTransisi, catatan: string | null): Promise<void> {
+    const { tahun, dok } = await this.anggaran.dokumen(year);
+    const sebutan = `Anggaran Tahunan ${year} versi ${dok.version}`;
+
+    await this.prisma.$transaction(async (tx) => {
+      const hasil = await tx.anggaranTahunan.updateMany({
+        where: { id: dok.id, status: 'berlaku' },
+        data: {
+          status: 'ditutup',
+          closedAt: new Date(),
+          closedBy: aktor.id,
+          updatedBy: aktor.id,
+        },
+      });
+      if (hasil.count === 0) {
+        throw new ConflictException(
+          galat(
+            'ERR-03',
+            `${sebutan} berstatus ${dok.status}; hanya dokumen berlaku yang dapat ditutup.`,
+          ),
+        );
+      }
+      await selaraskanStatusTahun(tx, tahun.id, 'ditutup');
+      await this.audit.catat(
+        {
+          actorUserId: aktor.id,
+          actorRole: aktor.peran,
+          action: 'anggaran_tahunan.tutup',
+          entity: 'annual_budget',
+          entityId: dok.id,
+          summary: `Menutup ${sebutan}${catatan ? `: ${catatan}` : ''}`,
+          before: { status: dok.status },
+          after: { status: 'ditutup', catatan },
+        },
+        tx,
+      );
+    });
+
+    // FR-28: penyusun dan penyetuju lain diberi tahu; pelaku disaring pemberitahu.
+    await this.pemberitahu.beritahu({
+      peristiwa: 'ditutup',
+      docType: 'annual',
+      docId: dok.id,
+      sebutan,
+      tautan: 'tahunan',
+      kepada: await penggunaBerperan(this.prisma, ['amf', 'gaf', 'dir']),
+      oleh: aktor.id,
+      keterangan: catatan ?? 'Ditutup dan terkunci.',
+    });
   }
 
   /** US-29 — menolak di tahap yang sedang berjalan; dokumen kembali ke draf (FR-26, BR-07). */

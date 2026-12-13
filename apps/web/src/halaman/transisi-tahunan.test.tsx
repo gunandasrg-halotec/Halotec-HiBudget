@@ -1,4 +1,4 @@
-/** Uji tombol transisi status Anggaran Tahunan (US-28, US-29, API-17, FR-14j). */
+/** Uji tombol transisi status Anggaran Tahunan (US-28, US-29, US-31, API-17, FR-14j, FR-23c). */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -72,5 +72,77 @@ describe('Catatan penolakan (US-29, BR-07)', () => {
     gambarLayar('tahunan', profil({ peran: ['amf'] }));
     expect(await screen.findByText('Versi 1')).toBeInTheDocument();
     expect(screen.queryByText('Catatan penolakan sebelumnya:')).toBeNull();
+  });
+});
+
+describe('Tutup anggaran tahunan (US-31, FR-23c, K-24)', () => {
+  const HAK_GAF = { isi: false, ajukan: false, setujui: false, tutup: true, bukaKembali: false };
+  const berlaku = () =>
+    dok({
+      status: 'berlaku',
+      statusTampil: 'berlaku',
+      persetujuan: { gaf: '2026-12-13T02:00:00.000Z', dir: '2026-12-13T03:00:00.000Z' },
+      hak: HAK_GAF,
+    });
+  const ditutup = () =>
+    dok({
+      status: 'ditutup',
+      statusTampil: 'ditutup',
+      ditutup: '2026-12-13T04:00:00.000Z',
+      hak: { ...HAK_GAF, tutup: false },
+    });
+
+  it('GAF Manajer menutup dengan catatan; dokumen terkunci', async () => {
+    const ambil = vi.spyOn(api, 'ambilAnggaranTahunan').mockResolvedValue(berlaku());
+    const tutup = vi.spyOn(api, 'tutupAnggaranTahunan').mockResolvedValue(ditutup());
+    gambarLayar('tahunan', profil({ peran: ['gaf'] }));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Tutup anggaran tahunan' }));
+    expect(await screen.findByText('Tutup Anggaran Tahunan 2027')).toBeInTheDocument();
+    expect(screen.getByText(/Hanya Direktur yang dapat membuka kembali/)).toBeInTheDocument();
+    await userEvent.type(
+      screen.getByLabelText('Catatan penutupan (opsional)'),
+      '  Tutup buku selesai  ',
+    );
+    ambil.mockResolvedValue(ditutup());
+    await userEvent.click(screen.getByRole('button', { name: 'Simpan' }));
+
+    expect(tutup).toHaveBeenCalledWith(2027, 'Tutup buku selesai');
+    expect(
+      await screen.findByText('Anggaran Tahunan 2027 ditutup dan terkunci'),
+    ).toBeInTheDocument();
+    expect(await screen.findByText('Ditutup dan terkunci.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Tutup anggaran tahunan' })).toBeNull();
+  });
+
+  it('catatan boleh kosong', async () => {
+    vi.spyOn(api, 'ambilAnggaranTahunan').mockResolvedValue(berlaku());
+    const tutup = vi.spyOn(api, 'tutupAnggaranTahunan').mockResolvedValue(ditutup());
+    gambarLayar('tahunan', profil({ peran: ['dir'], super: true }));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Tutup anggaran tahunan' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Simpan' }));
+    expect(tutup).toHaveBeenCalledWith(2027, null);
+  });
+
+  it('galat API tampil di modal', async () => {
+    vi.spyOn(api, 'ambilAnggaranTahunan').mockResolvedValue(berlaku());
+    vi.spyOn(api, 'tutupAnggaranTahunan').mockRejectedValue(
+      new api.GalatApi(409, 'ERR-03', 'Anggaran Tahunan 2027 versi 1 berstatus ditutup.'),
+    );
+    gambarLayar('tahunan', profil({ peran: ['gaf'] }));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Tutup anggaran tahunan' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Simpan' }));
+    expect(await screen.findByText(/berstatus ditutup/)).toBeInTheDocument();
+  });
+
+  it('tombol tidak tampil tanpa hak tutup', async () => {
+    vi.spyOn(api, 'ambilAnggaranTahunan').mockResolvedValue(
+      dok({ status: 'berlaku', statusTampil: 'berlaku', hak: { ...HAK_GAF, tutup: false } }),
+    );
+    gambarLayar('tahunan', profil({ peran: ['amf'] }));
+    expect(await screen.findByText('Versi 1')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Tutup anggaran tahunan' })).toBeNull();
   });
 });

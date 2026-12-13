@@ -4,7 +4,11 @@
  * US-30: **ajukan** (draf → diajukan), **setujui** paralel — GAF Manajer mengisi kursi GAF,
  * Direktur kursi Direktur, dalam urutan apa pun; dokumen `disetujui` hanya bila kedua kursi
  * terisi (K-12) — dan **tolak** (diajukan → draf, kedua persetujuan dihapus, alasan wajib).
- * Tutup dan buka kembali (K-20, K-21) menyusul.
+ *
+ * US-31: **tutup** — disetujui → ditutup oleh GAF Manajer **atau** Direktur, salah satu
+ * cukup (FR-23c, K-20, K-21); catatan penutupan opsional disimpan di log audit (ENT-20
+ * tidak memiliki kolom catatan). Ditutup mengunci dokumen (BR-21). Buka kembali menyusul
+ * (US-32).
  *
  * Setiap pembaruan bersyarat pada keadaan yang dibaca, sehingga dua keputusan bersamaan
  * tidak sama-sama lolos; audit dan baris `approval` ditulis dalam transaksi yang sama, dan
@@ -236,6 +240,57 @@ export class TransisiKasService {
         keterangan: alasan,
       });
     }
+  }
+
+  /** US-31 — menutup dokumen disetujui (FR-23c, BR-21, K-20, K-21). */
+  async tutup(year: number, month: number, aktor: AktorKas, catatan: string | null): Promise<void> {
+    const dok = await this.anggaran.dokumen(year, month);
+    const sebutan = sebutanAnggaranKas(year, month);
+
+    await this.prisma.$transaction(async (tx) => {
+      const hasil = await tx.anggaranKasBulanan.updateMany({
+        where: { id: dok.id, status: 'disetujui' },
+        data: {
+          status: 'ditutup',
+          closedAt: new Date(),
+          closedBy: aktor.id,
+          updatedBy: aktor.id,
+        },
+      });
+      if (hasil.count === 0) {
+        throw new ConflictException(
+          galat(
+            'ERR-03',
+            `${sebutan} berstatus ${dok.status}; hanya dokumen disetujui yang dapat ditutup.`,
+          ),
+        );
+      }
+      await this.audit.catat(
+        {
+          actorUserId: aktor.id,
+          actorRole: aktor.peranAudit,
+          action: 'anggaran_kas.tutup',
+          entity: 'monthly_cash_budget',
+          entityId: dok.id,
+          summary: `Menutup ${sebutan}${catatan ? `: ${catatan}` : ''}`,
+          before: { status: dok.status },
+          after: { status: 'ditutup', catatan },
+        },
+        tx,
+      );
+    });
+
+    // FR-28: penyusun dan penyetuju lain diberi tahu; pelaku disaring pemberitahu.
+    await this.pemberitahu.beritahu({
+      peristiwa: 'ditutup',
+      docType: 'monthly_cash',
+      docId: dok.id,
+      sebutan,
+      tautan: 'kas',
+      kepada: await penggunaBerperan(this.prisma, ['amf', 'gaf', 'dir']),
+      oleh: aktor.id,
+      keterangan: catatan ?? 'Ditutup dan terkunci.',
+    });
   }
 
   /**
