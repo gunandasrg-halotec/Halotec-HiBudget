@@ -312,6 +312,11 @@
     box-shadow: 0 0 0 4px #ffe8bd;
   }
 
+  /* Mockup `.tl li.rej` — entri penolakan pada riwayat keputusan (US-34). */
+  .lini-masa li.tolak::before {
+    background: var(--color-bahaya);
+  }
+
   .lini-masa small {
     display: block;
     color: var(--color-redup);
