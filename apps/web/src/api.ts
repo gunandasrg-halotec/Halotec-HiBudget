@@ -869,3 +869,21 @@ export function ubahJadwalKas(
     body: JSON.stringify({ perubahan }),
   });
 }
+
+/** API-21 — hasil tarik piutang terbuka ke B1 (US-36); hutang D1 menyusul (US-39). */
+export interface HasilTarikPiutang {
+  potret: string;
+  ditambah: number;
+  diperbarui: number;
+  dihapus: number;
+  total: number;
+  sisa: string;
+}
+export interface HasilTarikAging {
+  piutang: HasilTarikPiutang;
+}
+
+/** API-21 — tarik piutang (dan kelak hutang) terbuka dari Jurnal ke anggaran kas tahunan. */
+export function tarikAgingKas(year: number): Promise<HasilTarikAging> {
+  return panggil<HasilTarikAging>(`/annual/${year}/cash/pull-aging`, { method: 'POST' });
+}
