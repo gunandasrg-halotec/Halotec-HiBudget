@@ -5,6 +5,25 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-75 — Aktivasi, Setel ulang, dan Tautan tidak berlaku (FR-44f, FR-44g)
+
+- `HalamanAktivasi` memakai tata letak akses untuk keadaan memeriksa tautan, borang, berhasil, dan
+  tautan tidak berlaku (judul "Tautan tidak berlaku"; empat pesan sebab tetap dipakai).
+- Daftar syarat "Minimal 12 karakter" dan "Kedua kata sandi sama" berubah hijau saat terpenuhi;
+  tombol simpan redup (`aria-disabled`) sampai keduanya terpenuhi, bila ditekan lebih dulu muncul
+  pesan syarat yang kurang tanpa permintaan ke server. Label tombol: "Simpan dan aktifkan" (aktivasi)
+  dan "Simpan kata sandi" (setel ulang); keadaan berhasil berjudul "Kata sandi tersimpan".
+
+### US-74 — Tata letak baru layar Masuk dan Lupa kata sandi (FR-44f)
+
+- Komponen bersama `tataletak/TataLetakAkses.tsx`: panel merek gelap bermotif sirkuit
+  ("Rencanakan, Pantau, Kendalikan.") dan panel isian terang berlogo HALOTEC; ≤ 900 px panel merek
+  menjadi pita ringkas. Space Grotesk disertakan lewat `@fontsource/space-grotesk` (tanpa CDN).
+
+### US-73 — Isian kata sandi selebar borang
+
+- `IsianKataSandi` kini `w-full`; isian dan tombol mata mengisi lebar kartu.
+
 ### US-72 — Pesan server dan berkas ekspor tanpa kode acuan (NFR-06)
 
 - Alasan realisasi kosong (`packages/shared/src/realisasi.ts`), catatan kaki ekspor PDF/XLSX
