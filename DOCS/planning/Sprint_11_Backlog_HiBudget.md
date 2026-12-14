@@ -65,7 +65,7 @@ Layar akses HiBudget tampil sebagai produk perusahaan teknologi, sama di kelima 
 
 ## Definition of Done sprint
 - `pnpm lint && pnpm test && pnpm -F api test:e2e && pnpm -F web build` lolos.
-- Satu cerita = satu PR; cabang `feat/US-xx-<ringkas>`; commit `US-xx: <perubahan>`.
+- Satu sprint = satu cabang = satu PR = satu kali merge (K-45). Tiap cerita di-commit terpisah: `US-xx: <perubahan>`.
 - `CHANGELOG.md` diperbarui.
 - Kelima layar diperiksa pada lebar desktop dan ponsel dibandingkan dengan mockup.
 
