@@ -327,3 +327,232 @@
     color: var(--color-redup);
   }
 }
+
+/*
+ * Layar akses (US-74, FR-44f, K-44) — nilai diambil dari blok `#auth` mockup v1.0 rev. 3.
+ * Sengaja di luar `@layer` agar menang atas gaya utilitas pada isian dan label bersama.
+ */
+.akses {
+  display: flex;
+  flex-wrap: wrap;
+  min-height: 100vh;
+  background: #fff;
+}
+.akses-merek {
+  flex: 1 1 560px;
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+  padding: 64px;
+  background: #14161d;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+}
+.akses-merek .circ {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.akses-merek > div {
+  position: relative;
+}
+.akses-kata,
+.akses h1,
+.akses h2 {
+  font-family: 'Space Grotesk', Inter, system-ui, sans-serif;
+}
+.akses-kata {
+  font-size: 28px;
+  font-weight: 700;
+}
+.akses-kata b {
+  color: #ff5c69;
+}
+.akses-pitch {
+  max-width: 520px;
+  margin-bottom: 260px;
+}
+.akses h1 {
+  margin: 0 0 18px;
+  font-size: 52px;
+  line-height: 1.12;
+  font-weight: 600;
+}
+.akses-pitch p {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.6;
+  color: #b9bdc9;
+}
+.akses-kaki {
+  font-size: 13px;
+  color: #9ca1ae;
+}
+.akses-sisi {
+  flex: 1 1 480px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 48px 24px;
+}
+.akses-kotak {
+  width: 100%;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.akses-kotak > img {
+  width: 112px;
+  height: auto;
+  align-self: flex-start;
+}
+.akses h2 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 30px;
+  font-weight: 600;
+  color: #1d1f26;
+}
+.akses-sub {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #5f636e;
+}
+.akses form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.akses label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1d1f26;
+}
+.akses input {
+  width: 100%;
+  height: 48px;
+  box-sizing: border-box;
+  border: 1px solid #d5d7de;
+  border-radius: 10px;
+  padding: 0 14px;
+  font:
+    400 15px Inter,
+    system-ui,
+    sans-serif;
+  color: #1d1f26;
+  background: #fff;
+}
+.akses .relative > input {
+  padding-right: 48px;
+}
+.akses-tombol {
+  height: 48px;
+  border: 0;
+  border-radius: 10px;
+  background: #c92432;
+  color: #fff;
+  font:
+    600 15px Inter,
+    system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+.akses-tombol:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+.akses-tombol[aria-disabled='true'] {
+  opacity: 0.5;
+}
+.akses-tombol:focus-visible,
+.akses-tautan:focus-visible,
+.akses input:focus-visible {
+  outline: 2px solid #c92432;
+  outline-offset: 2px;
+}
+.akses-tautan {
+  align-self: flex-start;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: #b3202d;
+  text-decoration: underline;
+  padding: 8px 0;
+  cursor: pointer;
+}
+.akses-catatan {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: #5f636e;
+}
+.akses-syarat {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  color: #5f636e;
+}
+.akses-syarat li::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  margin-right: 10px;
+  vertical-align: 1px;
+}
+.akses-syarat li.ok {
+  color: #146c43;
+}
+.akses-syarat li.ok::before {
+  background: currentColor;
+}
+.akses [role='note'] {
+  margin: 0;
+}
+@media (max-width: 900px) {
+  .akses {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+  .akses-merek {
+    flex: 0 0 auto;
+    padding: 24px;
+    gap: 14px;
+  }
+  .akses-pitch {
+    margin-bottom: 0;
+  }
+  .akses h1 {
+    margin: 0;
+    font-size: 24px;
+  }
+  .akses h1 br,
+  .akses-pitch p,
+  .akses-kaki {
+    display: none;
+  }
+  .akses-merek .circ {
+    opacity: 0.45;
+  }
+  .akses-sisi {
+    flex: 1 0 auto;
+    align-items: flex-start;
+    padding: 28px 20px;
+  }
+}

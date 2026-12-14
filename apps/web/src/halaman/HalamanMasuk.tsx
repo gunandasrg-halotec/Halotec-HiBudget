@@ -1,21 +1,13 @@
 /**
- * Layar masuk (US-06, FR-44). Surel dan kata sandi akun lokal; tanpa SSO pada v1.0 (K-37).
+ * Layar masuk (US-06, FR-44) dengan tata letak akses (US-74, FR-44f). Surel dan kata sandi akun lokal; tanpa SSO pada v1.0 (K-37).
  * Kata sandi tidak pernah ditetapkan Admin — pengguna baru menetapkannya lewat tautan
  * undangan (FR-44d), dan tautan itu dibangun pada US-07.
  */
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { GalatApi, lupaKataSandi } from '../api';
-import {
-  Bidang,
-  Catatan,
-  IsiKartu,
-  Isian,
-  IsianKataSandi,
-  Kartu,
-  KepalaKartu,
-  Tombol,
-} from '../komponen';
+import { Bidang, Catatan, Isian, IsianKataSandi } from '../komponen';
+import { TataLetakAkses, TautanAkses, TombolAkses } from '../tataletak/TataLetakAkses';
 import { useSesi } from '../tataletak/sesi';
 
 export function HalamanMasuk() {
@@ -63,127 +55,97 @@ export function HalamanMasuk() {
     }
   }
 
+  const kolomSurel = (
+    <Bidang label="Surel">
+      {(p) => (
+        <Isian
+          {...p}
+          type="email"
+          name="email"
+          autoComplete="username"
+          placeholder="nama@halotec-indonesia.com"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+      )}
+    </Bidang>
+  );
+
   if (lupa) {
     return (
-      <main className="grid min-h-screen place-items-center px-4 py-10">
-        <div className="w-full max-w-[400px]">
-          <Kartu>
-            <KepalaKartu judul="Lupa kata sandi" />
-            <IsiKartu>
-              {galat ? <Catatan ragam="bahaya">{galat}</Catatan> : null}
-              {pesanLupa ? <Catatan ragam="info">{pesanLupa}</Catatan> : null}
+      <TataLetakAkses
+        judul={pesanLupa ? 'Periksa surel Anda' : 'Lupa kata sandi'}
+        keterangan={
+          pesanLupa ? null : 'Tautan setel ulang berlaku 72 jam dan hanya dapat dipakai sekali.'
+        }
+      >
+        {galat ? <Catatan ragam="bahaya">{galat}</Catatan> : null}
+        {pesanLupa ? <Catatan ragam="info">{pesanLupa}</Catatan> : null}
 
-              {pesanLupa ? null : (
-                <form className="grid gap-3" onSubmit={kirimLupa}>
-                  <Bidang
-                    label="Surel"
-                    petunjuk="Tautan setel ulang berlaku 72 jam dan hanya dapat dipakai sekali."
-                  >
-                    {(p) => (
-                      <Isian
-                        {...p}
-                        type="email"
-                        name="email"
-                        autoComplete="username"
-                        required
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                      />
-                    )}
-                  </Bidang>
-                  <Tombol type="submit" ragam="utama" disabled={mengirim}>
-                    {mengirim ? 'Mengirim…' : 'Kirim tautan'}
-                  </Tombol>
-                </form>
-              )}
+        {pesanLupa ? null : (
+          <form onSubmit={kirimLupa}>
+            {kolomSurel}
+            <TombolAkses type="submit" disabled={mengirim}>
+              {mengirim ? 'Mengirim…' : 'Kirim tautan'}
+            </TombolAkses>
+          </form>
+        )}
 
-              <Tombol
-                className="mt-3"
-                onClick={() => {
-                  setLupa(false);
-                  setPesanLupa(null);
-                  setGalat(null);
-                }}
-              >
-                Kembali ke layar masuk
-              </Tombol>
-            </IsiKartu>
-          </Kartu>
-        </div>
-      </main>
+        <TautanAkses
+          onClick={() => {
+            setLupa(false);
+            setPesanLupa(null);
+            setGalat(null);
+          }}
+        >
+          Kembali ke layar masuk
+        </TautanAkses>
+      </TataLetakAkses>
     );
   }
 
   return (
-    <main className="grid min-h-screen place-items-center px-4 py-10">
-      <div className="w-full max-w-[400px]">
-        <div className="mb-4 text-center">
-          <div className="text-[22px] font-bold tracking-[-0.01em] text-arang">
-            Hi<b className="text-merek">Budget</b>
-          </div>
-          <div className="text-xs text-redup">PT Halotec Indonesia</div>
-        </div>
+    <TataLetakAkses judul="Masuk" keterangan="Gunakan surel kantor Anda.">
+      {galat ? (
+        <Catatan ragam="bahaya" aria-live="assertive">
+          {galat}
+        </Catatan>
+      ) : null}
 
-        <Kartu>
-          <KepalaKartu judul="Masuk" />
-          <IsiKartu>
-            {galat ? (
-              <Catatan ragam="bahaya" aria-live="assertive">
-                {galat}
-              </Catatan>
-            ) : null}
+      <form onSubmit={kirim}>
+        {kolomSurel}
 
-            <form className="grid gap-3" onSubmit={kirim}>
-              <Bidang label="Surel">
-                {(p) => (
-                  <Isian
-                    {...p}
-                    type="email"
-                    name="email"
-                    autoComplete="username"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
-                )}
-              </Bidang>
+        <Bidang label="Kata sandi">
+          {(p) => (
+            <IsianKataSandi
+              {...p}
+              name="kataSandi"
+              autoComplete="current-password"
+              required
+              value={kataSandi}
+              onChange={(e) => setKataSandi(e.target.value)}
+            />
+          )}
+        </Bidang>
 
-              <Bidang label="Kata sandi">
-                {(p) => (
-                  <IsianKataSandi
-                    {...p}
-                    name="kataSandi"
-                    autoComplete="current-password"
-                    required
-                    value={kataSandi}
-                    onChange={(e) => setKataSandi(e.target.value)}
-                  />
-                )}
-              </Bidang>
+        <TombolAkses type="submit" disabled={mengirim}>
+          {mengirim ? 'Memeriksa…' : 'Masuk'}
+        </TombolAkses>
+      </form>
 
-              <Tombol type="submit" ragam="utama" disabled={mengirim}>
-                {mengirim ? 'Memeriksa…' : 'Masuk'}
-              </Tombol>
-            </form>
+      <TautanAkses
+        onClick={() => {
+          setLupa(true);
+          setGalat(null);
+        }}
+      >
+        Lupa kata sandi?
+      </TautanAkses>
 
-            <button
-              type="button"
-              className="mt-3 text-xs text-merek underline"
-              onClick={() => {
-                setLupa(true);
-                setGalat(null);
-              }}
-            >
-              Lupa kata sandi?
-            </button>
-
-            <p className="mt-3 mb-0 text-xs text-redup">
-              Belum punya kata sandi? Akun baru menerima tautan undangan lewat surel; Admin tidak
-              pernah menetapkan kata sandi siapa pun.
-            </p>
-          </IsiKartu>
-        </Kartu>
-      </div>
-    </main>
+      <p className="akses-catatan">
+        Belum punya kata sandi? Akun baru menerima tautan undangan lewat surel.
+      </p>
+    </TataLetakAkses>
   );
 }
