@@ -6,11 +6,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HiBudget — Mockup v0.1 (DRAFT)</title>
 <!--
-  HiBudget — Mockup normatif v1.0 rev. 2 (BERLAKU, acuan utama K-01; rev. 2: kode acuan tidak ditampilkan (K-42), layar Masuk dan Aktivasi/Setel ulang dengan lihat/sembunyikan kata sandi (K-43); rev. 1 menutup celah yang muncul saat pembangunan Sprint 1–9: pemilih tahun anggaran, lonceng notifikasi, pemetaan produk Jurnal → proyek, ekspor lembar kas mingguan) · tema visual: palet logo PT Halotec Indonesia (merah #D52B39, abu-abu arang #3a3b40, putih) · acuan PRD_HiBudget_v1.0.md dan SRS_HiBudget_v1.0.md.
+  HiBudget — Mockup normatif v1.0 rev. 3 (BERLAKU, acuan utama K-01; rev. 3: desain baru layar akses (K-44); rev. 2: kode acuan tidak ditampilkan (K-42), layar Masuk dan Aktivasi/Setel ulang dengan lihat/sembunyikan kata sandi (K-43); rev. 1 menutup celah yang muncul saat pembangunan Sprint 1–9: pemilih tahun anggaran, lonceng notifikasi, pemetaan produk Jurnal → proyek, ekspor lembar kas mingguan) · tema visual: palet logo PT Halotec Indonesia (merah #D52B39, abu-abu arang #3a3b40, putih) · acuan PRD_HiBudget_v1.0.md dan SRS_HiBudget_v1.0.md.
   Berkas HTML mandiri, tanpa dependensi luar. Semua angka adalah DATA ILUSTRASI.
   Panel "Demo" di atas bukan bagian aplikasi: dipakai untuk berganti peran, skenario data, dan status MCP Jurnal.
   Kode FR-/BR- tiap layar tercatat di sumber (argumen head()) untuk penelusuran, tidak ditampilkan (K-42).
 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&display=swap">
 <style>
 :root{
   --bg:#eef2f8; --card:#fff; --ink:#0b1b2e; --muted:#5b6b80; --line:#d5dde9; --line2:#e6ecf4;
@@ -194,17 +195,45 @@ td.cell input[disabled]{background:transparent;border-color:transparent}
 .fsmode .tabs a{padding:6px 8px;font-size:13px}
 .fsmode .fsbar{flex-wrap:nowrap;overflow:hidden}
 .fsmode .fsbar>b{white-space:nowrap}
-/* Layar Masuk, Aktivasi, dan Setel ulang (FR-44, FR-44d, FR-44e) */
+/* Layar akses: Masuk, Lupa kata sandi, Aktivasi, Setel ulang, Tautan tidak berlaku (FR-44, FR-44d–FR-44g) */
 #shell.auth{display:none}
-#auth{display:none;min-height:80vh;place-items:center;padding:40px 16px}#auth.on{display:grid}
-#auth .box{width:100%;max-width:400px}
-#auth .brand{text-align:center;margin-bottom:16px;font-size:22px;font-weight:700;color:#3a3b40}#auth .brand b{color:var(--brand)}
-#auth .brand div{font-size:12px;font-weight:400;color:var(--muted)}
-#auth .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px}
-#auth h3{margin:0 0 12px;padding:0;border:0}
-#auth form{display:grid;gap:12px}
-#auth label{display:block;font-size:12px;font-weight:600;margin-bottom:4px}
-#auth input{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:7px;padding:7px 10px;font:inherit}
+#auth{display:none;min-height:100vh;background:#fff}#auth.on{display:flex;flex-wrap:wrap}
+#auth .hero{flex:1 1 560px;position:relative;overflow:hidden;box-sizing:border-box;padding:64px;background:#14161d;color:#fff;display:flex;flex-direction:column;justify-content:space-between;gap:32px}
+#auth .circ{position:absolute;inset:0;width:100%;height:100%}
+#auth .hero>div{position:relative}
+#auth .hd,#auth h1,#auth h2{font-family:"Space Grotesk",Inter,system-ui,sans-serif}
+#auth .word{font-size:28px;font-weight:700}#auth .word b{color:#ff5c69}
+#auth .pitch{max-width:520px;margin-bottom:260px}
+#auth h1{margin:0 0 18px;font-size:52px;line-height:1.12;font-weight:600}
+#auth .pitch p{margin:0;font-size:17px;line-height:1.6;color:#b9bdc9}
+#auth .foot{font-size:13px;color:#9ca1ae}
+#auth .side{flex:1 1 480px;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:48px 24px}
+#auth .box{width:100%;max-width:380px;display:flex;flex-direction:column;gap:18px}
+#auth .box>img{width:112px;height:auto;align-self:flex-start}
+#auth h2{margin:0;padding:0;border:0;font-size:30px;font-weight:600;color:#1d1f26}
+#auth .sub{margin:8px 0 0;font-size:14px;line-height:1.6;color:#5f636e}
+#auth form{display:flex;flex-direction:column;gap:16px}
+#auth label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#1d1f26}
+#auth input{width:100%;height:48px;box-sizing:border-box;border:1px solid #d5d7de;border-radius:10px;padding:0 14px;font:400 15px Inter,system-ui,sans-serif;color:#1d1f26;background:#fff}
+#auth .go{height:48px;border:0;border-radius:10px;background:#c92432;color:#fff;font:600 15px Inter,system-ui,sans-serif;cursor:pointer}
+#auth .go[aria-disabled="true"]{opacity:.5}
+#auth .go:focus-visible,#auth a:focus-visible,#auth input:focus-visible{outline:2px solid #c92432;outline-offset:2px}
+#auth .lnk{align-self:flex-start;font-size:13px;color:#b3202d;padding:8px 0}
+#auth .authnote{margin:0;font-size:12.5px;line-height:1.6;color:#5f636e}
+#auth .rules{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:13px;color:#5f636e}
+#auth .rules li::before{content:"";display:inline-block;width:6px;height:6px;border:2px solid currentColor;border-radius:50%;margin-right:10px;vertical-align:1px}
+#auth .rules li.ok{color:#146c43}#auth .rules li.ok::before{background:currentColor}
+#auth .msg{margin:0;padding:10px 12px;border-radius:8px;font-size:13px;line-height:1.5;background:#fdecee;color:#8c1823}
+#auth .msg:empty{display:none}
+#auth .pw .eye{right:2px;width:44px;height:44px}
+@media (max-width:900px){
+#auth.on{flex-direction:column;flex-wrap:nowrap}
+#auth .hero{flex:0 0 auto;padding:24px;gap:14px}
+#auth .pitch{margin-bottom:0}#auth h1{margin:0;font-size:24px}#auth h1 br{display:none}
+#auth .pitch p,#auth .foot{display:none}
+#auth .circ{opacity:.45}
+#auth .side{flex:1 0 auto;align-items:flex-start;padding:28px 20px}
+}
 .pw{position:relative}.pw input{padding-right:42px!important}
 .pw .eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:32px;height:28px;border:0;border-radius:6px;background:transparent;color:var(--muted);cursor:pointer}
 .pw .eye:hover{background:#f4f4f5}.pw .eye:focus-visible{outline:2px solid var(--brand)}
@@ -968,8 +997,8 @@ function renderDemo(){const d=$('#demo');
   <label>Peran <select data-chg="role">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${k===S.role?'selected':''}>${v}</option>`).join('')}</select></label>
   <label>Skenario data <select data-chg="sc"><option value="B" ${S.sc==='B'?'selected':''}>Dengan realisasi — tahun berjalan, Jan–Mar 2027 (5 Apr 2027)</option><option value="A" ${S.sc==='A'?'selected':''}>Tanpa realisasi — awal penyusunan 2027 (12 Des 2026)</option></select></label>
   <label>MCP Jurnal <select data-chg="mcp"><option value="1" ${S.mcp?'selected':''}>Tersedia</option><option value="0" ${S.mcp?'':'selected'}>Tidak tersedia</option></select></label>
-  <label>Layar <select data-chg="auth">${[['','Aplikasi'],['masuk','Masuk'],['aktivasi','Aktivasi akun'],['setel','Setel ulang kata sandi']].map(([v,t])=>`<option value="${v}" ${v===(S.auth||'')?'selected':''}>${t}</option>`).join('')}</select></label>
-  <span class="sp"></span><span>Mockup v1.0 rev. 2 · acuan PRD v1.0 rev. 11 &amp; SRS v1.0 rev. 12 · semua angka ilustrasi</span>`}
+  <label>Layar <select data-chg="auth">${[['','Aplikasi'],['masuk','Masuk'],['lupa','Lupa kata sandi'],['aktivasi','Aktivasi akun'],['setel','Setel ulang kata sandi'],['tautan','Tautan tidak berlaku']].map(([v,t])=>`<option value="${v}" ${v===(S.auth||'')?'selected':''}>${t}</option>`).join('')}</select></label>
+  <span class="sp"></span><span>Mockup v1.0 rev. 3 · acuan PRD v1.0 rev. 12 &amp; SRS v1.0 rev. 13 · semua angka ilustrasi</span>`}
 function renderSide(){let o=`<div class="logo"><img src="${LOGO}" alt="HALOTEC Indonesia"><div class="app">Hi<b>Budget</b></div></div><div class="nav">`,np=pendingCount();
   NAV.forEach(n=>{if(n[0]==='g'){o+=`<div class="nav-g">${n[1]}</div>`;return}
     if(!n[2].split(' ').includes(R()))return;
@@ -987,11 +1016,25 @@ function npanel(){return S.notifOpen?`<div class="npanel">
 const EYE='<svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYEOFF='<svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
 const pwField=(id,label,ac,hint='')=>`<div><label for="${id}">${label}</label><div class="pw"><input id="${id}" type="password" autocomplete="${ac}"><button type="button" class="eye" data-act="eye" data-i="${id}" aria-controls="${id}" aria-pressed="false" aria-label="Tampilkan kata sandi" title="Tampilkan kata sandi">${EYE}${EYEOFF}</button></div>${hint?`<div class="sticky-note">${hint}</div>`:''}</div>`;
-function renderAuth(){const a=S.auth;
-  const form=a==='masuk'
-    ?`<h3>Masuk</h3><form><div><label for="em">Surel</label><input id="em" type="email" autocomplete="username"></div>${pwField('pw','Kata sandi','current-password')}<button type="button" class="btn p" data-act="authGo">Masuk</button></form><p><a href="#" data-act="toast" data-m="Tautan setel ulang dikirim bila surel terdaftar">Lupa kata sandi?</a></p><p class="sticky-note">Belum punya kata sandi? Akun baru menerima tautan undangan lewat surel; Admin tidak pernah menetapkan kata sandi siapa pun.</p>`
-    :`<h3>${a==='aktivasi'?'Aktivasi akun':'Setel ulang kata sandi'}</h3><p class="sticky-note">Halo <b>Pengguna Contoh</b>. Tetapkan kata sandi untuk pengguna@halotec.co.id. ${a==='aktivasi'?'Admin tidak pernah mengetahui kata sandi Anda.':'Seluruh sesi Anda yang sedang berjalan akan berakhir.'}</p><form>${pwField('pw1','Kata sandi baru','new-password','Minimal 12 karakter.')}${pwField('pw2','Ulangi kata sandi baru','new-password')}<button type="button" class="btn p" data-act="authGo">Simpan kata sandi</button></form>`;
-  $('#auth').innerHTML=`<div class="box"><div class="brand">Hi<b>Budget</b><div>PT Halotec Indonesia</div></div><div class="card">${form}</div></div>`}
+const CIRCUIT='<svg viewBox="0 0 720 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" class="circ"><defs><pattern id="authdots" width="32" height="32" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1.5" fill="#ffffff" fill-opacity="0.09"/></pattern></defs><rect width="720" height="900" fill="url(#authdots)"/><path d="M0 560H128L192 624H352L416 560H544" fill="none" stroke="#e2404e" stroke-width="2"/><path d="M0 656H96L160 720H448L512 656H720" fill="none" stroke="#5b6170" stroke-width="1.5"/><path d="M288 900V800L352 736H608L720 624" fill="none" stroke="#5b6170" stroke-width="1.5"/><path d="M416 624V544L480 480H720" fill="none" stroke="#e2404e" stroke-width="2"/><path d="M544 560L608 496H720" fill="none" stroke="#5b6170" stroke-width="1.5"/><path d="M192 624V720L128 784H0" fill="none" stroke="#5b6170" stroke-width="1.5"/><circle cx="128" cy="560" r="6" fill="#14161d" stroke="#ff6b76" stroke-width="2.5"/><circle cx="352" cy="624" r="6" fill="#14161d" stroke="#ff6b76" stroke-width="2.5"/><circle cx="544" cy="560" r="10" fill="#14161d" stroke="#ff6b76" stroke-width="2.5"/><circle cx="448" cy="720" r="6" fill="#14161d" stroke="#ff6b76" stroke-width="2.5"/><circle cx="608" cy="736" r="6" fill="#14161d" stroke="#ff6b76" stroke-width="2.5"/><circle cx="480" cy="480" r="8" fill="#14161d" stroke="#ff6b76" stroke-width="2.5"/><circle cx="96" cy="656" r="5" fill="#14161d" stroke="#ff6b76" stroke-width="2.5"/><circle cx="352" cy="736" r="5" fill="#14161d" stroke="#ff6b76" stroke-width="2.5"/><circle cx="192" cy="720" r="5" fill="#14161d" stroke="#ff6b76" stroke-width="2.5"/></svg>';
+function renderAuth(){const a=S.auth,done=S.authDone;
+  const head=(t,sub)=>`<div><h2>${t}</h2>${sub?`<p class="sub">${sub}</p>`:''}</div>`;
+  const btn=(t,act,extra='')=>`<button type="button" class="go" data-act="${act}" ${extra}>${t}</button>`;
+  const back=`<a href="#" class="lnk" data-act="authNav" data-v="masuk">Kembali ke layar masuk</a>`;
+  const mail=`<div><label for="em">Surel</label><input id="em" type="email" autocomplete="username" placeholder="nama@halotec-indonesia.com"></div>`;
+  let body;
+  if(a==='masuk')body=head('Masuk','Gunakan surel kantor Anda.')+`<form onsubmit="return false">${mail}${pwField('pw','Kata sandi','current-password')}${btn('Masuk','authGo')}</form><a href="#" class="lnk" data-act="authNav" data-v="lupa">Lupa kata sandi?</a><p class="authnote">Belum punya kata sandi? Akun baru menerima tautan undangan lewat surel.</p>`;
+  else if(a==='lupa')body=done?head('Periksa surel Anda','Bila surel terdaftar, tautan setel ulang telah dikirim.')+back
+    :head('Lupa kata sandi','Tautan setel ulang berlaku 72 jam dan hanya dapat dipakai sekali.')+`<form onsubmit="return false">${mail}${btn('Kirim tautan','authDone')}</form>`+back;
+  else if(a==='tautan')body=head('Tautan tidak berlaku','Tautan sudah lewat masa berlakunya. Mintalah undangan baru kepada Admin.')+btn('Ke layar masuk','authNav','data-v="masuk"');
+  else{const act=a==='aktivasi';
+    body=done?head('Kata sandi tersimpan',act?'Akun Anda aktif. Silakan masuk.':'Kata sandi lama tidak berlaku lagi.')+btn('Masuk sekarang','authNav','data-v="masuk"')
+    :head(act?'Aktivasi akun':'Setel ulang kata sandi',`Halo <b>Pengguna Contoh</b>. Tetapkan kata sandi untuk pengguna@halotec-indonesia.com. ${act?'Admin tidak pernah mengetahui kata sandi Anda.':'Seluruh sesi Anda yang sedang berjalan akan berakhir.'}`)+`<p class="msg" id="pwmsg" role="alert"></p><form onsubmit="return false">${pwField('pw1','Kata sandi baru','new-password')}${pwField('pw2','Ulangi kata sandi','new-password')}<ul class="rules" aria-live="polite"><li id="r1">Minimal 12 karakter</li><li id="r2">Kedua kata sandi sama</li></ul>${btn(act?'Simpan dan aktifkan':'Simpan kata sandi','authSave','id="save" aria-disabled="true"')}</form>`}
+  $('#auth').innerHTML=`<div class="hero">${CIRCUIT}<div class="hd word">Hi<b>Budget</b></div><div class="pitch"><h1>Rencanakan,<br> Pantau,<br> Kendalikan.</h1><p>Perencanaan dan pengendalian anggaran PT Halotec Indonesia, terhubung dengan Mekari Jurnal.</p></div><div class="foot">PT Halotec Indonesia</div></div><div class="side"><div class="box"><img src="${LOGO}" alt="HALOTEC Indonesia">${body}</div></div>`}
+function pwRules(){const x=$('#pw1'),y=$('#pw2');if(!x)return'';const p=x.value.length>=12,m=y.value!==''&&x.value===y.value;
+  $('#r1').classList.toggle('ok',p);$('#r2').classList.toggle('ok',m);$('#save').setAttribute('aria-disabled',!(p&&m));
+  return !p?'Kata sandi minimal 12 karakter.':(!m?'Kedua kata sandi belum sama.':'')}
+document.addEventListener('input',e=>{if(e.target.id==='pw1'||e.target.id==='pw2'){pwRules();$('#pwmsg').textContent=''}});
 function render(){
   $('#auth').classList.toggle('on',!!S.auth);$('#shell').classList.toggle('auth',!!S.auth);
   if(S.auth){renderDemo();renderAuth();return}
@@ -1016,6 +1059,9 @@ function doReject(t,i){modal('Tolak dokumen',`<div class="f"><label>Alasan penol
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;e.preventDefault();const d=el.dataset,a=d.act;
   if(a==='eye'){const i=document.getElementById(d.i),show=i.type==='password',t=(show?'Sembunyikan':'Tampilkan')+' kata sandi';i.type=show?'text':'password';el.setAttribute('aria-pressed',show);el.setAttribute('aria-label',t);el.title=t}
   else if(a==='authGo'){S.auth=null;render()}
+  else if(a==='authNav'){S.auth=d.v;S.authDone=false;render();window.scrollTo(0,0)}
+  else if(a==='authDone'){S.authDone=true;render()}
+  else if(a==='authSave'){const m=pwRules();if(m){$('#pwmsg').textContent=m}else{S.authDone=true;render()}}
   else if(a==='go'){S.page=d.p;S.fs=false;if(d.p==='setuju')S.sel=null;if(d.mi!=null)S.month=+d.mi;if(d.p==='kas'&&d.mi==null){}render();window.scrollTo(0,0)}
   else if(a==='tab'){S.tab[d.k]=d.v;render()}
   else if(a==='bell'){S.notifOpen=!S.notifOpen;render()}
@@ -1123,7 +1169,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if
 });
 /* ===== Event: ubah ===== */
 document.addEventListener('change',e=>{const el=e.target.closest('[data-chg]');if(!el)return;const d=el.dataset,k=d.chg,v=el.value;
-  if(k==='auth'){S.auth=v||null;render()}
+  if(k==='auth'){S.auth=v||null;S.authDone=false;render()}
   else if(k==='yr'){S.yr=+v;S.notifOpen=false;toast(`Tahun anggaran ${v} — ${ST_LABEL[yrSt()]}`);render()}
   else if(k==='role'){S.role=v;render()}else if(k==='sc'){setScenario(v);render()}else if(k==='mcp'){S.mcp=v==='1';render()}
   else if(k==='bud'){S.bud[d.c][+d.m]=parseFloat(v)||0;if(S.annual.status==='berlaku')addLog(ROLES[R()],`Mengubah anggaran tahunan setelah berlaku: ${d.c} ${MONTHS[+d.m]} → ${fj(parseFloat(v)||0)}`);render()}
