@@ -61,9 +61,9 @@ export function IsianKataSandi({
 }: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
   const [terlihat, setTerlihat] = useState(false);
   return (
-    <div className="relative">
+    <div className="relative w-full">
       <input
-        className={gabung(GAYA_ISIAN, 'pr-10', className)}
+        className={gabung(GAYA_ISIAN, 'w-full pr-10', className)}
         {...sisa}
         type={terlihat ? 'text' : 'password'}
       />
