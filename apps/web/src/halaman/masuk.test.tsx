@@ -65,6 +65,25 @@ describe('Gerbang sesi', () => {
 });
 
 describe('HalamanMasuk', () => {
+  it('memakai tata letak akses: judul panel merek dan logo ber-alt (US-74)', async () => {
+    tanpaSesi();
+    gambar();
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(
+      /Rencanakan,\s*Pantau,\s*Kendalikan\./,
+    );
+    expect(screen.getByAltText('HALOTEC Indonesia')).toBeInTheDocument();
+    expect(screen.getByText('Gunakan surel kantor Anda.')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('nama@halotec-indonesia.com')).toBeInTheDocument();
+  });
+
+  it('membuat isian kata sandi selebar kotaknya (US-73)', async () => {
+    tanpaSesi();
+    gambar();
+    const isian = await screen.findByLabelText('Kata sandi');
+    expect(isian).toHaveClass('w-full');
+    expect(isian.parentElement).toHaveClass('w-full');
+  });
+
   it('menampilkan dan menyembunyikan kata sandi tanpa mengubah nilainya (US-69)', async () => {
     tanpaSesi();
     gambar();
@@ -172,6 +191,7 @@ describe('Lupa kata sandi (US-08)', () => {
     expect(lupa).toHaveBeenCalledWith('amf@halotec.co.id');
     expect(await screen.findByRole('note')).toHaveTextContent('Bila surel itu terdaftar');
     expect(screen.queryByRole('button', { name: 'Kirim tautan' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Periksa surel Anda' })).toBeInTheDocument();
   });
 
   it('dapat kembali ke layar masuk', async () => {

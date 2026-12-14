@@ -101,7 +101,9 @@ describe('HalamanAktivasi', () => {
     gambar();
     await userEvent.type(await screen.findByLabelText('Kata sandi baru'), 'pendek');
     await userEvent.type(screen.getByLabelText('Ulangi kata sandi'), 'pendek');
-    await userEvent.click(screen.getByRole('button', { name: 'Simpan dan aktifkan' }));
+    const simpan = screen.getByRole('button', { name: 'Simpan dan aktifkan' });
+    expect(simpan).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(simpan);
 
     expect(await screen.findByRole('note')).toHaveTextContent('minimal 12 karakter');
     expect(aktifkan).not.toHaveBeenCalled();
@@ -133,7 +135,11 @@ describe('HalamanAktivasi', () => {
 
     gambar();
 
-    expect(await screen.findByRole('note')).toHaveTextContent('lewat masa berlakunya');
+    expect(
+      await screen.findByRole('heading', { name: 'Tautan tidak berlaku' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/lewat masa berlakunya/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ke layar masuk' })).toBeInTheDocument();
     expect(screen.queryByLabelText('Kata sandi baru')).not.toBeInTheDocument();
   });
 
@@ -142,7 +148,76 @@ describe('HalamanAktivasi', () => {
 
     gambar();
 
-    expect(await screen.findByRole('note')).toHaveTextContent('sudah pernah dipakai');
+    expect(await screen.findByText(/sudah pernah dipakai/)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['tidak-dikenal', 'Tautan tidak dikenali'],
+    ['dibatalkan', 'digantikan undangan yang lebih baru'],
+  ] as const)('memakai pesan sebab "%s"', async (sebab, teks) => {
+    vi.spyOn(api, 'periksaUndangan').mockResolvedValue({ sah: false, sebab });
+    gambar();
+    expect(await screen.findByText(new RegExp(teks))).toBeInTheDocument();
+  });
+
+  it('memakai tata letak akses: panel merek dan logo ber-alt', async () => {
+    vi.spyOn(api, 'periksaUndangan').mockResolvedValue({ sah: false, sebab: 'kedaluwarsa' });
+    gambar();
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(
+      /Rencanakan,\s*Pantau,\s*Kendalikan\./,
+    );
+    expect(screen.getByAltText('HALOTEC Indonesia')).toBeInTheDocument();
+  });
+});
+
+describe('Syarat kata sandi (US-75)', () => {
+  const sah = {
+    sah: true,
+    nama: 'Staff Finance Medan',
+    email: 'staff.mdn@halotec.co.id',
+    tujuan: 'undangan',
+  } as const;
+
+  it('menghijaukan syarat saat terpenuhi dan menyalakan tombol simpan', async () => {
+    vi.spyOn(api, 'periksaUndangan').mockResolvedValue(sah);
+    gambar();
+    const panjang = await screen.findByText(/Minimal 12 karakter/);
+    const sama = screen.getByText(/Kedua kata sandi sama/);
+    const simpan = screen.getByRole('button', { name: 'Simpan dan aktifkan' });
+    expect(panjang.closest('li')).not.toHaveClass('ok');
+    expect(simpan).toHaveAttribute('aria-disabled', 'true');
+
+    await userEvent.type(screen.getByLabelText('Kata sandi baru'), 'KataSandiSaya2026');
+    expect(panjang.closest('li')).toHaveClass('ok');
+    expect(sama.closest('li')).not.toHaveClass('ok');
+
+    await userEvent.type(screen.getByLabelText('Ulangi kata sandi'), 'KataSandiSaya2026');
+    expect(sama.closest('li')).toHaveClass('ok');
+    expect(simpan).toHaveAttribute('aria-disabled', 'false');
+  });
+
+  it('menjelaskan syarat yang kurang bila tombol ditekan lebih dulu', async () => {
+    vi.spyOn(api, 'periksaUndangan').mockResolvedValue(sah);
+    const aktifkan = vi.spyOn(api, 'aktifkanAkun');
+    gambar();
+    await userEvent.type(await screen.findByLabelText('Kata sandi baru'), 'KataSandiSaya2026');
+    await userEvent.type(screen.getByLabelText('Ulangi kata sandi'), 'KataSandiSaya');
+    await userEvent.click(screen.getByRole('button', { name: 'Simpan dan aktifkan' }));
+    expect(await screen.findByRole('note')).toHaveTextContent('Kedua kata sandi belum sama');
+    expect(aktifkan).not.toHaveBeenCalled();
+  });
+
+  it('berjudul "Kata sandi tersimpan" setelah berhasil', async () => {
+    vi.spyOn(api, 'periksaUndangan').mockResolvedValue(sah);
+    vi.spyOn(api, 'aktifkanAkun').mockResolvedValue({ aktif: true, email: sah.email });
+    gambar();
+    await userEvent.type(await screen.findByLabelText('Kata sandi baru'), 'KataSandiSaya2026');
+    await userEvent.type(screen.getByLabelText('Ulangi kata sandi'), 'KataSandiSaya2026');
+    await userEvent.click(screen.getByRole('button', { name: 'Simpan dan aktifkan' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Kata sandi tersimpan' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Masuk sekarang' })).toBeInTheDocument();
   });
 });
 
@@ -166,7 +241,7 @@ describe('Setel ulang kata sandi (US-08)', () => {
 
     await userEvent.type(screen.getByLabelText('Kata sandi baru'), 'KataSandiSaya2026');
     await userEvent.type(screen.getByLabelText('Ulangi kata sandi'), 'KataSandiSaya2026');
-    await userEvent.click(screen.getByRole('button', { name: 'Simpan dan aktifkan' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Simpan kata sandi' }));
 
     expect(setelUlang).toHaveBeenCalledWith(TOKEN, 'KataSandiSaya2026');
     expect(aktifkan).not.toHaveBeenCalled();

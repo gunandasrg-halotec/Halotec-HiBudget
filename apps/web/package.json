@@ -14,6 +14,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource/space-grotesk": "^5.3.1",
     "@hibudget/shared": "workspace:*",
     "@tanstack/react-query": "^5.62.11",
     "react": "^19.0.0",

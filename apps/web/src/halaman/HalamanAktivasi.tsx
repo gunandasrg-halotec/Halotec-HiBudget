@@ -1,12 +1,14 @@
 /**
  * Layar aktivasi akun (US-07, FR-44d, K-37). Dibuka dari tautan undangan
- * `#/aktivasi?token=…`; pengguna menetapkan kata sandinya sendiri.
+ * `#/aktivasi?token=…`; pengguna menetapkan kata sandinya sendiri. Tata letak akses dan daftar
+ * syarat kata sandi: US-75, FR-44f, FR-44g.
  */
 import { useEffect, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import { GalatApi, aktifkanAkun, periksaUndangan, setelUlangKataSandi } from '../api';
 import type { KeadaanUndangan } from '../api';
-import { Bidang, Catatan, IsiKartu, IsianKataSandi, Kartu, KepalaKartu, Tombol } from '../komponen';
+import { Bidang, Catatan, IsianKataSandi } from '../komponen';
+import { DaftarSyarat, TataLetakAkses, TombolAkses } from '../tataletak/TataLetakAkses';
 
 export const PANJANG_KATA_SANDI_MINIMUM = 12;
 
@@ -69,90 +71,96 @@ export function HalamanAktivasi({ token, onSelesai }: { token: string; onSelesai
     }
   }
 
+  const syaratPanjang = kataSandi.length >= PANJANG_KATA_SANDI_MINIMUM;
+  const syaratSama = ulangi !== '' && kataSandi === ulangi;
+  const lengkap = syaratPanjang && syaratSama;
+
+  let judul: string;
+  let keterangan: ReactNode = null;
+  if (keadaan === null) {
+    judul = 'Memeriksa tautan';
+  } else if (!keadaan.sah) {
+    judul = 'Tautan tidak berlaku';
+    keterangan = SEBAB[keadaan.sebab] ?? 'Tautan tidak berlaku.';
+  } else if (berhasil) {
+    judul = 'Kata sandi tersimpan';
+    keterangan = setelUlang
+      ? 'Kata sandi lama tidak berlaku lagi.'
+      : 'Akun Anda aktif. Silakan masuk.';
+  } else {
+    judul = setelUlang ? 'Setel ulang kata sandi' : 'Aktivasi akun';
+    keterangan = (
+      <>
+        Halo <b>{keadaan.nama}</b>. Tetapkan kata sandi untuk {keadaan.email}.{' '}
+        {setelUlang
+          ? 'Seluruh sesi Anda yang sedang berjalan akan berakhir.'
+          : 'Admin tidak pernah mengetahui kata sandi Anda.'}
+      </>
+    );
+  }
+
   return (
-    <main className="grid min-h-screen place-items-center px-4 py-10">
-      <div className="w-full max-w-[400px]">
-        <div className="mb-4 text-center">
-          <div className="text-[22px] font-bold tracking-[-0.01em] text-arang">
-            Hi<b className="text-merek">Budget</b>
-          </div>
-          <div className="text-xs text-redup">PT Halotec Indonesia</div>
-        </div>
+    <TataLetakAkses judul={judul} keterangan={keterangan}>
+      {keadaan === null ? <p className="akses-catatan">Memeriksa tautan…</p> : null}
 
-        <Kartu>
-          <KepalaKartu judul={setelUlang ? 'Setel ulang kata sandi' : 'Aktivasi akun'} />
-          <IsiKartu>
-            {keadaan === null ? <p className="m-0 text-redup">Memeriksa tautan…</p> : null}
+      {keadaan && !keadaan.sah ? (
+        <TombolAkses onClick={onSelesai}>Ke layar masuk</TombolAkses>
+      ) : null}
 
-            {keadaan && !keadaan.sah ? (
-              <>
-                <Catatan ragam="bahaya">{SEBAB[keadaan.sebab] ?? 'Tautan tidak berlaku.'}</Catatan>
-                <Tombol onClick={onSelesai}>Ke layar masuk</Tombol>
-              </>
-            ) : null}
+      {berhasil ? <TombolAkses onClick={onSelesai}>Masuk sekarang</TombolAkses> : null}
 
-            {berhasil ? (
-              <>
-                <Catatan ragam="ok">
-                  {setelUlang
-                    ? 'Kata sandi baru tersimpan. Kata sandi lama tidak berlaku lagi.'
-                    : 'Kata sandi tersimpan dan akun Anda aktif. Silakan masuk.'}
-                </Catatan>
-                <Tombol ragam="utama" onClick={onSelesai}>
-                  Masuk sekarang
-                </Tombol>
-              </>
-            ) : null}
+      {keadaan?.sah && !berhasil ? (
+        <>
+          {galat ? (
+            <Catatan ragam="bahaya" aria-live="assertive">
+              {galat}
+            </Catatan>
+          ) : null}
 
-            {keadaan?.sah && !berhasil ? (
-              <>
-                <p className="mt-0 mb-3 text-sm text-redup">
-                  Halo <b className="text-arang">{keadaan.nama}</b>. Tetapkan kata sandi untuk{' '}
-                  {keadaan.email}.{' '}
-                  {setelUlang
-                    ? 'Seluruh sesi Anda yang sedang berjalan akan berakhir.'
-                    : 'Admin tidak pernah mengetahui kata sandi Anda.'}
-                </p>
+          <form onSubmit={kirim}>
+            <Bidang label="Kata sandi baru">
+              {(p) => (
+                <IsianKataSandi
+                  {...p}
+                  autoComplete="new-password"
+                  required
+                  value={kataSandi}
+                  onChange={(e) => {
+                    setKataSandi(e.target.value);
+                    setGalat(null);
+                  }}
+                />
+              )}
+            </Bidang>
 
-                {galat ? <Catatan ragam="bahaya">{galat}</Catatan> : null}
+            <Bidang label="Ulangi kata sandi">
+              {(p) => (
+                <IsianKataSandi
+                  {...p}
+                  autoComplete="new-password"
+                  required
+                  value={ulangi}
+                  onChange={(e) => {
+                    setUlangi(e.target.value);
+                    setGalat(null);
+                  }}
+                />
+              )}
+            </Bidang>
 
-                <form className="grid gap-3" onSubmit={kirim}>
-                  <Bidang
-                    label="Kata sandi baru"
-                    petunjuk={`Minimal ${PANJANG_KATA_SANDI_MINIMUM} karakter.`}
-                  >
-                    {(p) => (
-                      <IsianKataSandi
-                        {...p}
-                        autoComplete="new-password"
-                        required
-                        value={kataSandi}
-                        onChange={(e) => setKataSandi(e.target.value)}
-                      />
-                    )}
-                  </Bidang>
+            <DaftarSyarat
+              syarat={[
+                { teks: `Minimal ${PANJANG_KATA_SANDI_MINIMUM} karakter`, ok: syaratPanjang },
+                { teks: 'Kedua kata sandi sama', ok: syaratSama },
+              ]}
+            />
 
-                  <Bidang label="Ulangi kata sandi">
-                    {(p) => (
-                      <IsianKataSandi
-                        {...p}
-                        autoComplete="new-password"
-                        required
-                        value={ulangi}
-                        onChange={(e) => setUlangi(e.target.value)}
-                      />
-                    )}
-                  </Bidang>
-
-                  <Tombol type="submit" ragam="utama" disabled={mengirim}>
-                    {mengirim ? 'Menyimpan…' : 'Simpan dan aktifkan'}
-                  </Tombol>
-                </form>
-              </>
-            ) : null}
-          </IsiKartu>
-        </Kartu>
-      </div>
-    </main>
+            <TombolAkses type="submit" aria-disabled={!lengkap} disabled={mengirim}>
+              {mengirim ? 'Menyimpan…' : setelUlang ? 'Simpan kata sandi' : 'Simpan dan aktifkan'}
+            </TombolAkses>
+          </form>
+        </>
+      ) : null}
+    </TataLetakAkses>
   );
 }
