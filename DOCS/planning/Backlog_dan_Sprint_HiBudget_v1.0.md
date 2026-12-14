@@ -13,7 +13,7 @@
 | Hal | Ketentuan |
 | :--- | :--- |
 | Panjang sprint | 2 minggu; 9 sprint (S1–S8 = rilis R1, S9 = R2) |
-| Satuan kerja | **Cerita (US-xx)**; satu cerita = satu PR, lolos CI, dapat diperagakan |
+| Satuan kerja | **Cerita (US-xx)**; satu cerita = satu commit; satu sprint = satu PR dan satu kali merge (K-45); lolos CI, dapat diperagakan |
 | Cabang | `feat/US-xx-<ringkas>` dari `main`; tanpa dorong langsung ke `main` |
 | Pesan commit | `US-xx: <apa yang berubah>` |
 | Perintah wajib sebelum PR | `pnpm lint && pnpm test && pnpm -F api test:e2e && pnpm -F web build` |

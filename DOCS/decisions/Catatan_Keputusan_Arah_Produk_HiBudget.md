@@ -52,4 +52,5 @@ di bawah dengan nomor K berikutnya.
 | K-42 | **Kode acuan dokumen tidak ditampilkan kepada pengguna** (review 14 Des 2026). Cip dan sebutan `FR-`, `BR-`, `K-`, dan sejenisnya dihapus dari semua layar, pesan, dan berkas ekspor. Penelusuran tetap dijaga di dokumen, kode sumber, dan commit. Menggantikan kebiasaan mockup menampilkan kode acuan tiap layar. |
 | K-43 | **Isian kata sandi dapat ditampilkan atau disembunyikan** pada layar Masuk, Aktivasi akun, dan Setel ulang kata sandi (review 14 Des 2026). Bawaannya tersembunyi. |
 | K-44 | **Layar akses didesain ulang** (14 Des 2026): tata letak dua panel dengan panel gelap bermotif sirkuit ("opsi A" dari tiga usulan) dan judul "Rencanakan, Pantau, Kendalikan", berlaku untuk Masuk, Lupa kata sandi, Aktivasi akun, Setel ulang, dan Tautan tidak berlaku. Syarat kata sandi ditandai langsung; tombol Setel ulang berlabel "Simpan kata sandi". |
+| K-45 | **Cara kerja sprint** (14 Des 2026): tiap cerita (US) di-commit terpisah, tetapi satu sprint hanya memakai **satu cabang dan satu PR**, sehingga hanya ada **satu kali merge**. Perintah kepada Claude Code untuk menjalankan sprint wajib memuat aturan ini. |
 
