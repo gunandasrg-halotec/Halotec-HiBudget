@@ -2,13 +2,20 @@
  * Sesi pengguna (US-06). Sumbernya `GET /me` (API-03); token tidak pernah disentuh
  * JavaScript karena cookienya `httpOnly` (SRS-S02).
  *
- * Saat sesi akses berakhir, satu kali `POST /auth/refresh` dicoba sebelum pengguna
- * diminta masuk kembali.
+ * Saat sesi akses berakhir, pemanggil API (`panggil`) mencoba `POST /auth/refresh`
+ * sekali sebelum pengguna diminta masuk kembali; bila gagal, sesi di sini dikosongkan
+ * sehingga layar Masuk tampil.
  */
-import { createContext, useCallback, useContext, useMemo } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { GalatApi, ambilSaya, keluar as keluarApi, masuk as masukApi, perbaruiSesi } from '../api';
+import {
+  GalatApi,
+  ambilSaya,
+  keluar as keluarApi,
+  masuk as masukApi,
+  padaSesiBerakhir,
+} from '../api';
 import type { ProfilSaya } from '../api';
 
 interface IsiSesi {
@@ -24,14 +31,8 @@ async function ambilSesi(): Promise<ProfilSaya | null> {
   try {
     return await ambilSaya();
   } catch (galat) {
-    if (galat instanceof GalatApi && galat.status === 401) {
-      // Sesi akses mungkin hanya kedaluwarsa; coba perbarui sekali (SRS-S02).
-      try {
-        return await perbaruiSesi();
-      } catch {
-        return null;
-      }
-    }
+    // Pembaruan sesi sudah dicoba oleh `panggil`; 401 di sini berarti belum masuk.
+    if (galat instanceof GalatApi && galat.status === 401) return null;
     throw galat;
   }
 }
@@ -45,6 +46,15 @@ export function PenyediaSesi({ children }: { children: ReactNode }) {
     retry: false,
     staleTime: 5 * 60_000,
   });
+
+  // Sesi tak dapat diperbarui (penyegar kedaluwarsa/dicabut): tampilkan layar Masuk.
+  useEffect(
+    () =>
+      padaSesiBerakhir(() => {
+        if (klien.getQueryData(['saya'])) klien.setQueryData(['saya'], null);
+      }),
+    [klien],
+  );
 
   const mutasiMasuk = useMutation({
     mutationFn: ({ email, kataSandi }: { email: string; kataSandi: string }) =>
