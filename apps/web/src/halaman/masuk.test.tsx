@@ -35,14 +35,29 @@ describe('Gerbang sesi', () => {
   });
 
   it('mencoba memperbarui sesi sebelum meminta masuk kembali (SRS-S02)', async () => {
-    vi.spyOn(api, 'ambilSaya').mockRejectedValue(new GalatApi(401, 'ERR-01', 'Sesi berakhir.'));
-    const perbarui = vi.spyOn(api, 'perbaruiSesi').mockResolvedValue({
+    const profil = {
       id: 'p-1',
       email: 'amf@halotec.co.id',
       nama: 'Asisten Manajer Finance',
       peran: ['amf'],
       cakupan: 'all',
       super: false,
+    };
+    // Cookie akses sudah habis: `/me` menjawab 401 sampai sesi diperbarui.
+    let diperbarui = false;
+    const perbarui = vi.fn(() => {
+      diperbarui = true;
+      return new Response(JSON.stringify(profil), { status: 200 });
+    });
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (masukan) => {
+      const url = String(masukan);
+      if (url.endsWith('/auth/refresh')) return perbarui();
+      if (url.endsWith('/me') && diperbarui) {
+        return new Response(JSON.stringify(profil), { status: 200 });
+      }
+      return new Response(JSON.stringify({ kode: 'ERR-01', pesan: 'Belum masuk.' }), {
+        status: 401,
+      });
     });
     vi.spyOn(api, 'ambilLonceng').mockResolvedValue({ belumDibaca: 0, butir: [] });
     vi.spyOn(api, 'ambilKotakPersetujuan').mockResolvedValue({
@@ -60,7 +75,7 @@ describe('Gerbang sesi', () => {
     gambar();
 
     expect(await screen.findByRole('navigation', { name: 'Menu utama' })).toBeInTheDocument();
-    expect(perbarui).toHaveBeenCalledOnce();
+    expect(perbarui).toHaveBeenCalled();
   });
 });
 

@@ -32,29 +32,81 @@ export class GalatApi extends Error {
   }
 }
 
+/** Jalur yang tidak boleh memicu pembaruan sesi otomatis (mencegah putaran). */
+function jalurAuth(jalur: string): boolean {
+  return jalur.startsWith('/auth/');
+}
+
+/** Satu pembaruan sesi yang sedang berjalan, dipakai bersama semua permintaan. */
+let pembaruanBerjalan: Promise<boolean> | null = null;
+
+/** Pendengar yang diberi tahu saat sesi tidak dapat diperbarui lagi. */
+const pendengarSesiBerakhir = new Set<() => void>();
+
+/** Mendaftarkan pendengar sesi berakhir; mengembalikan fungsi pelepas. */
+export function padaSesiBerakhir(pendengar: () => void): () => void {
+  pendengarSesiBerakhir.add(pendengar);
+  return () => pendengarSesiBerakhir.delete(pendengar);
+}
+
+/**
+ * Memperbarui sesi lewat `POST /auth/refresh` (SRS-S02). Token penyegar diputar
+ * server dan sekali pakai, jadi permintaan yang bersamaan menunggu satu pembaruan
+ * yang sama agar tidak saling mencabut.
+ */
+function perbaruiSesiBersama(): Promise<boolean> {
+  pembaruanBerjalan ??= fetch(`${ALAMAT_API}/auth/refresh`, {
+    method: 'POST',
+    credentials: 'include',
+  })
+    .then((res) => res.ok)
+    .catch(() => false)
+    .finally(() => {
+      pembaruanBerjalan = null;
+    });
+  return pembaruanBerjalan;
+}
+
+async function bacaGalat(res: Response): Promise<GalatApi> {
+  let kode: string | null = null;
+  let pesan = `API menjawab ${res.status}`;
+  try {
+    const badan = (await res.json()) as { kode?: string; pesan?: string; message?: string };
+    kode = badan.kode ?? null;
+    pesan = badan.pesan ?? badan.message ?? pesan;
+  } catch {
+    // Jawaban tanpa JSON — pesan baku dipakai.
+  }
+  return new GalatApi(res.status, kode, pesan);
+}
+
 /**
  * Pemanggil API tunggal. Seluruh permintaan membawa cookie sesi (`credentials: 'include'`);
  * token tidak pernah disentuh JavaScript karena cookienya `httpOnly` (SRS-S02).
+ *
+ * Cookie akses hanya berumur 15 menit. Bila API menjawab 401, sesi diperbarui sekali
+ * lalu permintaan diulang; bila pembaruan gagal, pendengar sesi berakhir diberi tahu
+ * agar pengguna diarahkan ke layar Masuk.
  */
 async function panggil<T>(jalur: string, pilihan: RequestInit = {}): Promise<T> {
-  const res = await fetch(`${ALAMAT_API}${jalur}`, {
-    credentials: 'include',
-    headers: pilihan.body ? { 'content-type': 'application/json' } : undefined,
-    ...pilihan,
-  });
+  const kirim = () =>
+    fetch(`${ALAMAT_API}${jalur}`, {
+      credentials: 'include',
+      headers: pilihan.body ? { 'content-type': 'application/json' } : undefined,
+      ...pilihan,
+    });
 
-  if (!res.ok) {
-    let kode: string | null = null;
-    let pesan = `API menjawab ${res.status}`;
-    try {
-      const badan = (await res.json()) as { kode?: string; pesan?: string; message?: string };
-      kode = badan.kode ?? null;
-      pesan = badan.pesan ?? badan.message ?? pesan;
-    } catch {
-      // Jawaban tanpa JSON — pesan baku dipakai.
+  let res = await kirim();
+
+  if (res.status === 401 && !jalurAuth(jalur)) {
+    if (await perbaruiSesiBersama()) {
+      res = await kirim();
+    } else {
+      pendengarSesiBerakhir.forEach((pendengar) => pendengar());
     }
-    throw new GalatApi(res.status, kode, pesan);
   }
+
+  if (!res.ok) throw await bacaGalat(res);
 
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
