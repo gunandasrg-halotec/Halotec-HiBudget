@@ -23,6 +23,7 @@ import { GalatApi, ambilAkun, ubahLokasiAkun, type RingkasanAkun } from '../api'
 import { BungkusTabel, Catatan, Cip, Isian, Pilihan, Tabel, useToast } from '../komponen';
 import { usePenggunaMasuk } from '../tataletak/sesi';
 import { IsiHalaman, KepalaLayar } from './KepalaLayar';
+import { TombolImporCoa } from './akun/TombolImporCoa';
 
 function pesanGalat(e: unknown): string {
   return e instanceof GalatApi ? e.message : 'Permintaan gagal. Coba lagi.';
@@ -36,6 +37,7 @@ function LokasiAkun({ lokasi }: { lokasi: KodeLokasiAkun }) {
 export function HalamanAkun() {
   const saya = usePenggunaMasuk();
   const bolehUbah = bolehKemampuan(saya.peran as KodePeran[], saya.super, 'kelola_lokasi_akun');
+  const bolehImpor = bolehKemampuan(saya.peran as KodePeran[], saya.super, 'picu_sinkronisasi');
   const klien = useQueryClient();
   const { tampilkan } = useToast();
   const [cari, setCari] = useState('');
@@ -71,7 +73,12 @@ export function HalamanAkun() {
       <KepalaLayar
         judul="Daftar Akun (COA)"
         keterangan="Dibaca dari Mekari Jurnal — hanya-baca. HiBudget tidak membuat atau mengubah akun. Pusat biaya sudah melekat pada akun, sehingga anggaran tidak memakai dimensi tag tambahan."
-        aksi={<Cip ragam="info">Sumber: Jurnal · {sinkron}</Cip>}
+        aksi={
+          <div className="flex flex-wrap items-center gap-2">
+            <Cip ragam="info">Sumber: Jurnal · {sinkron}</Cip>
+            {bolehImpor ? <TombolImporCoa /> : null}
+          </div>
+        }
       />
 
       {error ? <Catatan ragam="bahaya">{pesanGalat(error)}</Catatan> : null}

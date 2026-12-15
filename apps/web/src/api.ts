@@ -364,6 +364,33 @@ export function ambilAkun(
   return panggil<DaftarAkun>(`/accounts${s ? `?${s}` : ''}`);
 }
 
+/** Hasil impor Daftar Akun dari berkas ekspor Jurnal (pratinjau atau sesudah diterapkan). */
+export interface HasilImporCoa {
+  diterapkan: boolean;
+  jumlahAkun: number;
+  jumlahKelompok: number;
+  kelompokBaru: number;
+  akunBaru: {
+    kode: string;
+    nama: string;
+    jenis: RingkasanAkun['type'];
+    kelompok: boolean;
+    lokasi: RingkasanAkun['location'];
+  }[];
+  akunBerubah: { kode: string; namaLama: string; namaBaru: string; perubahan: string[] }[];
+  akunTetap: number;
+  tidakDiBerkas: { kode: string; nama: string }[];
+  galat: string[];
+}
+
+/** `POST /accounts/import` — `terapkan: false` hanya memeriksa dan menampilkan pratinjau. */
+export function imporCoa(isiBase64: string, terapkan: boolean): Promise<HasilImporCoa> {
+  return panggil<HasilImporCoa>('/accounts/import', {
+    method: 'POST',
+    body: JSON.stringify({ isi: isiBase64, terapkan }),
+  });
+}
+
 export function ubahLokasiAkun(
   id: string,
   location: RingkasanAkun['location'],

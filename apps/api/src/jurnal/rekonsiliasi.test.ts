@@ -164,4 +164,21 @@ describe('Daftar akun (COA) 197 akun', () => {
     expect(akun.some((a) => a.kode === '4-10000')).toBe(true);
     expect(akun.find((a) => a.kode === '4-10000')?.jenis).toBe('revenue');
   });
+
+  it('baris tanpa indentasi yang tidak punya anak adalah akun rinci, bukan kelompok', async () => {
+    const { akun } = await bacaCoa(path.join(DATA, 'jurnal_chart_of_accounts_2026-12-12.xlsx'));
+    const cari = (kode: string) => akun.find((a) => a.kode === kode)!;
+    expect(cari('5-00000').kelompok).toBe(true);
+    expect(cari('5-30000').kelompok).toBe(true); // induk 5-31000 dst. menurut pola kode
+    expect(cari('5-40000')).toMatchObject({ kelompok: false, kodeKelompok: '5-40000' });
+    expect(cari('5-11000')).toMatchObject({ kelompok: false, kodeKelompok: '5-00000' });
+  });
+
+  it('menolak lembar yang bukan ekspor Daftar Akun', async () => {
+    const ExcelJS = (await import('exceljs')).default;
+    const buku = new ExcelJS.Workbook();
+    buku.addWorksheet('x').addRow(['Kode Akun', 'Nama']);
+    const isi = Buffer.from(await buku.xlsx.writeBuffer());
+    await expect(bacaCoa(isi)).rejects.toThrow(/bukan ekspor Daftar Akun/);
+  });
 });
