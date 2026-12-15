@@ -9,7 +9,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { GalatApi, ambilExcelAnggaran, imporExcelAnggaran, type HasilImporExcel } from '../../api';
 import { Catatan, Modal, Tombol, useToast } from '../../komponen';
 
-function keBase64(buf: ArrayBuffer): string {
+export function keBase64(buf: ArrayBuffer): string {
   let biner = '';
   const bytes = new Uint8Array(buf);
   for (let i = 0; i < bytes.length; i += 0x8000) {

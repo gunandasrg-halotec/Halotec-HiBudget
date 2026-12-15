@@ -118,3 +118,59 @@ describe('layar Daftar Akun (COA)', () => {
     expect(screen.queryByRole('combobox', { name: 'Lokasi 4-40100' })).not.toBeInTheDocument();
   });
 });
+
+describe('impor Daftar Akun dari Jurnal', () => {
+  const HASIL: api.HasilImporCoa = {
+    diterapkan: false,
+    jumlahAkun: 197,
+    jumlahKelompok: 30,
+    kelompokBaru: 30,
+    akunBaru: [
+      {
+        kode: '5-40000',
+        nama: 'Income Tax (PPh 22/23)',
+        jenis: 'cogs',
+        kelompok: false,
+        lokasi: 'bersama',
+      },
+    ],
+    akunBerubah: [
+      {
+        kode: '6-60101',
+        namaLama: 'Listrik',
+        namaBaru: 'Listrik Kantor Medan',
+        perubahan: ['nama'],
+      },
+    ],
+    akunTetap: 195,
+    tidakDiBerkas: [{ kode: '6-99999', nama: 'Akun Lama' }],
+    galat: [],
+  };
+
+  it('tombol impor hanya untuk pemegang hak sinkronisasi', async () => {
+    await gambar(profil({ peran: ['ama'] }));
+    expect(screen.queryByRole('button', { name: 'Impor COA dari Jurnal' })).not.toBeInTheDocument();
+  });
+
+  it('memeriksa berkas, menampilkan pratinjau, lalu menerapkan', async () => {
+    await gambar(profil({ peran: ['amf'] }));
+    const impor = vi
+      .spyOn(api, 'imporCoa')
+      .mockResolvedValueOnce(HASIL)
+      .mockResolvedValueOnce({ ...HASIL, diterapkan: true });
+    await userEvent.click(screen.getByRole('button', { name: 'Impor COA dari Jurnal' }));
+    const berkas = new File(['isi'], 'coa.xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+    await userEvent.upload(screen.getByLabelText('Berkas Daftar Akun (.xlsx)'), berkas);
+    const pratinjau = await screen.findByRole('region', { name: 'Pratinjau impor COA' });
+    expect(within(pratinjau).getByText('Income Tax (PPh 22/23)')).toBeInTheDocument();
+    expect(within(pratinjau).getByText('Listrik → Listrik Kantor Medan')).toBeInTheDocument();
+    expect(within(pratinjau).getByText(/6-99999 Akun Lama/)).toBeInTheDocument();
+    expect(impor).toHaveBeenLastCalledWith(expect.any(String), false);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Terapkan impor' }));
+    expect(impor).toHaveBeenLastCalledWith(expect.any(String), true);
+    expect(await screen.findByText(/COA diimpor — 1 akun baru, 1 diperbarui/)).toBeInTheDocument();
+  });
+});

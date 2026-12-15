@@ -5,6 +5,17 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### Impor Daftar Akun (COA) dari berkas ekspor Jurnal (ENT-05, ENT-06, FR-02, BR-04)
+
+- `POST /accounts/import` (hak `picu_sinkronisasi`): berkas `.xlsx` ekspor Daftar Akun Jurnal
+  (base64). `terapkan: false` memeriksa dan memberi pratinjau akun baru, berubah, tetap, dan yang
+  tidak ada di berkas; `terapkan: true` menulis kelompok dan akun dalam satu transaksi dengan satu
+  baris audit `akun.coa_diimpor`. Tidak menghapus akun dan tidak mengubah lokasi akun yang ada;
+  akun baru diberi lokasi tebakan dari nama (Medan/Jakarta/Bersama).
+- Layar Daftar Akun: tombol "Impor COA dari Jurnal" dengan modal pratinjau lalu terapkan.
+- `bacaCoa` menerima isi berkas, memeriksa kepala kolom, dan tidak lagi menandai baris tunggal
+  tanpa anak (mis. `5-40000 Income Tax (PPh 22/23)`) sebagai kelompok.
+
 ### US-75 — Aktivasi, Setel ulang, dan Tautan tidak berlaku (FR-44f, FR-44g)
 
 - `HalamanAktivasi` memakai tata letak akses untuk keadaan memeriksa tautan, borang, berhasil, dan

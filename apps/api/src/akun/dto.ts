@@ -15,3 +15,10 @@ export class DtoSaringanAkun extends createZodDto(skemaSaringanAkun) {}
 
 export const skemaUbahLokasi = z.object({ location: skemaKodeLokasiAkun });
 export class DtoUbahLokasi extends createZodDto(skemaUbahLokasi) {}
+
+/** Impor COA: berkas `.xlsx` ekspor Daftar Akun Jurnal dikirim sebagai base64. */
+export const skemaImporCoa = z.object({
+  isi: z.string().min(1, 'Berkas kosong.'),
+  terapkan: z.boolean().default(false),
+});
+export class DtoImporCoa extends createZodDto(skemaImporCoa) {}
