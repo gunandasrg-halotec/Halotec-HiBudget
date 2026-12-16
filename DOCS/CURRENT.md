@@ -11,7 +11,9 @@ sini tidak berlaku untuk implementasi.
 | Backlog & Sprint | `planning/Backlog_dan_Sprint_HiBudget_v1.0.md` | 1.0 (rev. 1) | SELESAI — US-01 … US-68 dibangun, S1–S9 diterapkan ke produksi 13 Des 2026 | 2026-12-13 |
 | Backlog perbaikan | `planning/Backlog_Perbaikan_HiBudget.md` | 1.0 | BERLAKU — PB-01 … PB-11 untuk Claude Code | 2026-12-13 |
 | Backlog Sprint 10 | `planning/Sprint_10_Backlog_HiBudget.md` | 1.0 | SELESAI — US-69 … US-72 digabung lewat PR #58 | 2026-12-14 |
-| Backlog Sprint 11 | `planning/Sprint_11_Backlog_HiBudget.md` | 1.0 | BERLAKU — US-73 … US-75 untuk Claude Code | 2026-12-14 |
+| Backlog Sprint 11 | `planning/Sprint_11_Backlog_HiBudget.md` | 1.0 | SELESAI — US-73 … US-75 tercatat di `CHANGELOG.md` | 2026-12-14 |
+| Backlog Sprint 12 | `planning/Sprint_12_Backlog_HiBudget.md` | 1.0 | BERLAKU — US-76 … US-78 untuk Claude Code (connector MCP Jurnal mekari-halotec) | 2026-12-16 |
+| Panduan connector | `guides/Connector_Mekari_Halotec.md` | — | BERLAKU — MCP Jurnal (connector mekari-halotec): endpoint, autentikasi, batas akses | 2026-12-16 |
 | Catatan serah terima | `handover/2026-12-13_catatan-arsitek-sprint-1-9.md` | — | Rangkuman pembangunan dan penerapan Sprint 1–9 dari sesi Claude Code | 2026-12-13 |
 | Dataset | lihat `data/README.md` | — | — | — |
 
@@ -75,3 +77,4 @@ sini tidak berlaku untuk implementasi.
 | 2026-12-14 | **Sprint 10 (perbaikan setelah review)**: K-42 (kode acuan tidak ditampilkan), K-43 (lihat/sembunyikan kata sandi). PRD v1.0 rev. 11, SRS v1.0 rev. 12, mockup v1.0 rev. 2; backlog Sprint 10 diterbitkan. |
 | 2026-12-14 | Desain layar akses (K-44): Mockup rev. 3, PRD rev. 12, SRS rev. 13, Backlog Sprint 11 (US-73 … US-75). |
 | 2026-12-14 | K-45: satu sprint satu PR, tiap US satu commit; Backlog Sprint 11 dan backlog induk disesuaikan. |
+| 2026-12-16 | MCP Jurnal terbit sebagai connector mekari-halotec: panduan `guides/Connector_Mekari_Halotec.md` dan Backlog Sprint 12 (US-76 … US-78) ditambahkan. Sprint 11 ditandai selesai. |
