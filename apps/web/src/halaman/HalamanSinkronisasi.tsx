@@ -225,7 +225,7 @@ export function HalamanSinkronisasi() {
                 ? 'Impor CSV terbaru — sinkron MCP berikutnya mengambil alih'
                 : 'MCP tidak tersedia — memakai berkas buku besar'
               : s.tersedia
-                ? 'MCP terhubung — sinkron otomatis'
+                ? 'MCP tersedia — sinkron otomatis'
                 : adaData
                   ? 'MCP tidak tersedia — memakai data sinkron terakhir'
                   : 'MCP tidak tersedia dan belum ada data realisasi'

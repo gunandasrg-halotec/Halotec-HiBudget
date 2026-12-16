@@ -5,6 +5,34 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-78 — Konfigurasi produksi dan pesan ketersediaan (FR-37, K-42)
+
+- `deploy.yml` dan `compose.prod.yml` meneruskan `MCP_JURNAL_URL` dan `MCP_JURNAL_TOKEN` dari
+  _repository secrets_ ke `.env` server dan kontainer API (opsional, pola `SMTP_*`); `.env.example`
+  diperbarui.
+- Pesan tak tersedia memakai bahasa pengguna tanpa nama variabel, alamat, atau token. Log server
+  memuat sebab teknis dan membedakan token salah (404/401), server tak terjangkau, dan galat sumber;
+  keadaan ketersediaan hanya dicatat saat berubah.
+- Lencana sumber menampilkan "MCP tersedia — sinkron otomatis" dan tombol "Sinkronkan sekarang"
+  aktif saat Jurnal tersedia; mode cadangan tidak berubah.
+- Galat tak terduga dari pemetaan dibungkus menjadi galat sumber berpesan pengguna.
+
+### US-77 — Metode realisasi `JurnalGatewayMcp` (FR-31 … FR-35a, RUL-32)
+
+- Laba rugi, saldo bank, dan pengeluaran kas dihitung dari buku besar Mekari per bulan dengan
+  aturan yang sama seperti impor CSV; derau pecahan angka mentah dibulatkan ke sen.
+- Invoice penjualan (satu entri per baris, total bersama pajak, sisa pembulatan ke baris terakhir),
+  penerimaan pembayaran (per alokasi invoice), perolehan aset, umur piutang dan hutang per dokumen.
+- Fixture contoh respons dan uji e2e sinkronisasi dengan server MCP palsu lokal; uji tidak memanggil
+  server produksi. Tool `profit_loss_list` dan `bank_summary_bank_summary` tidak dipakai (lihat
+  `DOCS/issues/2026-12-16_temuan-awal-sprint-12-connector-mekari.md`).
+
+### US-76 — `JurnalGatewayMcp` tersambung ke connector mekari-halotec (SRS-I01, SRS-I02)
+
+- Klien MCP (Streamable HTTP) dengan daftar izin tool baca, timeout, retry 429/5xx berbackoff
+  (404 tidak diulang), antrean satu per satu, paginasi, dan penyamaran token.
+- Tanpa `MCP_JURNAL_URL`/`MCP_JURNAL_TOKEN` perilaku tetap: modul realisasi nonaktif (FR-37).
+
 ### Impor Daftar Akun (COA) dari berkas ekspor Jurnal (ENT-05, ENT-06, FR-02, BR-04)
 
 - `POST /accounts/import` (hak `picu_sinkronisasi`): berkas `.xlsx` ekspor Daftar Akun Jurnal

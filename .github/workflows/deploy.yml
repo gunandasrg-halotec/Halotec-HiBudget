@@ -4,7 +4,8 @@
 # GitHub Secrets yang dibutuhkan:
 #   SSH_HOST, SSH_USER, SSH_PRIVATE_KEY, SSH_KNOWN_HOSTS
 #   DB_HOST, DB_NAME, DB_USER, DB_PASSWORD, JWT_SECRET
-# Opsional: DB_PORT, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM, SEED_ADMIN_EMAIL
+# Opsional: DB_PORT, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM, SEED_ADMIN_EMAIL,
+#           MCP_JURNAL_URL, MCP_JURNAL_TOKEN (tanpa keduanya, realisasi Jurnal nonaktif dan impor CSV jadi cadangan)
 name: Deploy produksi
 
 on:
@@ -83,16 +84,19 @@ jobs:
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
           SMTP_FROM: ${{ secrets.SMTP_FROM }}
+          MCP_JURNAL_URL: ${{ secrets.MCP_JURNAL_URL }}
+          MCP_JURNAL_TOKEN: ${{ secrets.MCP_JURNAL_TOKEN }}
           SEED_ADMIN_EMAIL: ${{ secrets.SEED_ADMIN_EMAIL }}
         run: |
-          for v in DB_HOST DB_NAME DB_USER DB_PASSWORD JWT_SECRET; do
+          for v in DB_HOST DB_NAME DB_USER DB_PASSWORD JWT_SECRET MCP_JURNAL_URL MCP_JURNAL_TOKEN; do
             case "${!v}" in *"'"*|*$'\n'*) echo "::error::$v tidak boleh berisi kutip tunggal atau baris baru"; exit 1;; esac
           done
           case "$DB_USER$DB_PASSWORD" in *[@:/?#%]*)
             echo "::error::DB_USER/DB_PASSWORD berisi karakter yang merusak DATABASE_URL (@ : / ? # %)"; exit 1;; esac
           {
             for v in DB_HOST DB_PORT DB_NAME DB_USER DB_PASSWORD JWT_SECRET \
-                     SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASS SMTP_FROM SEED_ADMIN_EMAIL; do
+                     SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASS SMTP_FROM \
+                     MCP_JURNAL_URL MCP_JURNAL_TOKEN SEED_ADMIN_EMAIL; do
               # Kutip tunggal: Compose membaca nilai apa adanya tanpa interpolasi.
               if [ -n "${!v}" ]; then printf "%s='%s'\n" "$v" "${!v}"; fi
             done

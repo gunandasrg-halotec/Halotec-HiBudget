@@ -145,7 +145,7 @@ describe('Sinkronisasi Jurnal (US-51)', () => {
   it('menampilkan sumber, pembaruan terakhir, periode, data, dan riwayat', async () => {
     await gambar(profil('amf'), status());
     expect(screen.getByText('MCP Jurnal')).toBeInTheDocument();
-    expect(screen.getByText('MCP terhubung — sinkron otomatis')).toBeInTheDocument();
+    expect(screen.getByText('MCP tersedia — sinkron otomatis')).toBeInTheDocument();
     expect(screen.getAllByText('Jan–Mar 2027').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Daftar akun (COA)')).toBeInTheDocument();
     expect(screen.getByText('96 invoice')).toBeInTheDocument();
@@ -163,6 +163,13 @@ describe('Sinkronisasi Jurnal (US-51)', () => {
     expect(await screen.findByText('Sinkron selesai.')).toBeInTheDocument();
   });
 
+  it('MCP tersedia: lencana "tersedia" dan tombol Sinkronkan sekarang aktif (US-78)', async () => {
+    await gambar(profil('gaf'), status());
+    expect(screen.getByText('MCP tersedia — sinkron otomatis')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sinkronkan sekarang' })).toBeEnabled();
+    expect(screen.queryByText(/MCP Jurnal tidak tersedia\./)).not.toBeInTheDocument();
+  });
+
   it('Direktur (Super User) memicu; peran tanpa hak tidak melihat tombol', async () => {
     await gambar(profil('dir', { super: true }), status());
     expect(screen.getByRole('button', { name: 'Sinkronkan sekarang' })).toBeEnabled();
@@ -173,11 +180,15 @@ describe('Sinkronisasi Jurnal (US-51)', () => {
       profil('gaf'),
       status({
         tersedia: false,
-        pesanTakTersedia: 'MCP Jurnal belum dikonfigurasi (JURNAL_MCP_URL kosong).',
+        pesanTakTersedia:
+          'Sambungan ke Mekari Jurnal belum diatur. Hubungi pengelola sistem; sementara itu gunakan impor berkas.',
         riwayat: [{ ...RUN, status: 'gagal', galat: 'MCP Jurnal tidak tersedia.', counts: null }],
       }),
     );
     expect(screen.getByText(/MCP Jurnal tidak tersedia\./, { selector: 'b' })).toBeInTheDocument();
+    // Pesan untuk pengguna: tanpa nama variabel, alamat, atau token (K-42, US-78).
+    expect(screen.getByText(/Sambungan ke Mekari Jurnal belum diatur/)).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/MCP_JURNAL|JURNAL_MCP|https?:\/\/|Bearer/);
     expect(
       screen.getByText(/penyusunan dan persetujuan anggaran tetap berjalan/),
     ).toBeInTheDocument();
