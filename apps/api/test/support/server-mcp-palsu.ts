@@ -26,7 +26,7 @@ export class ServerMcpPalsu {
   private server: Server | null = null;
   private readonly hitung = new Map<string, number>();
 
-  constructor(private readonly token: string) {}
+  constructor(public token: string) {}
 
   async mulai(): Promise<string> {
     this.server = createServer((req, res) => void this.tangani(req, res));

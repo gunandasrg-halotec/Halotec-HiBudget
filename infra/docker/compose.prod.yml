@@ -10,7 +10,8 @@
 #
 # Variabel wajib di .env (ditulis oleh alur .github/workflows/deploy.yml dari GitHub Secrets):
 #   DB_HOST, DB_NAME, DB_USER, DB_PASSWORD, JWT_SECRET
-# Opsional: DB_PORT, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM, SEED_ADMIN_EMAIL
+# Opsional: DB_PORT, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM, SEED_ADMIN_EMAIL,
+#           MCP_JURNAL_URL, MCP_JURNAL_TOKEN
 
 name: hibudget
 
@@ -29,6 +30,8 @@ x-api-env: &api-env
   SMTP_USER: ${SMTP_USER:-}
   SMTP_PASS: ${SMTP_PASS:-}
   SMTP_FROM: ${SMTP_FROM:-}
+  MCP_JURNAL_URL: ${MCP_JURNAL_URL:-}
+  MCP_JURNAL_TOKEN: ${MCP_JURNAL_TOKEN:-}
 
 services:
   # PostgreSQL 17 khusus HiBudget (SRS-O01). Dipakai bila DB_HOST=db.

@@ -15,6 +15,7 @@ import {
   JurnalTidakTersedia,
   type JurnalGateway,
 } from '../jurnal/gateway/antarmuka.js';
+import { JurnalMcpGalat } from '../jurnal/gateway/galat-mcp.js';
 import { SalinanRealisasiService } from '../realisasi/salinan.service.js';
 import { PenjadwalSinkron } from './penjadwal.js';
 
@@ -196,7 +197,7 @@ export class SinkronisasiService {
         e instanceof JurnalTidakTersedia
           ? e.message
           : `Sinkronisasi gagal: ${e instanceof Error ? e.message : String(e)}`;
-      this.log.error(pesan);
+      this.log.error(this.rincianLog(e, pesan));
       await this.prisma.sinkronisasiRun.update({
         where: { id: runId },
         data: { status: 'gagal', finishedAt: new Date(), error: pesan },
@@ -210,6 +211,25 @@ export class SinkronisasiService {
         summary: `Sinkronisasi Jurnal gagal: ${pesan}`,
       });
     }
+  }
+
+  /** Log server memuat sebab teknis (token salah, tidak terjangkau, …); layar hanya pesan pengguna. */
+  private rincianLog(e: unknown, pesan: string): string {
+    return e instanceof JurnalMcpGalat ? `[${e.sebab}] ${e.detail}` : pesan;
+  }
+
+  private sebabTerakhirDicatat: string | null = null;
+
+  /** Mencatat ke log hanya saat keadaan ketersediaan berubah, agar polling layar tidak membanjiri log. */
+  private catatKetersediaan(e: unknown | null): void {
+    const sebab = e === null ? null : e instanceof JurnalMcpGalat ? e.sebab : 'tidak_tersedia';
+    if (sebab === this.sebabTerakhirDicatat) return;
+    this.sebabTerakhirDicatat = sebab;
+    if (e === null) this.log.log('MCP Jurnal tersedia.');
+    else
+      this.log.warn(
+        `MCP Jurnal tidak tersedia ${this.rincianLog(e, e instanceof Error ? e.message : String(e))}`,
+      );
   }
 
   private async bacaRun(id: string): Promise<RunSinkron> {
@@ -284,9 +304,11 @@ export class SinkronisasiService {
     let pesan: string | null = null;
     try {
       await this.gateway.periksaKetersediaan();
+      this.catatKetersediaan(null);
     } catch (e) {
       tersedia = false;
       pesan = e instanceof Error ? e.message : 'MCP Jurnal tidak tersedia.';
+      this.catatKetersediaan(e);
     }
     const [runs, berhasil, berjalan] = await Promise.all([
       this.prisma.sinkronisasiRun.findMany({

@@ -2,7 +2,8 @@
  * US-77 — sinkronisasi realisasi lewat JurnalGatewayMcp ke server MCP palsu lokal.
  * Uji ini tidak pernah memanggil server MCP produksi (alamat dan token hanya milik server palsu).
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { Logger } from '@nestjs/common';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { JURNAL_GATEWAY } from '../src/jurnal/gateway/antarmuka.js';
 import { JurnalGatewayMcp } from '../src/jurnal/gateway/mcp.js';
 import { SalinanRealisasiService } from '../src/realisasi/salinan.service.js';
@@ -146,5 +147,35 @@ describe('US-77 sinkron lewat MCP palsu', () => {
     expect(await l.prisma.realisasiInvoice.count()).toBe(sebelum);
     const audit = await l.prisma.logAudit.findMany({ where: { entityId: run.id } });
     expect(JSON.stringify(audit)).not.toContain(TOKEN);
+  });
+});
+
+describe('US-78 ketersediaan dan pesan', () => {
+  it('layar mendapat pesan pengguna, log server membedakan token salah dari galat sumber', async () => {
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const tersedia = await sinkron.status();
+    expect(tersedia.tersedia).toBe(true);
+
+    const asli = server.token;
+    server.token = 'token-lain-000000000';
+    const salah = await sinkron.status();
+    server.token = asli;
+    expect(salah.tersedia).toBe(false);
+    expect(salah.pesanTakTersedia).toMatch(/Akses ke Mekari Jurnal ditolak/);
+    expect(salah.pesanTakTersedia).not.toMatch(/MCP_JURNAL|https?:|token|404/i);
+
+    server.gangguan = () => ({ http: 503 });
+    const mati = await sinkron.status();
+    server.gangguan = () => undefined;
+    expect(mati.pesanTakTersedia).toMatch(/galat/i);
+
+    const log = warn.mock.calls.map((c) => String(c[0])).join('\n');
+    expect(log).toContain('[token_salah]');
+    expect(log).toContain('[galat_sumber]');
+    expect(log).not.toContain(TOKEN);
+    warn.mockRestore();
+
+    // pulih: status kembali tersedia
+    expect((await sinkron.status()).tersedia).toBe(true);
   });
 });

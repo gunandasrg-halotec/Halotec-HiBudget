@@ -92,6 +92,15 @@ describe('JurnalGatewayMcp — US-76 (server MCP palsu)', () => {
     expect(server.panggilan[0]!.args).toEqual({ include_archive: false });
   });
 
+  it('bentuk jawaban tak terduga menjadi galat sumber berpesan pengguna, bukan teks mentah', async () => {
+    server.jawaban.accounts_list = { tidak: 'dikenal' };
+    const e = await g.daftarAkun().catch((x: unknown) => x);
+    expect(e).toBeInstanceOf(JurnalMcpGalat);
+    expect((e as JurnalMcpGalat).sebab).toBe('galat_sumber');
+    expect((e as JurnalMcpGalat).message).not.toMatch(/undefined|TypeError|filter/);
+    expect((e as JurnalMcpGalat).detail).toMatch(/daftarAkun/);
+  });
+
   it('daftarProduk menelusuri semua halaman dan memetakan kategori', async () => {
     server.jawaban.products_list = (a) => ({
       products: [

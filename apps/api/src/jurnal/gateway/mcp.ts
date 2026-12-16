@@ -3,6 +3,7 @@
 // Seluruhnya baca: HiBudget tidak pernah menulis ke Jurnal (BR-14).
 import { Injectable } from '@nestjs/common';
 import {
+  JurnalTidakTersedia,
   type HutangTagihan,
   type InvoicePenjualan,
   type JurnalGateway,
@@ -58,6 +59,20 @@ const UMUR_CACHE_MS = 3 * 60_000;
 const awalBulan = (t: number, b: number) => new Date(Date.UTC(t, b - 1, 1, 12));
 const akhirBulan = (t: number, b: number) => new Date(Date.UTC(t, b, 0, 12));
 
+const METODE_GATEWAY = [
+  'periksaKetersediaan',
+  'daftarAkun',
+  'labaRugiBulanan',
+  'invoicePenjualan',
+  'penerimaanPembayaran',
+  'saldoBank',
+  'perolehanAset',
+  'pengeluaranKas',
+  'umurPiutang',
+  'umurHutang',
+  'daftarProduk',
+] as const;
+
 @Injectable()
 export class JurnalGatewayMcp implements JurnalGateway {
   readonly nama = 'mcp' as const;
@@ -67,6 +82,23 @@ export class JurnalGatewayMcp implements JurnalGateway {
   /** `undefined` membaca konfigurasi dari lingkungan; `null` memaksa "belum dikonfigurasi". */
   constructor(klien?: KlienMcpJurnal | null) {
     this.klien = klien === undefined ? KlienMcpJurnal.dariEnv() : klien;
+    // Galat tak terduga (mis. bentuk jawaban berubah) tidak boleh bocor ke layar sebagai teks mentah.
+    for (const nama of METODE_GATEWAY) {
+      const asli = this[nama].bind(this) as (...a: unknown[]) => Promise<unknown>;
+      (this as unknown as Record<string, unknown>)[nama] = async (...a: unknown[]) => {
+        try {
+          return await asli(...a);
+        } catch (e) {
+          throw e instanceof JurnalTidakTersedia
+            ? e
+            : new JurnalMcpGalat(
+                'galat_sumber',
+                PESAN_GALAT_SUMBER,
+                `Jawaban Mekari tidak dapat diproses di ${nama}: ${e instanceof Error ? e.message : String(e)}`,
+              );
+        }
+      };
+    }
   }
 
   private pakai(): KlienMcpJurnal {
