@@ -1,8 +1,8 @@
 # SRS — HiBudget v1.0
 
-**Status** : BERLAKU — dasar implementasi, **disesuaikan dengan keadaan terbangun** · **Tanggal** : 2026-12-14 · **Penyusun** : Arsitek (sesi perencanaan)
+**Status** : BERLAKU — dasar implementasi, **disesuaikan dengan keadaan terbangun** · **Tanggal** : 2026-12-17 · **Penyusun** : Arsitek (sesi perencanaan)
 **Acuan** : PRD HiBudget v1.0 (`product/PRD_HiBudget_v1.0.md`) · Mockup v1.0 (`design/mockup/index.html`)
-**Keputusan terkait** : `decisions/Catatan_Keputusan_Arah_Produk_HiBudget.md` (K-01 … K-27)
+**Keputusan terkait** : `decisions/Catatan_Keputusan_Arah_Produk_HiBudget.md` (K-01 … K-46)
 
 > **Urutan acuan (K-01).** Mockup adalah acuan utama perilaku dan tampilan; PRD menjelaskan kebutuhan;
 > SRS ini menetapkan detail teknis yang tidak tergambar di mockup. Bila SRS bertentangan dengan mockup,
@@ -137,21 +137,21 @@ Minggu disimpan `smallint 1..4` (K-11).
 | Entitas | Kolom inti | Catatan | FR |
 | :--- | :--- | :--- | :--- |
 | **ENT-05 `account`** | `code` unik, `name`, `type` (`revenue`,`cogs`,`opex`,`other_income`,`other_expense`,`asset`,`liability`,`equity`), `group_code`, `is_active`, `jurnal_id`, `synced_at`, **`location`** (`medan`,`jakarta`,`bersama`) | Salinan COA Jurnal, hanya-baca di HiBudget (BR-04). `group_code` mengikuti kelompok `IS (Rp)`. `location` dipelihara di HiBudget (bukan dari Jurnal) dan menegakkan cakupan Staff Finance (K-29) | FR-02, FR-05a, FR-06a |
-| **ENT-06 `account_group`** | `code` unik, `name`, `section` (`hpp`,`opex`,`lain`,`revenue`), `sort` | Kelompok tampilan pada laba rugi dan dasbor (FR-48) | FR-07, FR-48 |
+| **ENT-06 `account_group`** | `code` unik, `name`, `section` (`hpp`,`opex`,`lain`,`revenue`), `sort` | Kelompok tampilan pada laba rugi dan dasbor (FR-48). Diisi juga oleh impor COA (API-06a). Aturan kelompok: baris tanpa indentasi yang tidak punya anak berindentasi dan bukan induk menurut pola kode adalah **akun rinci**, bukan kelompok (mis. `5-40000 Income Tax (PPh 22/23)`) | FR-07, FR-48, FR-02a |
 | **ENT-07 `project`** | `code` unik, `name`, `start_year`, `jurnal_product_id` (nullable), `jurnal_product_category`, `revenue_account_id` | Proyek Committed Work/Leads belum tentu ada di Jurnal (K-16) | FR-03 |
 | **ENT-08 `project_year`** | `project_id`, `fiscal_year_id`, `category` (`carry_over`,`contracted`,`committed`,`leads`) unik per pasangan | Kategori per tahun anggaran (K-26) | FR-04 |
 | **ENT-09 `project_budget_line`** | `project_year_id`, `month`, `amount` | Nilai anggaran yang melekat pada proyek; ikut berpindah saat kategori berubah (FR-04a) | FR-04a |
 | **ENT-10 `capex_item`** | `code`, `name`, `asset_category` | Ditambah di HiBudget, tanpa penyusutan (K-10) | FR-09 |
 | **ENT-11 `cash_rule`** | `label`, `timing` (lihat RUL-04), `is_capex`, `sort`, `is_active` | Dapat ditambah/diubah/dihapus (K-25) | FR-17, FR-17a |
 | **ENT-12 `cash_rule_account`** | `cash_rule_id`, `account_id` | Satu aturan mencakup banyak akun; satu akun idealnya satu aturan — pelanggaran diperingatkan, tidak dilarang | FR-17a |
-| **ENT-13 `revenue_collection_rule`** | `fiscal_year_id`, `category`, `timing` | Aturan penagihan per kategori pendapatan | FR-18 |
+| **ENT-13 `revenue_collection_rule`** | `fiscal_year_id`, `category`, `timing` | Aturan penagihan per kategori penjualan | FR-18 |
 
 ### 4.3 Dokumen anggaran tahunan
 
 | Entitas | Kolom inti | Catatan | FR |
 | :--- | :--- | :--- | :--- |
 | **ENT-14 `annual_budget`** | `fiscal_year_id`, `version`, `status` (`draf`,`diajukan`,`berlaku`,`ditutup`), `submitted_at/by`, `approved_gaf_at/by`, `approved_dir_at/by`, `closed_at/by`, `reopened_reason` | Satu versi `berlaku` per tahun (BR-01); siklus K-24 | FR-11, FR-14j |
-| **ENT-15 `annual_budget_line`** | `annual_budget_id`, `account_id`, `category` (nullable; wajib untuk akun pendapatan), `month`, `amount`, `note` | Unik per (dokumen, akun, kategori, bulan) | FR-06, FR-08, FR-10 |
+| **ENT-15 `annual_budget_line`** | `annual_budget_id`, `account_id`, `category` (nullable; wajib untuk akun penjualan), `month`, `amount`, `note` | Unik per (dokumen, akun, kategori, bulan) | FR-06, FR-08, FR-10 |
 | **ENT-16 `capex_line`** | `annual_budget_id`, `capex_item_id`, `month`, `amount` | Memo di luar laba rugi (FR-14b) | FR-09 |
 
 ### 4.4 Anggaran kas tahunan (bagian dokumen tahunan, K-18)
@@ -189,8 +189,8 @@ Semua memiliki `source` (`mcp`|`csv`) dan `sync_run_id`.
 | Entitas | Kolom inti | Dipakai oleh | FR |
 | :--- | :--- | :--- | :--- |
 | **ENT-27 `real_account_month`** | `fiscal_year_id`, `account_id`, `month`, `amount` | Anggaran vs realisasi, dasbor biaya, laba rugi realisasi | FR-31, FR-38 |
-| **ENT-28 `real_invoice`** | `number`, `issue_date`, `customer`, `jurnal_product_id`, `account_id`, `amount`, `paid_amount`, `project_id` (hasil pemetaan) | Pendapatan basis invoice, per kategori/proyek | FR-32, FR-55 |
-| **ENT-29 `real_payment`** | `paid_date`, `invoice_number`, `amount`, `bank_account` | Pendapatan basis kas, penerimaan kas mingguan | FR-33, FR-34 |
+| **ENT-28 `real_invoice`** | `number`, `issue_date`, `customer`, `jurnal_product_id`, `account_id`, `amount` (**termasuk PPN**, K-53), `tax_amount` (porsi PPN, informasi; DPP = `amount` − `tax_amount`), `paid_amount`, `project_id` (hasil pemetaan) | Penjualan basis invoice, per kategori/proyek | FR-32, FR-55 |
+| **ENT-29 `real_payment`** | `paid_date`, `invoice_number`, `amount`, `bank_account` | Penjualan basis kas, penerimaan kas mingguan | FR-33, FR-34 |
 | **ENT-30 `real_bank_balance`** | `bank_account`, `as_of_date`, `balance` | Saldo kas proyeksi vs realisasi | FR-34, FR-50 |
 | **ENT-31 `real_capex`** | `asset_name`, `acquired_date`, `amount`, `capex_item_id` (nullable) | Realisasi CAPEX. **(terbangun)** `capex_item_id` hanya terisi lewat kecocokan nama aset dengan item CAPEX; selebihnya dibiarkan kosong | FR-35 |
 | **ENT-32 `ar_open`** | `snapshot_date`, `granularity` (`invoice`,`customer`), `invoice_number` (kosong bila per pelanggan), `invoice_date`, `due_date`, `customer`, `amount`, `outstanding` | Saldo piutang awal kas tahunan, invoice terbuka kas mingguan | FR-35a, FR-14e, FR-18 |
@@ -212,8 +212,8 @@ Semua memiliki `source` (`mcp`|`csv`) dan `sync_run_id`.
 Seluruh aturan di bawah diterapkan di lapisan domain API (SRS-A03) dan diuji satuan.
 
 ### 5.1 Laba rugi anggaran (FR-07, FR-14b)
-- **RUL-01** `total_pendapatan[m] = Σ annual_budget_line(account.type=revenue)[m]` atas seluruh kategori (BR-11).
-- **RUL-02** `laba_kotor[m] = total_pendapatan[m] − total_hpp[m]`; `laba_operasional[m] = laba_kotor[m] − total_opex[m]`; `laba_sebelum_pajak[m] = laba_operasional[m] + pendapatan_lain[m] − beban_lain[m]` (BR-15).
+- **RUL-01** `total_penjualan[m] = Σ annual_budget_line(account.type=revenue)[m]` atas seluruh kategori (BR-11).
+- **RUL-02** `laba_kotor[m] = total_penjualan[m] − total_hpp[m]`; `laba_operasional[m] = laba_kotor[m] − total_opex[m]`; `laba_sebelum_pajak[m] = laba_operasional[m] + penjualan_lain[m] − beban_lain[m]` (BR-15).
 - **RUL-03** CAPEX tidak masuk laba rugi; ditampilkan sebagai baris memo (FR-14b).
 
 ### 5.2 Aturan waktu kas (FR-17, K-25)
@@ -236,8 +236,8 @@ Seluruh aturan di bawah diterapkan di lapisan domain API (SRS-A03) dan diuji sat
 - **RUL-08** `penerimaan[m] = B1[m] + B2[m] + B3[m]`, dengan B1 jadwal penagihan `ar_open`, B2 jadwal penerimaan `planned_invoice`, B3 penerimaan lain (bunga dari anggaran + baris manual).
 - **RUL-09** `pengeluaran[m] = D1[m] + D2[m] + D3[m] + D4[m]`, dengan D1 jadwal pembayaran `ap_open`, D2 hasil RUL-05 (tanpa `nonkas`), D3 CAPEX menurut aturan `is_capex`, D4 baris manual (pajak dan setoran lain).
 - **RUL-10** `saldo_akhir[m] = saldo_awal[m] + penerimaan[m] − pengeluaran[m]` (BR-06).
-- **RUL-11** Memo piutang: `piutang[m] = piutang[m−1] + total_pendapatan[m] − (B1[m] + B2[m])`, dengan `piutang[0] = Σ ar_open.outstanding`. Nilai Desember menjadi saldo awal piutang tahun berikutnya (BR-20).
-- **RUL-12** Tiap kategori pendapatan membandingkan `Σ planned_invoice.amount` dengan anggaran pendapatan kategori tersebut dan menampilkan selisihnya (FR-14e).
+- **RUL-11** Memo piutang: `piutang[m] = piutang[m−1] + total_penjualan[m] − (B1[m] + B2[m])`, dengan `piutang[0] = Σ ar_open.outstanding`. Nilai Desember menjadi saldo awal piutang tahun berikutnya (BR-20).
+- **RUL-12** Tiap kategori penjualan membandingkan `Σ planned_invoice.amount` dengan target penjualan kategori tersebut dan menampilkan selisihnya (FR-14e).
 
 ### 5.4 Anggaran kas mingguan (FR-15–FR-21, K-11)
 - **RUL-13** Minggu: 1 = tanggal 1–7, 2 = 8–14, 3 = 15–21, 4 = 22–akhir bulan.
@@ -249,17 +249,17 @@ Seluruh aturan di bawah diterapkan di lapisan domain API (SRS-A03) dan diuji sat
 
 ### 5.5 Realisasi dan serapan
 - **RUL-19** Realisasi akrual per akun per bulan diambil apa adanya dari `real_account_month` (FR-31).
-- **RUL-20** Realisasi pendapatan basis invoice = Σ `real_invoice.amount` menurut bulan terbit; basis kas = Σ `real_payment.amount` menurut tanggal bayar (BR-05).
+- **RUL-20** Realisasi penjualan basis invoice = Σ `real_invoice.amount` (termasuk PPN) menurut bulan terbit; **penjualan tanpa PPN (DPP)** = Σ (`amount` − `tax_amount`) dan dipakai untuk RUL-22, RUL-23, dan RUL-24 (K-54); basis kas = Σ `real_payment.amount` menurut tanggal bayar (BR-05).
 - **RUL-21** Piutang terbuka = saldo piutang awal tahun (`ar_open`) + invoice yang terbit − seluruh kas diterima, sampai akhir periode (BR-17).
-- **RUL-27** **Omzet** = Σ `real_payment.amount` pada periode, dipecah menurut tahun terbit invoice yang dilunasi. Tahun diambil dari `real_invoice.issue_date` bila invoicenya ada di salinan; bila tidak, dari **tahun pada nomor invoice** (`real_payment.invoice_number`, mis. `HI.067/GA/INV/VIII/2025`), yang terbukti selalu memuat tahun pada data Jurnal HALOTEC. Pembayaran atas invoice tahun-tahun sebelumnya masuk komponen **tahun lalu**, sisanya komponen **tahun ini**. **(terbangun)** Sekitar 10% baris `Receive Payment` pada berkas nyata tidak memuat tahun pada nomor invoice; baris itu dianggap tahun berjalan dan dilaporkan sebagai peringatan impor.
+- **RUL-27** **Penerimaan Kas** = Σ `real_payment.amount` pada periode, dipecah menurut tahun terbit invoice yang dilunasi. Tahun diambil dari `real_invoice.issue_date` bila invoicenya ada di salinan; bila tidak, dari **tahun pada nomor invoice** (`real_payment.invoice_number`, mis. `HI.067/GA/INV/VIII/2025`), yang terbukti selalu memuat tahun pada data Jurnal HALOTEC. Pembayaran atas invoice tahun-tahun sebelumnya masuk komponen **tahun lalu**, sisanya komponen **tahun ini**. **(terbangun)** Sekitar 10% baris `Receive Payment` pada berkas nyata tidak memuat tahun pada nomor invoice; baris itu dianggap tahun berjalan dan dilaporkan sebagai peringatan impor.
 - **RUL-28 (terbangun)** **CAPEX dari buku besar** (jalur impor CSV): perolehan aset diambil dari mutasi bersih **debit** pada akun `1-2xxxx` selain akun akumulasi penyusutan, digabung per (tanggal, nomor transaksi, akun) menjadi satu baris `real_capex`.
-- **RUL-29 (terbangun)** **Salin dari realisasi** memasukkan seluruh pendapatan ke kategori **Berkontrak**, karena realisasi Jurnal tidak berkategori; penyalinan menimpa seluruh baris laba rugi, sedangkan CAPEX dan nilai anggaran proyek tidak ikut disalin.
+- **RUL-29 (terbangun)** **Salin dari realisasi** memasukkan seluruh penjualan ke kategori **Berkontrak**, karena realisasi Jurnal tidak berkategori; penyalinan menimpa seluruh baris laba rugi, sedangkan CAPEX dan nilai anggaran proyek tidak ikut disalin.
 - **RUL-30 (terbangun)** **Pengingat persetujuan**: satu pengingat per dokumen per penyetuju per masa tunggu, dikirim bila dokumen `diajukan` lebih dari dua hari kerja (Senin–Jumat WIB). Tanpa pengulangan, dan hari libur nasional belum dikenali (lihat RSK-08).
 - **RUL-31 (K-38) Kewajiban awal tahun tidak terhitung dua kali.** Untuk setiap akun yang memiliki saldo pada potret kewajiban awal tahun (`ap_open`, baris D1), nilai **bulan Januari** pada pengeluaran biaya turunan aturan waktu kas (D2) **dinolkan**. Aturan `nxt_*` bekerja normal mulai Februari. Potret yang sah adalah yang bertanggal **31 Desember tahun sebelumnya, setelah tutup buku**; potret bertanggal lebih awal tetap boleh dipakai, tetapi layar dan jawaban API menyertakan peringatan bahwa akrual Desember belum tercakup. Perhitungan ini per akun, bukan per total.
-- **RUL-32 (K-41) Pengeluaran kas per minggu.** Realisasi pengeluaran kas mingguan dihitung dari **mutasi kredit akun kas dan bank di buku besar**, dikelompokkan menurut tanggal transaksi ke dalam minggu 1–4 (RUL-13). Pemindahan antarrekening sendiri dikeluarkan dengan memasangkan mutasi debit dan kredit bertanggal dan bernomor transaksi sama. Rincian **per baris anggaran** tidak dihitung dari sumber ini dan tetap bernilai `null` sampai lawan akun tiap pembayaran tersedia dari MCP. **Pendapatan** tetap Σ `real_invoice.amount` menurut bulan terbit. Keduanya ditampilkan berdampingan dan tidak pernah dijumlahkan (BR-30, K-35).
-- **RUL-22** `serapan = realisasi ÷ anggaran` pada periode terpilih; warna: `< 70%` merah, `70%–90%` kuning, `> 90%` hijau; peringatan bila `< 50%` (K-23). Pembagi nol ditampilkan sebagai "—", bukan 0%.
-- **RUL-23** Varians biaya = anggaran − realisasi; varians pendapatan = realisasi − anggaran (BR-12).
-- **RUL-24** Laba kotor realisasi = pendapatan basis invoice − realisasi HPP; laba operasional realisasi = laba kotor − realisasi beban operasional (BR-16).
+- **RUL-32 (K-41) Pengeluaran kas per minggu.** **(terbangun, PB-03)** Total pengeluaran bulan = jumlah empat minggu bila bulan itu memuat mutasi kas (`real_cash_out`); selain itu dipakai turunan lama (saldo awal + penerimaan − saldo akhir) dan rincian mingguan "—". Pada buku besar nyata hasilnya **lebih besar** dari turunan lama karena turunan mengurangkan setoran non-invoice dari "pengeluaran" dan `real_bank_balance` hanya memuat akun yang bertransaksi pada bulan itu; kesetaraan yang terbukti tepat adalah saldo akhir = saldo awal + semua sisa debit − pengeluaran RUL-32 (Q-37). Realisasi pengeluaran kas mingguan dihitung dari **mutasi kredit akun kas dan bank di buku besar**, dikelompokkan menurut tanggal transaksi ke dalam minggu 1–4 (RUL-13). Pemindahan antarrekening sendiri dikeluarkan dengan memasangkan mutasi debit dan kredit bertanggal dan bernomor transaksi sama. Rincian **per baris anggaran** tidak dihitung dari sumber ini dan tetap bernilai `null` sampai lawan akun tiap pembayaran tersedia dari MCP. **Penjualan** tetap Σ `real_invoice.amount` menurut bulan terbit. Keduanya ditampilkan berdampingan dan tidak pernah dijumlahkan (BR-30, K-35).
+- **RUL-22** `serapan = realisasi ÷ anggaran` pada periode terpilih (untuk penjualan: **penjualan tanpa PPN ÷ Target Penjualan**, K-54); warna: `< 70%` merah, `70%–90%` kuning, `> 90%` hijau; peringatan bila `< 50%` (K-23). Pembagi nol ditampilkan sebagai "—", bukan 0%.
+- **RUL-23** Varians biaya = anggaran − realisasi; varians penjualan = realisasi − anggaran (BR-12).
+- **RUL-24** Laba kotor realisasi = penjualan basis invoice **tanpa PPN** − realisasi HPP; laba operasional realisasi = laba kotor − realisasi beban operasional (BR-16).
 - **RUL-25** **Gerbang realisasi**: `real_*` hanya ditampilkan untuk tahun anggaran berstatus `berlaku`/`ditutup` (BR-25) dan, untuk angka kas bulanan, hanya bila dokumen kas bulan itu `disetujui`/`ditutup` (BR-22). Di luar itu layar menampilkan "—" beserta sebabnya. **(terbangun)** Gerbang menahan **penarikan angka di API** (nilai `null`), bukan sekadar tampilan; realisasi yang tidak tersedia tidak pernah ditampilkan sebagai 0.
 - **RUL-26** Filter periode dasbor (`1 tahun`, `Kw1`–`Kw4`, `Sem1`, `Sem2`) menjumlahkan anggaran seluruh bulan periode, sedangkan realisasi hanya bulan yang datanya tersedia; serapan dihitung terhadap anggaran periode penuh (FR-57).
 
@@ -296,11 +296,11 @@ Seluruh aturan di bawah diterapkan di lapisan domain API (SRS-A03) dan diuji sat
 | Pengguna, peran, dan cakupan | ✓ | — | — | — | — | ✓ |
 | Melihat log audit | — | ✓ | — | — | — | ✓ |
 
-- **SRS-S05 Peran × cakupan.** Hak atas satu baris anggaran dihitung dari dua hal: **peran** (boleh menyunting atau tidak) dan **cakupan pengguna** (`user.scope`) dibandingkan `account.location`. Pengguna `scope = medan|jakarta` hanya dapat menyunting akun berlokasi sama; akun `bersama` hanya untuk `scope = all` (K-29, K-30). Penegakan dilakukan di API, bukan hanya dengan menyembunyikan kolom di layar. Anggaran **tidak** memakai dimensi tag tambahan, sehingga satu baris anggaran = satu akun × satu bulan (× kategori untuk pendapatan).
+- **SRS-S05 Peran × cakupan.** Hak atas satu baris anggaran dihitung dari dua hal: **peran** (boleh menyunting atau tidak) dan **cakupan pengguna** (`user.scope`) dibandingkan `account.location`. Pengguna `scope = medan|jakarta` hanya dapat menyunting akun berlokasi sama; akun `bersama` hanya untuk `scope = all` (K-29, K-30). Penegakan dilakukan di API, bukan hanya dengan menyembunyikan kolom di layar. Anggaran **tidak** memakai dimensi tag tambahan, sehingga satu baris anggaran = satu akun × satu bulan (× kategori untuk penjualan).
 - **SRS-S08 Super User.** Peran `dir` melewati pemeriksaan peran pada seluruh titik akhir (`is_super`), tetapi **tidak** melewati pemeriksaan keadaan dokumen (SRS-S06) maupun urutan persetujuan: tahap `menunggu_gaf` tetap hanya dapat diputuskan GAF Manajer (K-31). Tindakan Super User tetap dicatat di `audit_log` dengan penanda peran.
 - **SRS-S06** Seluruh titik akhir memeriksa peran **dan** keadaan dokumen (mis. menyunting hanya bila `draf`/`berlaku`, K-24). Pemeriksaan keadaan terpusat di `DocumentStateGuard`.
 - **SRS-S10 (terbangun)** Hak akses ditulis **sekali** di `packages/shared/src/hak.ts` sebagai daftar **kemampuan** (bukan daftar peran) dan dipakai bersama API dan web. Penjaga sesi, kemampuan, cakupan akun, dan keadaan dokumen dipasang global; seluruh titik akhir tertutup secara bawaan dan hanya terbuka bila ditandai `@Publik()`. Kemampuan bertanda *(terbangun)* pada tabel di atas lahir dari layar mockup dan belum ada pada rancangan awal SRS.
-- **SRS-S11 (K-40)** Dasbor dan layar laporan memakai kemampuan `lihat_anggaran` **tanpa** pembatasan cakupan: seluruh pengguna yang boleh melihat anggaran, termasuk Staff Finance Medan dan Jakarta, melihat angka tingkat perusahaan (pendapatan, omzet, laba, posisi kas). Ini **diputuskan secara sadar** oleh pemilik produk dan bukan penyimpangan: pembatasan cakupan SRS-S05 berlaku untuk **penyuntingan**, tidak untuk melihat. Mengubahnya kelak berarti mengubah K-40 lebih dulu.
+- **SRS-S11 (K-40)** Dasbor dan layar laporan memakai kemampuan `lihat_anggaran` **tanpa** pembatasan cakupan: seluruh pengguna yang boleh melihat anggaran, termasuk Staff Finance Medan dan Jakarta, melihat angka tingkat perusahaan (penjualan, penerimaan kas, laba, posisi kas). Ini **diputuskan secara sadar** oleh pemilik produk dan bukan penyimpangan: pembatasan cakupan SRS-S05 berlaku untuk **penyuntingan**, tidak untuk melihat. Mengubahnya kelak berarti mengubah K-40 lebih dulu.
 - **SRS-S07** Data keuangan tidak pernah dikirim ke layanan pihak ketiga; rahasia hanya lewat variabel lingkungan dan tidak masuk repositori (NFR-04).
 
 ## 7. Antarmuka program (REST)
@@ -324,6 +324,7 @@ Awalan `/api/v1`. Format JSON; nilai uang sebagai string desimal. Galat memakai 
 | :--- | :--- | :--- | :--- |
 | API-05 | `GET /fiscal-years`, `POST /fiscal-years`, `PATCH /fiscal-years/:year` | Siklus tahun anggaran | FR-01 |
 | API-06 | `GET /accounts?section=&unbudgeted=` | COA beserta penanda "belum dianggarkan" | FR-02, FR-06a |
+| API-06a | `POST /accounts/import` | Impor COA dari berkas Excel ekspor Daftar Akun Jurnal (isi berkas dikirim base64). `terapkan: false` memeriksa dan memberi pratinjau: akun baru, berubah, tetap, dan yang tidak ada di berkas. `terapkan: true` menulis kelompok (ENT-06) dan akun (ENT-05) dalam **satu transaksi** beserta satu baris audit `akun.coa_diimpor`. Hak `picu_sinkronisasi`. Tidak menghapus akun, tidak mengubah `location` akun yang ada; akun baru diberi `location` tebakan dari nama. Kepala kolom berkas diperiksa; berkas yang bukan ekspor Daftar Akun ditolak | FR-02a |
 | API-07 | `GET/POST/PATCH /projects`, `PATCH /projects/:id/category` | Master proyek; perpindahan kategori memindahkan `project_budget_line` dan menulis audit | FR-03, FR-04a |
 | API-08 | `GET/POST/PATCH/DELETE /capex-items` | Item aset CAPEX | FR-09 |
 | API-09 | `GET/POST/PATCH/DELETE /cash-rules` | Aturan waktu kas; `GET /cash-rules/uncovered` mengembalikan akun yang belum tercakup | FR-17a |
@@ -334,7 +335,7 @@ Awalan `/api/v1`. Format JSON; nilai uang sebagai string desimal. Galat memakai 
 | Kode | Metode & jalur | Keterangan | FR |
 | :--- | :--- | :--- | :--- |
 | API-11 | `GET /annual/:year` | Dokumen beserta status, versi, dan hak pengguna atasnya | FR-11, FR-14j |
-| API-12 | `GET /annual/:year/lines?tab=` | Baris per tab (pendapatan, hpp, opex, lain, capex) | FR-06, FR-08 |
+| API-12 | `GET /annual/:year/lines?tab=` | Baris per tab (penjualan, hpp, opex, lain, capex) | FR-06, FR-08 |
 | API-13 | `PATCH /annual/:year/lines` | Penyuntingan massal `{account_id, category, month, amount}`; menolak bila status mengunci | FR-06, FR-14 |
 | API-14 | `POST /annual/:year/lines/add-account` | Menambah baris akun dari COA | FR-06a |
 | API-15 | `GET /annual/:year/income-statement` | Laba rugi hasil hitung (RUL-01–RUL-03) | FR-07, FR-14b |
@@ -423,19 +424,25 @@ ada pada badan respons untuk klien, tetapi tidak ditampilkan di layar.
 
 ### 8.1 Lewat MCP (K-03)
 - **SRS-I01** Seluruh panggilan melalui `JurnalGateway`, satu-satunya modul yang mengenal MCP. Antarmukanya ditulis dalam istilah domain, bukan istilah Jurnal.
-- **SRS-I02** Kebutuhan tool domain (nama akhir ditetapkan bersama pemilik MCP saat MCP siap). **(terbangun, terbuka)** MCP Jurnal belum terbit, nama tool belum ditetapkan, dan `JurnalGatewayMcp` masih penjaga tempat yang selalu melapor "tidak tersedia". Di produksi `JURNAL_SUMBER` kosong sehingga bawaannya `mcp`: layar Sinkronisasi menampilkan mode cadangan (FR-37) dan tombol "Sinkronkan sekarang" nonaktif — **satu-satunya jalur realisasi di produksi saat ini adalah impor CSV**:
+- **SRS-I02** Pemetaan metode `JurnalGateway` → tool connector **mekari-halotec**. **(terbangun, Sprint 12)** MCP Jurnal terbit sebagai connector hanya-baca (Streamable HTTP, `Authorization: Bearer`, tanpa token sah server menjawab 404 — dianggap "token salah atau tidak ada"). `JurnalGatewayMcp` terisi (US-76 … US-78); antarmuka `JurnalGateway` (SRS-I01) tidak berubah. Panduan sambungan ada di `guides/Connector_Mekari_Halotec.md`.
 
-  | Kebutuhan | Dipakai untuk | FR |
-  | :--- | :--- | :--- |
-  | Daftar akun (COA) | ENT-05 | FR-02 |
-  | Laba rugi per akun per bulan | ENT-27 | FR-31 |
-  | Daftar invoice penjualan beserta produk/proyek dan tag | ENT-28 | FR-32 |
-  | Daftar penerimaan pembayaran | ENT-29 | FR-33 |
-  | Saldo dan mutasi rekening bank | ENT-30 | FR-34 |
-  | Perolehan aset tetap | ENT-31 | FR-35 |
-  | Umur piutang per invoice | ENT-32 | FR-35a |
-  | Umur hutang per tagihan | ENT-33 | FR-35a |
-  | Daftar produk dan kategori produk | ENT-07 | FR-03 |
+  | Metode `JurnalGateway` | Tool connector | Dipakai untuk | FR |
+  | :--- | :--- | :--- | :--- |
+  | `periksaKetersediaan` | `companies_active` | Menentukan MCP tersedia atau tidak | FR-37 |
+  | `daftarAkun` | `accounts_list` (`include_archive=false`, hanya akun non-induk) | ENT-05 | FR-02 |
+  | `labaRugiBulanan`, `saldoBank`, `pengeluaranKas` | `general_ledger_get_api_v1_general_ledger` per bulan, diproses dengan aturan yang sama dengan impor CSV (`akunLabaRugi`, `bersaldoKredit`, RUL-32) | ENT-27, ENT-30, `real_cash_out` | FR-31, FR-34 |
+  | `invoicePenjualan` | `sales_invoices_list` + `products_list` (akun penjualan dari `sell_account.number`) | ENT-28 | FR-32 |
+  | `penerimaanPembayaran` | `receive_payments_list` (satu baris per catatan alokasi invoice) | ENT-29 | FR-33 |
+  | `perolehanAset` | `asset_asset_managements` (disaring tanggal di sisi HiBudget) | ENT-31 | FR-35 |
+  | `umurPiutang` | `sales_invoices_list` (sisa > 0) | ENT-32 | FR-35a |
+  | `umurHutang` | `purchase_invoices_list` (sisa > 0) | ENT-33 | FR-35a |
+  | `daftarProduk` | `products_list` + `product_categories_product_categories` | ENT-07 | FR-03 |
+
+  Aturan klien: hanya tool baca pada **daftar izin** yang boleh dipanggil; ada timeout; 429/5xx diulang dengan backoff terbatas, 404 tidak diulang; panggilan berurutan, bukan paralel; **paginasi dijalankan sampai habis** (server tidak membuka paginasi otomatis — satu panggilan satu halaman, `page` dan `page_size` maksimal 100, `total_pages` dikembalikan). Token hanya dipakai di server dan disamarkan di log, pesan galat, `sync_run.error`, dan log audit. Tool `purchase_invoices_get_purchase_payments` dan `purchase_invoices_get_register_tiny_url` tidak dipakai (skema inputnya tidak valid). Rate limit dan kuota API Mekari dipakai bersama klien lain.
+
+  Temuan pembacaan connector yang membentuk pemetaan di atas: (a) `profit_loss_list` ditolak validasi skema bila `period` dan `compare_type` kosong dan tidak memberi rincian per akun per bulan, sehingga **tidak dipakai**; (b) `bank_summary_bank_summary` menjawab 401 untuk kredensial Mekari saat ini, **tidak dipakai**; (c) buku besar per bulan tanpa `account_id` mengembalikan semua akun yang bergerak dengan kolom setara ekspor CSV, dan akun yang tidak bergerak tidak muncul; (d) aging dari connector hanya per pelanggan, sedangkan ENT-32/ENT-33 per dokumen — maka disusun dari invoice yang sisanya lebih dari nol, memakai posisi terbuka **saat ditarik**; potret resmi tahun anggaran diambil **per 31 Desember setelah tutup buku** dan penarikan lebih awal menyertakan peringatan `potret_belum_31_desember` (K-52, FR-35a, sejalan dengan ENT-33 dan K-38); (e) pemetaan hutang disusun dari kemiripan dengan invoice penjualan dan dijaga fixture buatan karena saat pembacaan tidak ada hutang terbuka di Jurnal — **konfirmasi pada data hutang nyata pertama**; (f) jumlah invoice dari connector memuat total termasuk pajak, dan itu **dipertahankan**: Penjualan memakai total invoice **termasuk PPN** agar sinkron dengan penerimaan kas dan piutang (K-53, menggantikan K-48); Target Penjualan disusun tanpa PPN, sehingga perbandingannya perlu keterangan (Q-39).
+
+  Perbandingan awal terhadap potret CSV November 2026 (pembacaan langsung, bukan uji otomatis): buku besar 77 akun dan 729 baris, invoice penjualan 16, penerimaan pembayaran 8 — **tanpa selisih**. Perbandingan dengan potret produksi (`real_*` di server) dilakukan setelah sinkron pertama. Syarat produksi: *repository secrets* `MCP_JURNAL_URL` dan `MCP_JURNAL_TOKEN` terdaftar dan ditulis `deploy.yml` ke `.env` server (SRS-O02); tanpa keduanya perilaku tetap seperti sebelumnya (modul realisasi nonaktif, FR-37).
 
 - **SRS-I03** Sinkronisasi berjalan sebagai pekerjaan pg-boss: terjadwal harian 06:00 WIB dan dapat dipicu manual. Satu pekerjaan per jenis data, dijalankan berurutan dalam satu `sync_run`.
 - **SRS-I04** *(dibatasi SRS-I12/K-39: hanya bulan yang datanya diterima)* Setiap pekerjaan bersifat *idempotent*: data periode yang ditarik **mengganti** isi periode yang sama (`DELETE` lalu `INSERT` dalam satu transaksi), sehingga sinkron berulang tidak menggandakan.
@@ -459,7 +466,7 @@ ada pada badan respons untuk klien, tetapi tidak ditampilkan di layar.
 - **SRS-U04 Mode presentasi** (FR-14c) berlaku pada Anggaran Tahunan, Anggaran vs Realisasi, dan Laporan Kas Mingguan: satu layar penuh tanpa menu, baris alat berisi judul, status, pemindah tab/periode/bulan, dan tombol keluar (Esc).
 - **SRS-U05 Keadaan kosong dan terkunci** selalu dijelaskan sebabnya di layar (FR-14i, FR-53), bukan hanya dengan menonaktifkan tombol.
 - **SRS-U06 Lokalisasi.** Seluruh teks Bahasa Indonesia; angka `1.234,5`; tanggal `5 Apr 2027`; mata uang IDR (BR-08).
-- **SRS-U07 Pembulatan tampilan** ke satu desimal juta rupiah mengikuti mockup, sedangkan penyimpanan tetap dua desimal rupiah penuh.
+- **SRS-U07 Tampilan uang utuh (K-50, NFR-07).** Nilai Rupiah ditampilkan **penuh** dengan pemisah ribuan titik, tanpa singkatan juta/miliar dan tanpa pembulatan ke juta; sen ditampilkan bila bukan nol. Berlaku pada tabel, kartu, sumbu grafik, isian, ekspor PDF/Excel, dan pesan. Isian menerima Rupiah penuh; `formatJutaRp`, `isianJuta`, dan `rupiahDariJuta` (`packages/shared/src/uang.ts`) diganti pembantu Rupiah penuh. Penyimpanan tetap dua desimal rupiah penuh (SRS-A06). Lebar kolom dan isian disesuaikan untuk angka hingga 14 digit; tabel lebar menggulir mendatar.
 - **SRS-U08 Aksesibilitas dasar**: kontras minimal AA, seluruh tindakan dapat dicapai dengan papan ketik, fokus terlihat.
 - **SRS-U09 Tanpa kode acuan (NFR-06, K-42).** Berlaku untuk teks layar (termasuk keterangan, catatan, `title`, dialog, toast, keadaan kosong), `pesan` galat dan alasan "—" dari API maupun `packages/shared`, catatan kaki ekspor XLSX/PDF, surel dan notifikasi, serta ringkasan Log Audit yang **baru**. Catatan audit lama tidak diubah (hanya-tambah). Kepala layar tidak memiliki cip kode. Komentar kode, nama uji, log server, dan pesan konfigurasi untuk pengelola sistem dikecualikan.
 - **SRS-U10 Isian kata sandi (FR-44e, K-43).** Satu komponen bersama dipakai layar Masuk, Aktivasi, dan Setel ulang. Tombol `type="button"` di sisi kanan isian mengubah `type` antara `password` dan `text` tanpa mengubah nilai; berlabel "Tampilkan kata sandi"/"Sembunyikan kata sandi" (`aria-label`, `aria-pressed`) dan dapat dipakai dengan papan ketik. Bawaan tersembunyi dan tidak disimpan antarmuat halaman. `autoComplete` dan validasi tidak berubah. Tanpa perubahan API dan basis data.
@@ -520,7 +527,7 @@ ada pada badan respons untuk klien, tetapi tidak ditampilkan di layar.
 | FR | Entitas | API |
 | :--- | :--- | :--- |
 | FR-01 | ENT-04 | API-05 |
-| FR-02, FR-06a | ENT-05, ENT-06 | API-06, API-14 |
+| FR-02, FR-02a, FR-06a | ENT-05, ENT-06 | API-06, API-06a, API-14 |
 | FR-03, FR-04, FR-04a | ENT-07, ENT-08, ENT-09 | API-07 |
 | FR-06–FR-14 | ENT-14, ENT-15, ENT-16 | API-11–API-16 |
 | FR-14d–FR-14h | ENT-17, ENT-18, ENT-19 | API-18–API-21 |
@@ -538,8 +545,8 @@ ada pada badan respons untuk klien, tetapi tidak ditampilkan di layar.
 
 | No | Hal | Penanganan |
 | :--- | :--- | :--- |
-| RSK-01 | **MCP Jurnal belum terbit** — di produksi realisasi tidak tertarik otomatis | `JurnalGateway` sudah terpasang dengan tiga pelaksana (tiruan, MCP, CSV), sehingga pengisian MCP tidak mengubah modul lain. Sampai MCP terbit, realisasi produksi diisi lewat impor CSV; perlu ditetapkan siapa yang mengimpor dan seberapa sering |
-| RSK-02 | Ekspor Jurnal tidak memuat kolom produk/proyek, dan umur piutang baru per pelanggan | Contoh berkas sudah diterima dan kolomnya terdokumentasi (`data/Panduan_Ekspor_Jurnal.md`). Pemecahan pendapatan per proyek menunggu ekspor daftar invoice penjualan; sampai itu ada, mode luring menyajikan pendapatan per akun saja |
+| RSK-01 | **MCP Jurnal terbit (Sprint 12), tetapi belum terbukti di produksi** — sinkron pertama belum dibandingkan dengan potret CSV produksi; token dan kuota API Mekari dipakai bersama klien lain | `JurnalGatewayMcp` sudah terisi dan diuji dengan server MCP tiruan; impor CSV tetap jalur cadangan (K-27, K-39). Sebelum dipercaya: daftarkan *repository secrets*, jalankan sinkron pertama, bandingkan satu bulan (mis. November 2026) dengan potret CSV, dan catat selisih di `issues/`. Pemetaan hutang menunggu data hutang nyata |
+| RSK-02 | Ekspor Jurnal tidak memuat kolom produk/proyek, dan umur piutang baru per pelanggan | Contoh berkas sudah diterima dan kolomnya terdokumentasi (`data/Panduan_Ekspor_Jurnal.md`). Pemecahan penjualan per proyek menunggu ekspor daftar invoice penjualan; sampai itu ada, mode luring menyajikan penjualan per akun saja |
 | RSK-03 | Pemetaan produk Jurnal → proyek tidak lengkap | Invoice tanpa pemetaan tetap tersimpan dan dilaporkan (SRS-I06) |
 | RSK-04 | Pertanyaan PRD awal (Q-01 … Q-22) tertutup oleh K-01 … K-37, tetapi pembangunan memunculkan **sebelas pertanyaan baru** | Tercatat di `issues/2026-12-1x_pertanyaan-po-sprint-N.md` dan diringkas di PRD §11; tidak ada yang memblokir, semuanya dikerjakan dengan asumsi tertulis |
 | RSK-06 | Pemakaian kode galat menyimpang dari §7.8 rancangan (ERR-01 memikul 401 dan 400; ERR-05 memakai 422) | Didokumentasikan apa adanya di §7.8; perapian dijadwalkan tersendiri karena menyentuh klien |
@@ -559,6 +566,11 @@ ada pada badan respons untuk klien, tetapi tidak ditampilkan di layar.
 | 1.0 (rev. 5) | 2026-12-12 | Pemisahan pendapatan dan omzet (RUL-27, K-35); RUL-21 disesuaikan. |
 | 1.0 (rev. 7) | 2026-12-12 | Rujukan mockup dinaikkan ke v1.0. |
 | 1.0 (rev. 6) | 2026-12-12 | Autentikasi akun lokal ditetapkan (SRS-S03, K-37); seluruh pertanyaan terbuka PRD tertutup. |
+| 1.0 (rev. 18) | 2026-12-17 | K-54: RUL-20, RUL-22, RUL-23, RUL-24 memakai penjualan tanpa PPN (DPP = `amount` − `tax_amount`) untuk serapan, varians, dan laba; total invoice termasuk PPN tetap untuk piutang dan penerimaan kas. |
+| 1.0 (rev. 17) | 2026-12-17 | K-53 menggantikan K-48: ENT-28 `amount` termasuk PPN (`tax_amount` informasi); pemetaan `invoicePenjualan` tidak berubah; SRS-I02 butir (f) diperbarui. |
+| 1.0 (rev. 16) | 2026-12-17 | Istilah diseragamkan (K-51): Target Penjualan, Penjualan, Penerimaan Kas (RUL-27, SRS-S11, teks layar); nama entitas dan kolom tidak berubah. Potret piutang/hutang 31 Desember dengan peringatan (SRS-I02, K-52). |
+| 1.0 (rev. 15) | 2026-12-17 | Keputusan 17 Des: SRS-U07 diganti (angka uang utuh, K-50); ENT-28 `amount` tanpa PPN dan `tax_amount` (K-48); pemetaan `invoicePenjualan` disesuaikan; RUL-32 dan turunan lama dipertahankan (K-49). |
+| 1.0 (rev. 14) | 2026-12-17 | Penyelarasan dengan catatan Claude Code: API-06a (impor COA, FR-02a, K-46) dan aturan kelompok ENT-06; SRS-I02 ditulis ulang dengan pemetaan akhir tool connector mekari-halotec, aturan klien, dan temuan pembacaan; RSK-01 diperbarui (MCP terbit); RUL-32 dilengkapi keadaan terbangun dan selisih terhadap turunan (Q-37). |
 | 1.0 (rev. 13) | 2026-12-14 | Layar akses: SRS-U11 (tata letak dua panel) dan SRS-U12 (syarat kata sandi langsung), K-44. |
 | 1.0 (rev. 12) | 2026-12-14 | Sprint 10: SRS-U09 (tanpa kode acuan bagi pengguna, K-42), SRS-U10 (lihat/sembunyikan kata sandi, K-43), catatan isi `pesan` pada §7.8, SRS-T06. |
 | 1.0 (rev. 11) | 2026-12-13 | SRS-O10 dilengkapi: alamat pengirim notifikasi `hibudget@halotec-indonesia.com`, Reply-To lewat setelan akun surel (bukan kode), dan kewajiban SPF/DKIM/DMARC pada domain pengirim. |
