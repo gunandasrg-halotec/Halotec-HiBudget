@@ -5,6 +5,16 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-82 — Potret piutang dan hutang per 31 Desember dengan peringatan (K-52, FR-35a)
+
+- API-21 menjawab `peringatan: ['potret_belum_31_desember']` pada bagian piutang/hutang bila
+  tanggal potret (`snapshot_date`) lebih awal dari 31 Desember tahun sebelumnya; perhitungan tetap
+  berjalan. Jalur MCP memakai posisi terbuka saat ditarik dan mencatat tanggalnya sebagai potret.
+- Tab Kas Tahunan menampilkan catatan "Posisi per tanggal tarik, bukan 31 Desember — tarik ulang
+  setelah tutup buku." pada bagian piutang (B1) dan hutang (D1) yang sudah berisi baris dari
+  Jurnal, serta pada ringkasan penarikan. Catatan hilang setelah tarik ulang pada atau sesudah
+  31 Desember.
+
 ### US-81 — Penjualan dari invoice termasuk PPN; serapan dari penjualan tanpa PPN (K-53, K-54)
 
 - Migrasi `20261217100000_us_81_ppn_invoice` menambah `real_invoice.tax_amount` (bawaan 0; `down.sql`

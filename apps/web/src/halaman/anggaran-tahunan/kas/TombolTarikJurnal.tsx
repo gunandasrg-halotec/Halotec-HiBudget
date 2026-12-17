@@ -13,6 +13,10 @@ import {
 } from '../../../api';
 import { Tombol, useToast } from '../../../komponen';
 
+/** K-52: potret yang ditarik lebih awal dari 31 Desember (tanpa kode acuan, K-42). */
+const CATATAN_POTRET =
+  'Posisi per tanggal tarik, bukan 31 Desember — tarik ulang setelah tutup buku.';
+
 /** "2026-11-30" → "30 November 2026". */
 function tanggalPanjang(iso: string): string {
   const [t, b, h] = iso.split('-').map(Number);
@@ -29,7 +33,11 @@ function ringkasanBagian(nama: string, p: HasilTarikPiutang | null): string {
 
 /** Ringkasan toast API-21: piutang (B1) lalu hutang & kewajiban (D1, US-39). */
 export function ringkasanTarik(h: HasilTarikAging): string {
-  return `${ringkasanBagian('Piutang', h.piutang)} ${ringkasanBagian('Hutang', h.hutang)}`;
+  const ringkas = `${ringkasanBagian('Piutang', h.piutang)} ${ringkasanBagian('Hutang', h.hutang)}`;
+  const belum = [h.piutang, h.hutang].some((b) =>
+    b?.peringatan.includes('potret_belum_31_desember'),
+  );
+  return belum ? `${ringkas} ${CATATAN_POTRET}` : ringkas;
 }
 
 export function TombolTarikJurnal({ year }: { year: number }) {

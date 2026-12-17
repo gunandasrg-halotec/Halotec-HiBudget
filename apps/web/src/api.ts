@@ -1152,6 +1152,8 @@ export interface HasilTarikPiutang {
   dihapus: number;
   total: number;
   sisa: string;
+  /** `potret_belum_31_desember` bila potret lebih awal dari 31 Desember (K-52). */
+  peringatan: string[];
 }
 /** Bagian hutang & kewajiban (D1) jawaban API-21 (US-39). */
 export type HasilTarikHutang = HasilTarikPiutang;

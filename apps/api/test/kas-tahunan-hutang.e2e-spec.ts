@@ -123,6 +123,7 @@ describe('API-21 POST /annual/:year/cash/pull-aging — hutang & kewajiban (US-3
         dihapus: 0,
         total: 2,
         sisa: (100 * JT).toFixed(2),
+        peringatan: ['potret_belum_31_desember'],
       },
     });
 
@@ -221,6 +222,7 @@ describe('API-21 POST /annual/:year/cash/pull-aging — hutang & kewajiban (US-3
       dihapus: 1,
       total: 4,
       sisa: (225 * JT).toFixed(2),
+      peringatan: [],
     });
 
     const d1 = await bacaD1(amf.kuki);

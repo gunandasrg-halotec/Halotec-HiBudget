@@ -18,7 +18,12 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { tandaBerlaku } from '../anggaran-tahunan/penyesuaian.js';
 import { AWALAN_HUTANG_USAHA } from '../jurnal/kewajiban-neraca.js';
-import { jadwalAwal, periksaSisaRujukan } from './piutang.js';
+import {
+  POTRET_BELUM_31_DESEMBER,
+  jadwalAwal,
+  periksaSisaRujukan,
+  potretBelum31Desember,
+} from './piutang.js';
 import type { AktorKas } from './kas-tahunan.service.js';
 
 type D = Prisma.Decimal;
@@ -38,6 +43,8 @@ export interface HasilTarikHutang {
   total: number;
   /** Jumlah sisa kewajiban seluruh baris (rupiah, string desimal). */
   sisa: string;
+  /** Kode peringatan; `potret_belum_31_desember` bila potret lebih awal dari 31 Desember. */
+  peringatan: string[];
 }
 
 /** Satu baris hutang terbuka yang relevan untuk D1. */
@@ -356,6 +363,7 @@ export class HutangKasService {
       dihapus: rencana.hapus.length,
       total: hutang.length,
       sisa: sisa.toFixed(2),
+      peringatan: potretBelum31Desember(ada.tanggal, year) ? [POTRET_BELUM_31_DESEMBER] : [],
     };
     await this.audit.catat(
       {

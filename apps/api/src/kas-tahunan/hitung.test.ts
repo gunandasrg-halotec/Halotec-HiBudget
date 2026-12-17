@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Prisma } from '@prisma/client';
 import { hitungKasTahunan, nolBulan } from './hitung.js';
+import { potretBelum31Desember } from './piutang.js';
 
 const d = (v: number | string) => new Prisma.Decimal(v);
 const deret = (...v: number[]) => [...v, ...Array(12 - v.length).fill(0)].map(d);
@@ -38,5 +39,14 @@ describe('hitungKasTahunan (RUL-07…RUL-10)', () => {
     const h = hitungKasTahunan(d('0.10'), { D4: [d('0.20'), ...nolBulan().slice(1)] });
     expect(h.saldoAkhir[0]!.toFixed(2)).toBe('-0.10');
     expect(h.saldoAkhir[11]!.toFixed(2)).toBe('-0.10');
+  });
+});
+
+describe('potretBelum31Desember (K-52)', () => {
+  const t = (s: string) => new Date(`${s}T00:00:00Z`);
+  it('30 November tahun lalu → peringatan; 31 Desember dan sesudahnya → tidak', () => {
+    expect(potretBelum31Desember(t('2026-11-30'), 2027)).toBe(true);
+    expect(potretBelum31Desember(t('2026-12-30'), 2027)).toBe(true);
+    expect(potretBelum31Desember(t('2026-12-31'), 2027)).toBe(false);
   });
 });

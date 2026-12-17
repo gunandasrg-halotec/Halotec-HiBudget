@@ -108,10 +108,17 @@ describe('API-21 POST /annual/:year/cash/pull-aging — piutang (US-36)', () => 
         dihapus: 0,
         total: 2,
         sisa: (420 * JT).toFixed(2),
+        peringatan: ['potret_belum_31_desember'],
       },
       // Belum ada potret hutang (US-39): bagian hutang kosong, piutang tetap ditarik.
       hutang: null,
     });
+
+    // K-52: potret 30 November → catatan pada bagian B1 di tab Kas Tahunan.
+    const kas = await minta(l, amf.kuki).get('annual/2027/cash');
+    expect(kas.body.bagian[0].peringatan).toEqual([
+      'Posisi per tanggal tarik, bukan 31 Desember — tarik ulang setelah tutup buku.',
+    ]);
 
     const b1 = await bacaB1(amf.kuki);
     expect(b1.map((b) => b.label).sort()).toEqual(['PT A', 'PT B']);
@@ -169,7 +176,11 @@ describe('API-21 POST /annual/:year/cash/pull-aging — piutang (US-36)', () => 
       diperbarui: 1,
       dihapus: 1,
       total: 2,
+      peringatan: [],
     });
+    // Setelah tarik ulang per 31 Desember, catatan hilang.
+    const kasBaru = await minta(l, amf.kuki).get('annual/2027/cash');
+    expect(kasBaru.body.bagian[0].peringatan).toBeUndefined();
 
     const b1 = await bacaB1(amf.kuki);
     expect(b1.map((b) => b.label).sort()).toEqual(['PT B', 'PT C']);
