@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   formatAngka,
-  formatJuta,
-  formatJutaRp,
   formatPersen,
   formatRupiah,
-  isianJuta,
-  rupiahDariJuta,
+  formatUang,
+  isianRupiah,
+  rupiahDariIsian,
 } from './uang.js';
 import { cakupanMencakupAkun } from './peran.js';
 
@@ -15,13 +14,9 @@ describe('penyajian angka Indonesia (SRS-U06, SRS-U07)', () => {
     expect(formatAngka(1234.5)).toBe('1.234,5');
   });
 
-  it('membulatkan rupiah penuh', () => {
-    expect(formatRupiah(1234567.4)).toBe('Rp 1.234.567');
-  });
-
-  it('menampilkan juta di bawah seribu dan miliar di atasnya', () => {
-    expect(formatJuta(850)).toBe('850 jt');
-    expect(formatJuta(29700)).toBe('29,7 M');
+  it('menampilkan rupiah utuh dengan titik ribuan', () => {
+    expect(formatRupiah(1234567)).toBe('Rp 1.234.567');
+    expect(formatRupiah('1234567.00')).toBe('Rp 1.234.567');
   });
 
   it('menampilkan persen satu desimal', () => {
@@ -46,28 +41,52 @@ describe('cakupan pengguna terhadap lokasi akun (SRS-S05, K-30)', () => {
   });
 });
 
-describe('juta rupiah (SRS-U07)', () => {
-  it('menampilkan rupiah sebagai juta satu desimal', () => {
-    expect(formatJutaRp('416666667.00')).toBe('416,7');
-    expect(formatJutaRp(1_100_000_000)).toBe('1.100,0');
-    expect(formatJutaRp('-2500000')).toBe('-2,5');
+describe('rupiah utuh (K-50, SRS-U07)', () => {
+  it('menampilkan uang utuh tanpa singkatan juta atau miliar', () => {
+    expect(formatUang('29700800000.00')).toBe('29.700.800.000');
+    expect(formatUang('416666667.00')).toBe('416.666.667');
+    expect(formatUang(1_100_000_000)).toBe('1.100.000.000');
+    expect(formatUang('12345678901234.00')).toBe('12.345.678.901.234');
+    expect(formatUang('0')).toBe('0');
+    expect(formatUang('999')).toBe('999');
   });
 
-  it('isian juta tanpa pemisah ribuan', () => {
-    expect(isianJuta('416666667.00')).toBe('416,67');
-    expect(isianJuta('1100000000.00')).toBe('1100');
+  it('menampilkan sen hanya bila bukan nol', () => {
+    expect(formatUang('1500.50')).toBe('1.500,50');
+    expect(formatUang('1500.05')).toBe('1.500,05');
+    expect(formatUang('1500.00')).toBe('1.500');
+    expect(formatUang(-2500)).toBe('-2.500');
+    expect(formatUang('-0.00')).toBe('0');
+    expect(formatUang('-1234567.5')).toBe('-1.234.567,50');
   });
 
-  it('membaca isian juta menjadi rupiah penuh', () => {
-    expect(rupiahDariJuta('416,7')).toBe('416700000.00');
-    expect(rupiahDariJuta('416.7')).toBe('416700000.00');
-    expect(rupiahDariJuta('1.100,5')).toBe('1100500000.00');
-    expect(rupiahDariJuta('1100')).toBe('1100000000.00');
-    expect(rupiahDariJuta('0,000001')).toBe('1.00');
-    expect(rupiahDariJuta('0,123456789')).toBe('123456.79');
-    expect(rupiahDariJuta('-2')).toBe('-2000000.00');
-    expect(rupiahDariJuta('')).toBe('0.00');
-    expect(rupiahDariJuta('abc')).toBeNull();
-    expect(rupiahDariJuta('1,2,3')).toBeNull();
+  it('tidak kehilangan ketelitian pada nilai besar', () => {
+    expect(formatUang('99999999999999.99')).toBe('99.999.999.999.999,99');
+  });
+
+  it('isian berupa rupiah utuh dengan titik ribuan', () => {
+    expect(isianRupiah('416666667.00')).toBe('416.666.667');
+    expect(isianRupiah('0.00')).toBe('0');
+  });
+
+  it('membaca isian rupiah penuh', () => {
+    expect(rupiahDariIsian('29.700.800.000')).toBe('29700800000.00');
+    expect(rupiahDariIsian('29700800000')).toBe('29700800000.00');
+    expect(rupiahDariIsian('Rp 1.500')).toBe('1500.00');
+    expect(rupiahDariIsian('1.234,5')).toBe('1234.50');
+    expect(rupiahDariIsian('1234.5')).toBe('1234.50');
+    expect(rupiahDariIsian('1.234')).toBe('1234.00');
+    expect(rupiahDariIsian('1234,567')).toBe('1234.57');
+    expect(rupiahDariIsian('-2.500')).toBe('-2500.00');
+    expect(rupiahDariIsian('-0')).toBe('0.00');
+    expect(rupiahDariIsian('')).toBe('0.00');
+    expect(rupiahDariIsian('abc')).toBeNull();
+    expect(rupiahDariIsian('1,2,3')).toBeNull();
+  });
+
+  it('isian bolak-balik tetap sama', () => {
+    for (const v of ['0.00', '1500.00', '29700800000.00', '1234.50', '-75000.00']) {
+      expect(rupiahDariIsian(isianRupiah(v))).toBe(v);
+    }
   });
 });

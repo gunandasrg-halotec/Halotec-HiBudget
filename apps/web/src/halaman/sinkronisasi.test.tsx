@@ -412,7 +412,7 @@ describe('Pemetaan produk → proyek (US-52)', () => {
     expect(await screen.findByText('Pemetaan produk Jurnal → proyek')).toBeInTheDocument();
     expect(screen.getByText('3 invoice belum terpetakan')).toBeInTheDocument();
     expect(screen.getByText('BPA Semen Grobogan')).toBeInTheDocument();
-    expect(screen.getByText('450,0')).toBeInTheDocument();
+    expect(screen.getByText('450.000.000')).toBeInTheDocument();
     expect(screen.getByText('(tanpa produk)')).toBeInTheDocument();
     expect(screen.getByText('Invoice tidak membawa produk')).toBeInTheDocument();
   });

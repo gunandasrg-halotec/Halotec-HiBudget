@@ -79,10 +79,10 @@ describe('Tab Kas Tahunan — D2/D3 hasil hitung (US-40)', () => {
     expect(within(gaji).getByText('Bulan berjalan · minggu 4')).toBeInTheDocument();
     expect(within(gaji).queryByRole('textbox')).not.toBeInTheDocument();
     expect(within(gaji).queryByRole('spinbutton')).not.toBeInTheDocument();
-    expect(within(gaji).getAllByText('50,0').length).toBeGreaterThan(0);
+    expect(within(gaji).getAllByText('50.000.000').length).toBeGreaterThan(0);
 
     expect(screen.queryByRole('button', { name: /D3\. CAPEX/ })).not.toBeInTheDocument();
     const d3 = screen.getByText('D3. CAPEX — perolehan aset').closest('tr')!;
-    expect(within(d3).getAllByText('7,0').length).toBeGreaterThan(0);
+    expect(within(d3).getAllByText('7.000.000').length).toBeGreaterThan(0);
   });
 });

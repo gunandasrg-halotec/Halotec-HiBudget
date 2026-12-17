@@ -34,7 +34,7 @@ import {
 } from '../../komponen';
 import { usePenggunaMasuk } from '../../tataletak/sesi';
 import { KepalaBulan } from './TabPendapatan';
-import { SelBulan, SelIsian, jumlahkan, juta } from './sel';
+import { SelBulan, SelIsian, jumlahkan, rp } from './sel';
 
 export type BagianBiaya = Exclude<TabAnggaran['tab'], 'pendapatan'>;
 
@@ -202,7 +202,7 @@ export function TabBiaya({
                             />
                           ))}
                           <td className="text-right tabular-nums">
-                            <b>{juta(b.total)}</b>
+                            <b>{rp(b.total)}</b>
                           </td>
                         </tr>
                       );

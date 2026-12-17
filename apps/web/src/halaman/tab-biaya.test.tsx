@@ -98,9 +98,9 @@ describe('Tab HPP', () => {
     expect(ambil).toHaveBeenCalledWith(2027, 'hpp');
     expect(screen.getByText('Harga Pokok Penjualan (5-00000)')).toBeInTheDocument();
     const gaji = screen.getByText('Wages and Salaries').closest('tr')!;
-    expect(within(gaji).getAllByText('56,7')).toHaveLength(2);
+    expect(within(gaji).getAllByText('56.700.000')).toHaveLength(2);
     const total = screen.getByText('TOTAL HARGA POKOK PENJUALAN').closest('tr')!;
-    expect(within(total).getAllByText('740,0')).toHaveLength(2);
+    expect(within(total).getAllByText('740.000.000')).toHaveLength(2);
     // Staf Medan: akun Medan dapat diisi, akun lain terkunci (K-15).
     expect(screen.getByLabelText('5-31100 Jan')).toBeEnabled();
     expect(screen.getByLabelText('5-31200 Jan')).toBeDisabled();
@@ -122,7 +122,7 @@ describe('Tab HPP', () => {
     const ubah = vi.spyOn(api, 'ubahBarisAnggaran').mockResolvedValue({ diubah: 1 });
     const sel = screen.getByLabelText('5-31100 Feb');
     await userEvent.clear(sel);
-    await userEvent.type(sel, '46,7{Enter}');
+    await userEvent.type(sel, '46.700.000{Enter}');
     expect(ubah).toHaveBeenCalledWith(2027, [
       { accountId: 'a-5-31100', category: null, month: 2, amount: '46700000.00' },
     ]);

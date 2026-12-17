@@ -2,7 +2,7 @@
 import PDFDocument from 'pdfkit';
 import type { Lembar } from './ekspor.js';
 
-const LEBAR = [170, 130, 52, 52, 52, 52, 58, 82, 52];
+const LEBAR = [150, 110, 66, 66, 66, 66, 72, 90, 66];
 const MARGIN = 30;
 const TINGGI_BARIS = 15;
 

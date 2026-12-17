@@ -141,9 +141,8 @@ export function TabLabaRugi({
         </BungkusTabel>
       ) : null}
       <p className="mt-2 text-xs text-redup">
-        Rupiah juta. Nilai diisi pada tab Target Penjualan, HPP, Beban Operasional, Lain-lain, dan
-        CAPEX; tab ini hanya menampilkan hasilnya. Pajak penghasilan badan tidak dianggarkan pada
-        v0.1.
+        Rupiah. Nilai diisi pada tab Target Penjualan, HPP, Beban Operasional, Lain-lain, dan CAPEX;
+        tab ini hanya menampilkan hasilnya. Pajak penghasilan badan tidak dianggarkan pada v0.1.
       </p>
     </>
   );

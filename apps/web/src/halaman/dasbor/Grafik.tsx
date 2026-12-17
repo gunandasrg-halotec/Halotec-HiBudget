@@ -1,18 +1,18 @@
 /**
  * Grafik SVG Dasbor — `svgBars`, `svgLine`, dan `legend` pada mockup v1.0 (US-53…US-55).
- * Nilai dalam juta rupiah; `null` = tidak ada realisasi, tidak digambar (FR-53).
+ * Nilai dalam Rupiah utuh; `null` = tidak ada realisasi, tidak digambar (FR-53).
  */
-import { formatJuta } from '@hibudget/shared';
+import { formatUang } from '@hibudget/shared';
 
 export interface DeretGrafik {
   nama: string;
   warna: string;
-  /** Juta rupiah per label; `null` = tidak digambar. */
+  /** Rupiah per label; `null` = tidak digambar. */
   data: (number | null)[];
   putus?: boolean;
 }
 
-const sumbu = (nilai: number) => formatJuta(nilai).replace(' jt', '').replace(' M', 'M');
+const sumbu = (nilai: number) => formatUang(Math.round(nilai));
 
 export function Legenda({ item }: { item: { nama: string; warna: string }[] }) {
   return (
@@ -42,7 +42,7 @@ export function GrafikBatang({
   judul: string;
 }) {
   const w = 640;
-  const pl = 44;
+  const pl = 96;
   const pb = 22;
   const pt = 10;
   const maks = Math.max(1, ...deret.flatMap((s) => s.data.map((v) => v ?? 0))) * 1.1;
@@ -108,7 +108,7 @@ export function GrafikGaris({
   judul: string;
 }) {
   const w = 640;
-  const pl = 50;
+  const pl = 96;
   const pb = 22;
   const pt = 10;
   const semua = deret.flatMap((s) => s.data.filter((v): v is number => v !== null));

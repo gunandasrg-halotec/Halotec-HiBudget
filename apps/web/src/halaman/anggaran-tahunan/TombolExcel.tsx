@@ -5,6 +5,7 @@
  * satu galat saja menolak seluruh impor.
  */
 import { useState } from 'react';
+import { formatUang } from '@hibudget/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { GalatApi, ambilExcelAnggaran, imporExcelAnggaran, type HasilImporExcel } from '../../api';
 import { Catatan, Modal, Tombol, useToast } from '../../komponen';
@@ -18,7 +19,7 @@ export function keBase64(buf: ArrayBuffer): string {
   return btoa(biner);
 }
 
-const rupiah = (s: string) => Number(s).toLocaleString('id-ID', { maximumFractionDigits: 2 });
+const rupiah = (s: string) => formatUang(s);
 
 export function TombolEkspor({ year }: { year: number }) {
   const { tampilkan } = useToast();

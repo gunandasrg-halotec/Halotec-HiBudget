@@ -79,15 +79,15 @@ describe('Tab Laba Rugi', () => {
     }
     const lk = screen.getByText('LABA (RUGI) KOTOR').closest('tr')!;
     expect(lk).toHaveClass('sorot');
-    expect(within(lk).getAllByText('850,0')).toHaveLength(2);
+    expect(within(lk).getAllByText('850.000.000')).toHaveLength(2);
     const capex = screen.getByText('CAPEX (perolehan aset)').closest('tr')!;
-    expect(within(capex).getAllByText('700,0')).toHaveLength(2);
+    expect(within(capex).getAllByText('700.000.000')).toHaveLength(2);
   });
 
   it('nilai negatif ditandai merah', async () => {
     await buka();
     const lbt = screen.getByText('LABA (RUGI) SEBELUM PAJAK').closest('tr')!;
-    const negatif = within(lbt).getByText('-300,0');
+    const negatif = within(lbt).getByText('-300.000.000');
     expect(negatif.closest('td')).toHaveClass('text-bahaya');
   });
 

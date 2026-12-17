@@ -86,9 +86,11 @@ describe('Tab Kas Tahunan', () => {
     }
     const a = screen.getByText('A. SALDO AWAL KAS').closest('tr')!;
     expect(within(a).getByText('JURNAL')).toBeInTheDocument();
-    expect(within(a).getByText('1.000,0')).toBeInTheDocument();
+    expect(within(a).getByText('1.000.000.000')).toBeInTheDocument();
     expect(screen.queryByText('Pengisian anggaran kas tahunan.')).not.toBeInTheDocument();
-    expect(screen.getByText(/Saldo kas terendah pada/)).toHaveTextContent('Januari 1,25 M');
+    expect(screen.getByText(/Saldo kas terendah pada/)).toHaveTextContent(
+      'Januari Rp 1.250.000.000',
+    );
   });
 
   it('membuka rincian bagian; sel terkunci tanpa hak isi', async () => {
@@ -105,7 +107,7 @@ describe('Tab Kas Tahunan', () => {
     await userEvent.click(screen.getByRole('button', { name: /B1\. Penagihan piutang/ }));
     const sel = screen.getByLabelText('PT Pelanggan A Feb');
     await userEvent.clear(sel);
-    await userEvent.type(sel, '12,5{Enter}');
+    await userEvent.type(sel, '12.500.000{Enter}');
     expect(ubah).toHaveBeenCalledWith(2027, [{ lineId: 'l-1', month: 2, amount: '12500000.00' }]);
   });
 });

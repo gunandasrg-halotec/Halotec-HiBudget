@@ -18,8 +18,8 @@ import {
   NAMA_KATEGORI,
   WARNA_KATEGORI,
   bolehKemampuan,
-  isianJuta,
-  rupiahDariJuta,
+  isianRupiah,
+  rupiahDariIsian,
   type KategoriPendapatan,
   type KodePeran,
 } from '@hibudget/shared';
@@ -48,7 +48,7 @@ import {
 } from '../komponen';
 import { usePenggunaMasuk } from '../tataletak/sesi';
 import { IsiHalaman, KepalaLayar } from './KepalaLayar';
-import { juta } from './anggaran-tahunan/sel';
+import { rp } from './anggaran-tahunan/sel';
 
 function pesanGalat(e: unknown): string {
   return e instanceof GalatApi ? e.message : 'Permintaan gagal. Coba lagi.';
@@ -112,7 +112,7 @@ export function HalamanProyek() {
       void klien.invalidateQueries({ queryKey: ['baris-anggaran'] });
       tampilkan(
         Number(p.nilai) > 0
-          ? `${p.name}: anggaran ${juta(p.nilai)} dipindahkan ke ${NAMA_KATEGORI[p.category].split(' (')[0]}`
+          ? `${p.name}: anggaran ${rp(p.nilai)} dipindahkan ke ${NAMA_KATEGORI[p.category].split(' (')[0]}`
           : `${p.code} dipindahkan ke ${NAMA_KATEGORI[p.category]}`,
       );
     },
@@ -136,10 +136,10 @@ export function HalamanProyek() {
     // Bulan yang tidak disentuh dikirim apa adanya, agar pembulatan isian tidak mengubahnya.
     const asli = nilaiProyek.p.bulan;
     const bulan = nilaiProyek.bulan.map((v, i) =>
-      v === isianJuta(asli[i] ?? 0) ? (asli[i] ?? '0.00') : rupiahDariJuta(v),
+      v === isianRupiah(asli[i] ?? 0) ? (asli[i] ?? '0.00') : rupiahDariIsian(v),
     );
     if (bulan.some((v) => v === null || v.startsWith('-'))) {
-      setGalatNilai('Isi nilai (Rp juta) yang sah dan tidak negatif untuk setiap bulan');
+      setGalatNilai('Isi nilai (Rp) yang sah dan tidak negatif untuk setiap bulan');
       return;
     }
     mutasiNilai.mutate({ id: nilaiProyek.p.id, bulan: bulan as string[] });
@@ -208,19 +208,19 @@ export function HalamanProyek() {
                     {NAMA_KATEGORI[r.category]}{' '}
                     <span className="text-xs text-redup">{r.jumlahProyek} proyek</span>
                   </td>
-                  <td className="text-right tabular-nums">{juta(r.nilaiProyek)}</td>
-                  <td className="text-right tabular-nums">{juta(r.belumDirinci)}</td>
+                  <td className="text-right tabular-nums">{rp(r.nilaiProyek)}</td>
+                  <td className="text-right tabular-nums">{rp(r.belumDirinci)}</td>
                   <td className="text-right tabular-nums">
-                    <b>{juta(r.anggaranKategori)}</b>
+                    <b>{rp(r.anggaranKategori)}</b>
                   </td>
                 </tr>
               ))}
               <tr className="jumlah">
                 <td>TOTAL TARGET PENJUALAN {tahunIni ?? ''}</td>
-                <td className="text-right tabular-nums">{juta(jumlah('nilaiProyek'))}</td>
-                <td className="text-right tabular-nums">{juta(jumlah('belumDirinci'))}</td>
+                <td className="text-right tabular-nums">{rp(jumlah('nilaiProyek'))}</td>
+                <td className="text-right tabular-nums">{rp(jumlah('belumDirinci'))}</td>
                 <td className="text-right tabular-nums">
-                  <b>{juta(jumlah('anggaranKategori'))}</b>
+                  <b>{rp(jumlah('anggaranKategori'))}</b>
                 </td>
               </tr>
             </tbody>
@@ -268,13 +268,13 @@ export function HalamanProyek() {
                         aria-label={`Nilai anggaran ${p.code}`}
                         onClick={() => {
                           setGalatNilai(null);
-                          setNilaiProyek({ p, bulan: p.bulan.map((v) => isianJuta(v)) });
+                          setNilaiProyek({ p, bulan: p.bulan.map((v) => isianRupiah(v)) });
                         }}
                       >
-                        {juta(p.nilai)}
+                        {rp(p.nilai)}
                       </TombolTautan>
                     ) : (
-                      juta(p.nilai)
+                      rp(p.nilai)
                     )}
                   </td>
                   <td>
@@ -308,7 +308,7 @@ export function HalamanProyek() {
 
       <Modal
         terbuka={nilaiProyek !== null}
-        judul={`Nilai anggaran ${nilaiProyek?.p.code ?? ''} ${tahunIni ?? ''} (Rp juta)`}
+        judul={`Nilai anggaran ${nilaiProyek?.p.code ?? ''} ${tahunIni ?? ''} (Rp)`}
         onTutup={() => setNilaiProyek(null)}
         kaki={
           <>

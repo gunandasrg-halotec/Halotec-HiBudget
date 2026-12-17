@@ -13,7 +13,7 @@ import {
   BULAN_PANJANG,
   KATEGORI_ASET,
   bolehKemampuan,
-  formatJutaRp,
+  formatUang,
   type KodePeran,
 } from '@hibudget/shared';
 import {
@@ -149,7 +149,7 @@ export function HalamanAsetCapex() {
               <th>Item aset</th>
               <th>Kategori aset</th>
               <th>Bulan perolehan</th>
-              <th className="text-right">Anggaran (Rp juta)</th>
+              <th className="text-right">Anggaran (Rp)</th>
               {bolehUbah ? <th>Tindakan</th> : null}
             </tr>
           </thead>
@@ -165,7 +165,7 @@ export function HalamanAsetCapex() {
                   <td>{a.name}</td>
                   <td>{a.category}</td>
                   <td>{bulanPerolehan(a.bulan)}</td>
-                  <td className="text-right">{formatJutaRp(a.total)}</td>
+                  <td className="text-right">{formatUang(a.total)}</td>
                   {bolehUbah ? (
                     <td className="whitespace-nowrap">
                       <TombolTautan
@@ -196,7 +196,7 @@ export function HalamanAsetCapex() {
             )}
             <tr className="font-bold">
               <td colSpan={4}>Total CAPEX</td>
-              <td className="text-right">{formatJutaRp(data?.total ?? 0)}</td>
+              <td className="text-right">{formatUang(data?.total ?? 0)}</td>
               {bolehUbah ? <td /> : null}
             </tr>
           </tbody>
@@ -284,7 +284,7 @@ export function HalamanAsetCapex() {
         {akanDihapus ? (
           <p>
             Hapus <b>{akanDihapus.code}</b> {akanDihapus.name}? Anggarannya sebesar{' '}
-            <b>Rp {formatJutaRp(akanDihapus.total)} juta</b> pada {tahun} ikut terhapus.
+            <b>Rp {formatUang(akanDihapus.total)}</b> pada {tahun} ikut terhapus.
           </p>
         ) : null}
       </Modal>

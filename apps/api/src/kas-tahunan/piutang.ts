@@ -11,7 +11,7 @@
  */
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { Prisma, type AnggaranTahunan } from '@prisma/client';
-import { formatJutaRp } from '@hibudget/shared';
+import { formatUang } from '@hibudget/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { tandaBerlaku } from '../anggaran-tahunan/penyesuaian.js';
@@ -196,9 +196,9 @@ export async function keteranganPiutang(
     const selisih = p.outstanding.minus(jadwal);
     const bagian = [`Invoice ${year - 1}`];
     if (!perInvoice(p)) bagian.push('per pelanggan');
-    bagian.push(`sisa ${formatJutaRp(p.outstanding.toFixed(2))} jt`);
-    if (selisih.gt(0)) bagian.push(`belum dijadwalkan ${formatJutaRp(selisih.toFixed(2))} jt`);
-    if (selisih.lt(0)) bagian.push(`melebihi sisa ${formatJutaRp(selisih.neg().toFixed(2))} jt`);
+    bagian.push(`sisa ${formatUang(p.outstanding.toFixed(2))}`);
+    if (selisih.gt(0)) bagian.push(`belum dijadwalkan ${formatUang(selisih.toFixed(2))}`);
+    if (selisih.lt(0)) bagian.push(`melebihi sisa ${formatUang(selisih.neg().toFixed(2))}`);
     hasil.set(b.id, bagian.join(' · '));
   }
   return hasil;
@@ -230,8 +230,7 @@ export async function periksaSisaPiutang(
     baris,
     perubahan,
     rujukan,
-    (label, jadwal, sisa) =>
-      `Jadwal tagih ${label} (${jadwal} jt) melebihi sisa piutang ${sisa} jt.`,
+    (label, jadwal, sisa) => `Jadwal tagih ${label} (${jadwal}) melebihi sisa piutang ${sisa}.`,
   );
 }
 
@@ -265,7 +264,7 @@ export async function periksaSisaRujukan(
       throw new BadRequestException(
         galat(
           'ERR-01',
-          pesan(label, formatJutaRp(sesudah.toFixed(2)), formatJutaRp(p.outstanding.toFixed(2))),
+          pesan(label, formatUang(sesudah.toFixed(2)), formatUang(p.outstanding.toFixed(2))),
         ),
       );
     }

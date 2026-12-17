@@ -156,7 +156,7 @@ export function HalamanAnggaranTahunan() {
           </b>
           <Cip ragam="merek">Versi {dok.version}</Cip>
           <Cip ragam={RAGAM_STATUS[dok.statusTampil]}>{NAMA_STATUS_TAMPIL[dok.statusTampil]}</Cip>
-          <span className="text-xs text-redup">Rupiah juta</span>
+          <span className="text-xs text-redup">Rupiah</span>
           <span className="flex-1" />
           <Tab className="mb-0 border-b-0" item={TAB_TAHUNAN} aktif={tab} onPilih={setTab} />
           <Tombol onClick={presentasi.keluar}>✕ Keluar (Esc)</Tombol>
@@ -170,7 +170,7 @@ export function HalamanAnggaranTahunan() {
     <IsiHalaman>
       <KepalaLayar
         judul={`Anggaran Tahunan ${year ?? ''}`}
-        keterangan="Basis akrual. Struktur mengikuti laporan laba rugi (IS Rp) ditambah CAPEX. Angka dalam jutaan Rupiah."
+        keterangan="Basis akrual. Struktur mengikuti laporan laba rugi (IS Rp) ditambah CAPEX. Angka dalam Rupiah."
         aksi={
           dok ? (
             <div className="flex flex-wrap gap-2">

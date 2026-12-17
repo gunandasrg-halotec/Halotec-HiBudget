@@ -125,6 +125,14 @@
     text-align: right;
   }
 
+  /* Rupiah utuh hingga 14 digit (K-50): angka tidak terpotong, tabel menggulir di wadahnya. */
+  .tabel td.text-right,
+  .tabel td.angka,
+  .tabel td.num {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
   .tabel td {
     background: var(--color-kartu);
     border-right: 1px solid #d7d8dd;
@@ -200,7 +208,7 @@
   }
 
   .tabel td.sel input {
-    width: 108px;
+    width: 138px;
     text-align: right;
     border: 1px solid transparent;
     background: #f3f7fd;

@@ -101,9 +101,9 @@ describe('Kotak Persetujuan (US-33)', () => {
       }),
     );
     gambarLayar('setuju', profil({ peran: ['gaf'] }));
-    expect(await screen.findByText('12 M')).toBeInTheDocument();
-    expect(screen.getByText('8 M')).toBeInTheDocument();
-    expect(screen.getByText('4 M')).toBeInTheDocument();
+    expect(await screen.findByText('12.000.000.000')).toBeInTheDocument();
+    expect(screen.getByText('8.000.000.000')).toBeInTheDocument();
+    expect(screen.getByText('4.000.000.000')).toBeInTheDocument();
   });
 
   it('penolakan wajib beralasan (BR-07), lalu memanggil API', async () => {

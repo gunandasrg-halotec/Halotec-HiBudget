@@ -1,13 +1,14 @@
 /**
  * Sel bulanan tabel anggaran tahunan — `inputCells`/`monthCells` pada mockup v1.0.
- * Ditampilkan dan diisi dalam **juta rupiah** (SRS-U07); disimpan rupiah penuh. Nilai
+ * Ditampilkan dan diisi dalam **Rupiah utuh** dengan titik ribuan (K-50, SRS-U07); disimpan
+ * rupiah penuh dua desimal. Nilai
  * disimpan saat sel ditinggalkan (blur) atau Enter, dan hanya bila isinya diubah.
  */
 import { useEffect, useState } from 'react';
-import { formatJutaRp, isianJuta, rupiahDariJuta } from '@hibudget/shared';
+import { formatUang, isianRupiah, rupiahDariIsian } from '@hibudget/shared';
 
-/** Rupiah → teks juta satu desimal, contoh "416666667.00" → "416,7". */
-export const juta = formatJutaRp;
+/** Rupiah → teks utuh dengan titik ribuan, contoh "416666667.00" → "416.666.667". */
+export const rp = formatUang;
 
 /** Jumlah string desimal per bulan (tampilan saja; nilai sah tetap dihitung API). */
 export function jumlahkan(daftar: string[][]): number[] {
@@ -18,7 +19,7 @@ export function SelNilai({ nilai, tebal }: { nilai: number | string; tebal?: boo
   const n = Number(nilai);
   return (
     <td className={`text-right tabular-nums ${n < 0 ? 'text-bahaya' : ''}`}>
-      {tebal ? <b>{juta(n)}</b> : juta(n)}
+      {tebal ? <b>{rp(n)}</b> : rp(n)}
     </td>
   );
 }
@@ -47,13 +48,13 @@ export function SelIsian({
   boleh: boolean;
   onSimpan: (rupiah: string) => void;
 }) {
-  const awal = isianJuta(nilai);
+  const awal = isianRupiah(nilai);
   const [teks, setTeks] = useState(awal);
   useEffect(() => setTeks(awal), [awal]);
 
   const simpan = () => {
     if (teks === awal) return;
-    const rupiah = rupiahDariJuta(teks);
+    const rupiah = rupiahDariIsian(teks);
     if (rupiah === null) {
       setTeks(awal);
       return;

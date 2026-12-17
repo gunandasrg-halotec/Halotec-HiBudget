@@ -1,10 +1,10 @@
 /**
  * Modal "Tambah item aset CAPEX" (mockup `addAset`, US-17) — dipakai layar Item Aset CAPEX dan
- * tab CAPEX Anggaran Tahunan (US-22): nama, kategori aset, bulan perolehan, nilai (Rp juta).
+ * tab CAPEX Anggaran Tahunan (US-22): nama, kategori aset, bulan perolehan, nilai (Rp).
  */
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { BULAN_PANJANG, KATEGORI_ASET, rupiahDariJuta } from '@hibudget/shared';
+import { BULAN_PANJANG, KATEGORI_ASET, rupiahDariIsian } from '@hibudget/shared';
 import { GalatApi, tambahItemCapex } from '../api';
 import { Bidang, Isian, Modal, Pilihan, Tombol, useToast } from '../komponen';
 
@@ -59,7 +59,7 @@ export function ModalTambahAset({
       setGalat('Nama item aset wajib diisi');
       return;
     }
-    const nilai = rupiahDariJuta(isian.nilai);
+    const nilai = rupiahDariIsian(isian.nilai);
     if (nilai === null || nilai.startsWith('-') || Number(nilai) === 0) {
       setGalat('Isi nilai perolehan lebih dari nol');
       return;
@@ -130,7 +130,7 @@ export function ModalTambahAset({
             </Pilihan>
           )}
         </Bidang>
-        <Bidang label="Nilai perolehan (Rp juta)">
+        <Bidang label="Nilai perolehan (Rp)">
           {(prop) => (
             <Isian
               {...prop}

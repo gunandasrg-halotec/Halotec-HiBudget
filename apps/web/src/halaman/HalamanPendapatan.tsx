@@ -11,7 +11,7 @@ import {
   BULAN_PENDEK,
   NAMA_KATEGORI,
   WARNA_KATEGORI,
-  formatJutaRp,
+  formatUang,
   formatPersen,
   type KategoriPendapatan,
 } from '@hibudget/shared';
@@ -37,7 +37,7 @@ import { TombolEksporLaporan } from './TombolEksporLaporan';
 
 const SEL = 'text-right tabular-nums';
 
-const jt = (v: string | null) => (v === null ? '—' : formatJutaRp(v));
+const jt = (v: string | null) => (v === null ? '—' : formatUang(v));
 const rasio = (r: number | null) => (r === null ? '—' : formatPersen(r));
 const angka = (v: string | null) => (v === null ? null : Number(v));
 
@@ -303,7 +303,7 @@ export function HalamanPendapatan() {
                     <td className="text-xs text-redup">
                       {t.piutangAwal === null
                         ? 'tanpa piutang awal tahun'
-                        : `awal ${jt(t.piutangAwal)} jt`}
+                        : `awal ${jt(t.piutangAwal)}`}
                     </td>
                   </tr>
                 </tbody>
@@ -337,7 +337,7 @@ export function HalamanPendapatan() {
           {data.proyek.jumlahInvoiceTakTerpetakan > 0 && data.proyek.invoiceTakTerpetakan ? (
             <div className="mb-2 text-xs text-redup">
               {data.proyek.jumlahInvoiceTakTerpetakan} invoice belum terpetakan ke proyek, senilai{' '}
-              {jt(data.proyek.invoiceTakTerpetakan)} jt; tetap terhitung pada total.
+              {jt(data.proyek.invoiceTakTerpetakan)}; tetap terhitung pada total.
             </div>
           ) : null}
           <BungkusTabel className="max-h-none border-0">
@@ -389,7 +389,7 @@ export function HalamanPendapatan() {
         </IsiKartu>
       </Kartu>
       <div className="mt-2 text-xs text-redup">
-        Rupiah juta. Penjualan dan penerimaan kas adalah dua ukuran berbeda dan tidak dijumlahkan.
+        Rupiah. Penjualan dan penerimaan kas adalah dua ukuran berbeda dan tidak dijumlahkan.
       </div>
     </IsiHalaman>
   );

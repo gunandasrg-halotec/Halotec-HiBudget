@@ -65,8 +65,8 @@ describe('Tab Kas Tahunan — tarik piutang dari Jurnal (US-36)', () => {
     expect(tarik).toHaveBeenCalledWith(2027);
     expect(
       await screen.findByText(
-        'Piutang per 30 November 2026: 3 baris (sisa 420,0 jt) — 2 ditambah, 1 diperbarui, 0 dihapus. ' +
-          'Hutang per 30 November 2026: 7 baris (sisa 2.372,8 jt) — 7 ditambah, 0 diperbarui, 0 dihapus.',
+        'Piutang per 30 November 2026: 3 baris (sisa Rp 420.000.000) — 2 ditambah, 1 diperbarui, 0 dihapus. ' +
+          'Hutang per 30 November 2026: 7 baris (sisa Rp 2.372.813.901,87) — 7 ditambah, 0 diperbarui, 0 dihapus.',
       ),
     ).toBeInTheDocument();
     await waitFor(() => expect(ambil.mock.calls.length).toBeGreaterThan(sebelum));
@@ -89,7 +89,7 @@ describe('Tab Kas Tahunan — tarik piutang dari Jurnal (US-36)', () => {
     expect(
       await screen.findByText(
         'Piutang: belum ada data dari Jurnal. ' +
-          'Hutang per 31 Desember 2026: 2 baris (sisa 100,0 jt) — 2 ditambah, 0 diperbarui, 1 dihapus.',
+          'Hutang per 31 Desember 2026: 2 baris (sisa Rp 100.000.000) — 2 ditambah, 0 diperbarui, 1 dihapus.',
       ),
     ).toBeInTheDocument();
   });

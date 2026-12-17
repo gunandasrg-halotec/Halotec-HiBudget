@@ -32,25 +32,27 @@ describe('jadwal awal rencana invoice (US-37, FR-18)', () => {
 });
 
 describe('rekonsiliasi kategori (RUL-12)', () => {
-  it('selisih = rencana − anggaran, format juta satu desimal', () => {
+  it('selisih = rencana − anggaran, Rupiah utuh', () => {
     const r = rekonsiliasi(d('1000000000'), d('850500000'));
     expect(r.selisih.toFixed(2)).toBe('-149500000.00');
     expect(r.keterangan).toBe(
-      'Target penjualan 1.000,0 · nilai invoice direncanakan 850,5 · selisih -149,5',
+      'Target penjualan 1.000.000.000 · nilai invoice direncanakan 850.500.000 · selisih -149.500.000',
     );
   });
 
   it('selisih nol diberi tanda ✓', () => {
     const r = rekonsiliasi(d('500000000'), d('500000000'));
     expect(r.selisih.isZero()).toBe(true);
-    expect(r.keterangan).toBe('Target penjualan 500,0 · nilai invoice direncanakan 500,0 ✓');
+    expect(r.keterangan).toBe(
+      'Target penjualan 500.000.000 · nilai invoice direncanakan 500.000.000 ✓',
+    );
   });
 
   it('label, keterangan baris, dan sebutan kategori', () => {
     expect(labelRencanaInvoice('INV-01', 'Autogate')).toBe('INV-01 · Autogate');
     expect(labelRencanaInvoice('INV-01', null)).toBe('INV-01');
     expect(keteranganRencanaInvoice(d('120000000'), 3, 2027)).toBe(
-      'Rencana invoice · nilai 120,0 · terbit Mar 2027',
+      'Rencana invoice · nilai 120.000.000 · terbit Mar 2027',
     );
     expect(sebutanKategori('contracted')).toBe('Berkontrak');
   });

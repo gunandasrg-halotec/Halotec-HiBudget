@@ -50,7 +50,7 @@ export function lembarAvr(d: HasilAvr): LembarLaporan {
   if (d.sebab) catatan.unshift(d.sebab);
   return {
     judul: `Anggaran vs Realisasi ${d.tahun}`,
-    subjudul: `Periode ${PERIODE(d.dari, d.sampai, d.tahun)} · Rupiah juta`,
+    subjudul: `Periode ${PERIODE(d.dari, d.sampai, d.tahun)} · Rupiah`,
     bagian: [
       { kolom: ['Akun', 'Anggaran', 'Realisasi', 'Varians', 'Serapan'], kolomLabel: 1, baris },
     ],
@@ -110,7 +110,7 @@ export function lembarPendapatan(d: LaporanPendapatan): LembarLaporan {
   if (d.proyek.kosongSebab) catatan.push(`Rincian per proyek kosong: ${d.proyek.kosongSebab}`);
   return {
     judul: `Penjualan: Invoice vs Penerimaan Kas ${d.tahun}`,
-    subjudul: `Periode ${PERIODE(d.dari, d.sampai, d.tahun)} · Rupiah juta`,
+    subjudul: `Periode ${PERIODE(d.dari, d.sampai, d.tahun)} · Rupiah`,
     bagian: [
       { judul: 'Per kategori penjualan', kolom, kolomLabel: 1, baris },
       {
@@ -160,7 +160,7 @@ export function lembarKasMingguan(d: LaporanKasMingguan): LembarLaporan {
   catatan.push('Selisih = realisasi − proyeksi.');
   return {
     judul: `Laporan Kas Mingguan ${bulan} ${d.year}`,
-    subjudul: `Proyeksi (anggaran kas) vs realisasi (Jurnal) · Rupiah juta${d.statusDokumen ? ` · Dokumen ${d.statusDokumen}` : ''}`,
+    subjudul: `Proyeksi (anggaran kas) vs realisasi (Jurnal) · Rupiah${d.statusDokumen ? ` · Dokumen ${d.statusDokumen}` : ''}`,
     bagian: [{ kolom, kolomLabel: 2, baris }],
     catatan,
     namaDasar: `laporan-kas-mingguan-${d.year}-${String(d.month).padStart(2, '0')}`,

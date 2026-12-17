@@ -27,7 +27,8 @@ const april = nol.map((v, i) => (i === 3 ? '300000000.00' : v));
 const kontrak: KelompokKas = {
   kunci: 'contracted',
   label: 'Berkontrak',
-  keterangan: 'Anggaran pendapatan 500,0 · nilai invoice direncanakan 300,0 · selisih -200,0',
+  keterangan:
+    'Anggaran pendapatan 500.000.000 · nilai invoice direncanakan 300.000.000 · selisih -200.000.000',
   rekonsiliasi: {
     kategori: 'contracted',
     anggaran: '500000000.00',
@@ -42,7 +43,7 @@ const kontrak: KelompokKas = {
       id: 'l-inv',
       label: 'HI.100 · Autogate Terminal K',
       sumber: 'manual',
-      keterangan: 'Rencana invoice · nilai 300,0 · terbit Mar 2027',
+      keterangan: 'Rencana invoice · nilai 300.000.000 · terbit Mar 2027',
       dapatDiisi: true,
       dapatDihapus: false,
       refType: 'planned_invoice',
@@ -56,7 +57,7 @@ const kontrak: KelompokKas = {
 const leads: KelompokKas = {
   kunci: 'leads',
   label: 'Leads',
-  keterangan: 'Anggaran pendapatan 0,0 · nilai invoice direncanakan 0,0 ✓',
+  keterangan: 'Anggaran pendapatan 0 · nilai invoice direncanakan 0 ✓',
   rekonsiliasi: { kategori: 'leads', anggaran: '0.00', rencana: '0.00', selisih: '0.00' },
   pilihanProyek: [],
   bulan: nol,
@@ -92,13 +93,15 @@ describe('Kas Tahunan — rencana invoice B2', () => {
     await buka('gaf', false);
     const g = screen.getByRole('button', { name: /Berkontrak/ }).closest('tr')!;
     expect(g.querySelector('[data-kategori="contracted"]')).not.toBeNull();
-    expect(within(g).getByText(/selisih -200,0/)).toBeInTheDocument();
+    expect(within(g).getByText(/selisih -200.000.000/)).toBeInTheDocument();
     expect(within(g).getByText('ANGGARAN')).toBeInTheDocument();
-    expect(screen.getByText(/nilai invoice direncanakan 0,0 ✓/)).toBeInTheDocument();
+    expect(screen.getByText(/nilai invoice direncanakan 0 ✓/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '+ rencana invoice' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Berkontrak/ }));
     expect(screen.getByText('HI.100 · Autogate Terminal K')).toBeInTheDocument();
-    expect(screen.getByText('Rencana invoice · nilai 300,0 · terbit Mar 2027')).toBeInTheDocument();
+    expect(
+      screen.getByText('Rencana invoice · nilai 300.000.000 · terbit Mar 2027'),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Hapus rencana invoice/ })).not.toBeInTheDocument();
   });
 
@@ -125,7 +128,7 @@ describe('Kas Tahunan — rencana invoice B2', () => {
     await userEvent.type(within(modal).getByLabelText('Nomor invoice'), 'HI.200');
     await userEvent.selectOptions(within(modal).getByLabelText('Proyek (opsional)'), 'pt-1');
     await userEvent.selectOptions(within(modal).getByLabelText('Bulan terbit'), '5');
-    await userEvent.type(within(modal).getByLabelText('Nilai invoice (Rp juta)'), '200');
+    await userEvent.type(within(modal).getByLabelText('Nilai invoice (Rp)'), '200.000.000');
     await userEvent.click(within(modal).getByRole('button', { name: 'Simpan' }));
     expect(tambah).toHaveBeenCalledWith(2027, {
       category: 'contracted',
@@ -145,7 +148,7 @@ describe('Kas Tahunan — rencana invoice B2', () => {
       screen.getByRole('button', { name: 'Hapus rencana invoice HI.100 · Autogate Terminal K' }),
     );
     const modal = screen.getByRole('dialog', { name: 'Hapus rencana invoice' });
-    expect(within(modal).getByText('Rp 300,0 juta')).toBeInTheDocument();
+    expect(within(modal).getByText('Rp 300.000.000')).toBeInTheDocument();
     await userEvent.click(within(modal).getByRole('button', { name: 'Hapus' }));
     expect(hapus).toHaveBeenCalledWith(2027, 'inv-1');
   });

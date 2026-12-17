@@ -2,10 +2,10 @@
  * Lembar anggaran kas bulanan untuk diekspor (US-46, API-26, FR-23, K-22). Fungsi murni yang
  * menyusun satu model lembar dari jawaban API-22 (`RincianAnggaranKas`) supaya PDF dan XLSX
  * memuat isi yang sama dengan layar: A saldo awal, B penerimaan, C kas tersedia, D pengeluaran,
- * E saldo akhir; kolom Mg 1–4, Total bulan, Dari kas tahunan, Selisih. Angka dalam juta rupiah
+ * E saldo akhir; kolom Mg 1–4, Total bulan, Dari kas tahunan, Selisih. Angka dalam Rupiah utuh
  * satu desimal (SRS-U07).
  */
-import { BULAN_PANJANG, NAMA_STATUS_KAS, formatJutaRp } from '@hibudget/shared';
+import { BULAN_PANJANG, NAMA_STATUS_KAS, formatUang } from '@hibudget/shared';
 import type { RincianAnggaranKas } from './tipe.js';
 
 export type JenisBarisLembar = 'grup' | 'bagian' | 'baris' | 'jumlah' | 'sorot';
@@ -39,7 +39,7 @@ export const KOLOM_LEMBAR = [
 ] as const;
 
 const SUMBER: Record<string, string> = { anggaran: 'ANGGARAN', jurnal: 'JURNAL', manual: 'MANUAL' };
-const j = (v: string | number): string => formatJutaRp(v);
+const j = (v: string | number): string => formatUang(v);
 
 export function namaBerkas(year: number, month: number, ekstensi: string): string {
   return `anggaran-kas-${year}-${String(month).padStart(2, '0')}.${ekstensi}`;
@@ -67,7 +67,7 @@ export function susunLembar(d: RincianAnggaranKas, dicetak: Date): Lembar {
       ...b.minggu.map(j),
       j(b.total),
       b.dariKasTahunan !== null ? j(b.dariKasTahunan) : '—',
-      b.selisih !== null ? (Number(b.selisih) !== 0 ? j(b.selisih) : '0,0') : '',
+      b.selisih !== null ? (Number(b.selisih) !== 0 ? j(b.selisih) : '0') : '',
     ],
   });
   baris.push(...d.penerimaan.map(rincian));
@@ -99,7 +99,7 @@ export function susunLembar(d: RincianAnggaranKas, dicetak: Date): Lembar {
   );
 
   const catatan = [
-    'Rupiah juta. Baris kuning: total berbeda dari nilai turunan anggaran tahunan.',
+    'Rupiah. Baris kuning: total berbeda dari nilai turunan anggaran tahunan.',
     `Baris manual dilaporkan sebagai "di luar anggaran": total ${j(d.totalDiLuarAnggaran)}.`,
   ];
   return {

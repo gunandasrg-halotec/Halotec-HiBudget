@@ -122,11 +122,11 @@ describe('Pendapatan: Invoice vs Kas (US-58)', () => {
     expect(screen.getByText(/PENJUALAN DIAKUI/)).toBeInTheDocument();
     expect(screen.getByText(/tahun lalu/, { selector: 'b' })).toBeInTheDocument();
     const baris = screen.getByText('TOTAL PENERIMAAN KAS').closest('tr')!;
-    // Jan 55 jt, Feb 10 jt, Mar "—", total 65 jt
+    // Jan 55.000.000, Feb 10.000.000, Mar "—", total 65.000.000
     const sel = within(baris)
       .getAllByRole('cell')
       .map((c) => c.textContent);
-    expect(sel.slice(1, 5)).toEqual(['55,0', '10,0', '—', '65,0']);
+    expect(sel.slice(1, 5)).toEqual(['55.000.000', '10.000.000', '—', '65.000.000']);
     expect(screen.getByText('PGGT')).toBeInTheDocument();
   });
 

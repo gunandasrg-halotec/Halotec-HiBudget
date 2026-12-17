@@ -12,7 +12,7 @@ import {
 import { warnaSerapan } from '@hibudget/shared';
 import { BULAN_PENDEK } from '@hibudget/shared';
 import { GrafikBatang, Legenda } from './Grafik';
-import { Bagian, Grid, WARNA, juta, tampilPersen, tampilRp } from './pembantu';
+import { Bagian, Grid, WARNA, angka, tampilPersen, tampilRp } from './pembantu';
 
 const NAMA_KATEGORI: Record<KategoriDasbor['kategori'], { nama: string; warna: string }> = {
   carry_over: { nama: 'Carry Over', warna: '#8795a8' },
@@ -76,7 +76,7 @@ export function BagianPendapatan({ d, pergiKe }: { d: Dasbor; pergiKe: (kunci: s
   const p = d.pendapatan;
   const ada = p.pendapatan !== null;
   const label = d.periode.bulan.map((b) => BULAN_PENDEK[b - 1]!);
-  const nilai = (arr: (string | null)[]) => arr.map(juta);
+  const nilai = (arr: (string | null)[]) => arr.map(angka);
   const omzet = Number(p.omzet ?? 0);
   const lalu = Number(p.omzetTahunLalu ?? 0);
   const ini = Number(p.omzetTahunIni ?? 0);
@@ -174,7 +174,7 @@ export function BagianPendapatan({ d, pergiKe }: { d: Dasbor; pergiKe: (kunci: s
           <KepalaKartu
             judul={
               <>
-                Penjualan per bulan: anggaran, invoice, kas <Cip>Rp juta</Cip>
+                Penjualan per bulan: anggaran, invoice, kas <Cip>Rp</Cip>
               </>
             }
           />

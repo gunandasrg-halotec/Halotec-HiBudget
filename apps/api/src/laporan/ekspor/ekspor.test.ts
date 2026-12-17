@@ -69,8 +69,8 @@ describe('ekspor laporan (US-60)', () => {
     expect(teks.some((t) => t.includes('Realisasi baru tersedia'))).toBe(true);
   });
 
-  it('teks sel mengikuti layar (juta rupiah 1 desimal)', () => {
-    expect(teksSel({ rp: 416666667 })).toBe('416,7');
+  it('teks sel mengikuti layar (Rupiah utuh)', () => {
+    expect(teksSel({ rp: 416666667 })).toBe('416.666.667');
     expect(teksSel({ pct: 0.724 })).toBe('72,4%');
     expect(teksSel(null)).toBe('—');
   });

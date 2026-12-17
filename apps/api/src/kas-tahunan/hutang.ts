@@ -13,7 +13,7 @@
  */
 import { Injectable } from '@nestjs/common';
 import { Prisma, type AnggaranTahunan } from '@prisma/client';
-import { formatJutaRp } from '@hibudget/shared';
+import { formatUang } from '@hibudget/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { tandaBerlaku } from '../anggaran-tahunan/penyesuaian.js';
@@ -242,9 +242,9 @@ export async function keteranganHutang(
     const jadwal = b.nilai.reduce((s, n) => s.plus(n.amount), new Prisma.Decimal(0));
     const selisih = h.outstanding.minus(jadwal);
     const bagian = [`Kewajiban ${year - 1}`, h.sourceKind === 'neraca' ? 'neraca' : 'umur hutang'];
-    bagian.push(`sisa ${formatJutaRp(h.outstanding.toFixed(2))} jt`);
-    if (selisih.gt(0)) bagian.push(`belum dijadwalkan ${formatJutaRp(selisih.toFixed(2))} jt`);
-    if (selisih.lt(0)) bagian.push(`melebihi sisa ${formatJutaRp(selisih.neg().toFixed(2))} jt`);
+    bagian.push(`sisa ${formatUang(h.outstanding.toFixed(2))}`);
+    if (selisih.gt(0)) bagian.push(`belum dijadwalkan ${formatUang(selisih.toFixed(2))}`);
+    if (selisih.lt(0)) bagian.push(`melebihi sisa ${formatUang(selisih.neg().toFixed(2))}`);
     hasil.set(b.id, bagian.join(' · '));
   }
   return hasil;
@@ -271,8 +271,7 @@ export async function periksaSisaHutang(
     baris,
     perubahan,
     rujukan,
-    (label, jadwal, sisa) =>
-      `Jadwal bayar ${label} (${jadwal} jt) melebihi sisa kewajiban ${sisa} jt.`,
+    (label, jadwal, sisa) => `Jadwal bayar ${label} (${jadwal}) melebihi sisa kewajiban ${sisa}.`,
   );
 }
 

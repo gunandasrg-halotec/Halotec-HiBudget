@@ -4,7 +4,7 @@
  * dari potret terbaru tanpa menghapus jadwal yang sudah diisi.
  */
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { BULAN_PANJANG, formatJutaRp } from '@hibudget/shared';
+import { BULAN_PANJANG, formatUang } from '@hibudget/shared';
 import {
   GalatApi,
   tarikAgingKas,
@@ -22,7 +22,7 @@ function tanggalPanjang(iso: string): string {
 function ringkasanBagian(nama: string, p: HasilTarikPiutang | null): string {
   if (!p) return `${nama}: belum ada data dari Jurnal.`;
   return (
-    `${nama} per ${tanggalPanjang(p.potret)}: ${p.total} baris (sisa ${formatJutaRp(p.sisa)} jt) — ` +
+    `${nama} per ${tanggalPanjang(p.potret)}: ${p.total} baris (sisa Rp ${formatUang(p.sisa)}) — ` +
     `${p.ditambah} ditambah, ${p.diperbarui} diperbarui, ${p.dihapus} dihapus.`
   );
 }
