@@ -60,6 +60,9 @@ export interface InvoiceMekari {
   deleted_at?: string | null;
   original_amount: string | number;
   remaining: string | number;
+  /** Nilai sebelum pajak (jumlah baris); `discount_price` = diskon tingkat invoice. */
+  subtotal?: string | number | null;
+  discount_price?: string | number | null;
   person?: { display_name?: string | null } | null;
   transaction_lines_attributes?: {
     amount: string | number;
@@ -193,8 +196,10 @@ function bagiBerbobot(total: Uang, bobot: Uang[]): Uang[] {
 }
 
 /**
- * Satu `InvoicePenjualan` per baris invoice. Jumlah = total termasuk pajak (sama dengan debit
- * piutang usaha pada potret CSV), dibagi ke baris menurut nilai barisnya; `terbayar` = total − sisa.
+ * Satu `InvoicePenjualan` per baris invoice. Jumlah = nilai TANPA PPN (keputusan pemilik produk
+ * 2026-12-17: realisasi pendapatan dibandingkan dengan anggaran tanpa PPN) = `subtotal` − diskon
+ * invoice, dibagi ke baris menurut nilai barisnya. `terbayar` mengikuti porsi yang sama dari
+ * pembayaran (total − sisa dikalikan rasio tanpa-PPN terhadap total), sehingga rasio lunas tetap.
  */
 export function petakanInvoice(
   daftar: readonly InvoiceMekari[],
@@ -209,11 +214,19 @@ export function petakanInvoice(
     if (!tanggalDalam(tanggal, dari, sampai)) continue;
     const nomor = normalkanNomorInvoice(inv.transaction_no);
     const pelanggan = inv.person?.display_name?.trim() || null;
-    const total = uang(inv.original_amount);
-    const terbayar = Uang.max(NOL, total.minus(uang(inv.remaining)));
     const baris = inv.transaction_lines_attributes ?? [];
     const bobot = baris.length ? baris.map((b) => uang(b.amount)) : [NOL];
-    const bagianJumlah = bagiBerbobot(total, bobot);
+    const totalDenganPajak = uang(inv.original_amount);
+    const jumlahBaris = bobot.reduce((a, b) => a.plus(b), NOL);
+    const tanpaPpn =
+      inv.subtotal !== undefined && inv.subtotal !== null
+        ? uang(inv.subtotal).minus(uang(inv.discount_price))
+        : jumlahBaris;
+    const terbayarDenganPajak = Uang.max(NOL, totalDenganPajak.minus(uang(inv.remaining)));
+    const terbayar = totalDenganPajak.isZero()
+      ? NOL
+      : terbayarDenganPajak.times(tanpaPpn).div(totalDenganPajak).toDecimalPlaces(2);
+    const bagianJumlah = bagiBerbobot(tanpaPpn, bobot);
     const bagianBayar = bagiBerbobot(terbayar, bobot);
     bobot.forEach((_, i) => {
       const produk = baris[i]?.product ?? null;

@@ -52,9 +52,15 @@ karena tidak ada akses ke server; lakukan setelah sinkron pertama (lihat catatan
 | `umurHutang` | `purchase_invoices_list` (sisa > 0) |
 | `daftarProduk` | `products_list` |
 
-## Pertanyaan untuk pemilik produk
+## Keputusan pemilik produk (2026-12-17)
 
-- Jumlah invoice pada realisasi memakai total termasuk PPN (sama dengan potret CSV yang membaca debit
-  piutang usaha). Tidak diubah di sprint ini; tolong konfirmasi apakah pendapatan dibandingkan
-  anggaran seharusnya tanpa PPN.
+- **Basis PPN pendapatan invoice: TANPA PPN.** Realisasi invoice yang dibandingkan dengan anggaran
+  memakai nilai sebelum pajak (`subtotal` − diskon invoice). Diterapkan pada jalur MCP
+  (`petakanInvoice`); `terbayar` mengikuti porsi tanpa-PPN yang sama sehingga rasio lunas tidak berubah.
+  Penerimaan kas (basis kas) dan umur piutang tetap memakai jumlah yang benar-benar ditagih/diterima,
+  termasuk PPN.
+- **Celah yang tersisa:** jalur impor CSV buku besar masih mengisi jumlah invoice dari debit piutang
+  usaha, yaitu termasuk PPN. Sinkron MCP dan impor CSV untuk bulan yang sama akan menghasilkan dasar
+  yang berbeda sampai pembaca CSV diubah (kemungkinan memakai kredit akun pendapatan 4-xxxxx per nomor
+  transaksi). Belum dikerjakan; tunggu arahan pemilik produk.
 - Aging per dokumen memakai posisi terbuka saat sinkron, bukan posisi pada tanggal potret yang lampau.

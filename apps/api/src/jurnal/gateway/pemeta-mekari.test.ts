@@ -65,7 +65,7 @@ describe('pemetaan invoice dan penerimaan (US-77)', () => {
     [502, '4-20000'],
   ]);
 
-  it('satu entri per baris invoice, jumlah total bersama pajak, sisa pembulatan ke baris terakhir', () => {
+  it('satu entri per baris invoice, jumlah TANPA PPN (keputusan PO), terbayar sebanding', () => {
     const inv = petakanInvoice(invoiceNov2026, akun, NOV_DARI, NOV_SAMPAI);
     // draft dan invoice Oktober tidak ikut
     expect(inv.map((x) => x.nomor)).toEqual([
@@ -75,9 +75,9 @@ describe('pemetaan invoice dan penerimaan (US-77)', () => {
       'INV.003/XI/2026',
     ]);
     const dua = inv.filter((x) => x.nomor === 'INV.002/XI/2026');
-    expect(dua.map((x) => s(x.jumlah))).toEqual(['111111111.11', '222222222.22']);
-    expect(s(dua[0]!.jumlah.plus(dua[1]!.jumlah))).toBe('333333333.33');
-    expect(dua.map((x) => s(x.terbayar))).toEqual(['77777777.78', '155555555.55']);
+    expect(dua.map((x) => s(x.jumlah))).toEqual(['100000000', '200000000']);
+    // dibayar 233.333.333,33 dari total 333.333.333,33 bersama PPN → porsi tanpa PPN 210.000.000
+    expect(dua.map((x) => s(x.terbayar))).toEqual(['70000000', '140000000']);
     expect(dua.map((x) => x.kodeAkun)).toEqual(['4-10000', '4-20000']);
     expect(dua[0]).toMatchObject({
       pelanggan: 'PT Pelanggan B',
@@ -85,7 +85,9 @@ describe('pemetaan invoice dan penerimaan (US-77)', () => {
       produkNama: 'Produk 501',
     });
     expect(inv[3]).toMatchObject({ kodeAkun: null, produkId: null });
-    expect(s(inv[0]!.terbayar)).toBe('111000000');
+    expect(s(inv[3]!.jumlah)).toBe('5000000');
+    expect(s(inv[0]!.jumlah)).toBe('100000000');
+    expect(s(inv[0]!.terbayar)).toBe('100000000'); // lunas tetap lunas
   });
 
   it('penerimaan: satu baris per alokasi invoice, nomor dinormalkan, draft diabaikan', () => {
@@ -110,8 +112,8 @@ describe('pemetaan aset, piutang, hutang (US-77)', () => {
     const p = petakanPiutang(invoiceNov2026);
     expect(p.map((x) => [x.nomorInvoice, s(x.sisa)])).toEqual([
       ['INV.002/XI/2026', '100000000'],
-      ['INV.003/XI/2026', '5000000'],
-      ['INV.005/X/2026', '1000'],
+      ['INV.003/XI/2026', '5550000'],
+      ['INV.005/X/2026', '1110'],
     ]);
     expect(p[0]).toMatchObject({ pelanggan: 'PT Pelanggan B' });
     expect(p[0]!.jatuhTempo!.toISOString()).toBe('2026-12-30T12:00:00.000Z');

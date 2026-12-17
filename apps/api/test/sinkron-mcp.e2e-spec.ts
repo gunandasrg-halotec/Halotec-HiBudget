@@ -98,8 +98,8 @@ describe('US-77 sinkron lewat MCP palsu', () => {
 
     const inv = await l.prisma.realisasiInvoice.findMany({ orderBy: { number: 'asc' } });
     expect(inv.map((i) => [i.number, i.amount.toString(), i.paidAmount.toString()])).toEqual([
-      ['INV.001/XI/2026', '111000000', '111000000'],
-      ['INV.002/XI/2026', '333333333.33', '233333333.33'],
+      ['INV.001/XI/2026', '100000000', '100000000'],
+      ['INV.002/XI/2026', '300000000', '210000000'],
       ['INV.003/XI/2026', '5000000', '0'],
       ['INV.005/X/2026', '1000', '0'],
     ]);
