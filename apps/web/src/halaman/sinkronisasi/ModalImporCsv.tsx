@@ -5,7 +5,7 @@
  */
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { BULAN_PANJANG, BULAN_PENDEK } from '@hibudget/shared';
+import { BULAN_PANJANG, BULAN_PENDEK, formatUang } from '@hibudget/shared';
 import {
   GalatApi,
   batalkanImpor,
@@ -39,7 +39,7 @@ function pesan(e: unknown): string {
 }
 
 const angka = (n: number) => n.toLocaleString('id-ID');
-const rupiah = (s: string) => Number(s).toLocaleString('id-ID', { maximumFractionDigits: 2 });
+const rupiah = (s: string) => formatUang(s);
 
 function namaPeriode(p: PeriodeImpor | null): string {
   if (!p) return '—';

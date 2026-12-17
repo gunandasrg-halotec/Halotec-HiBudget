@@ -20,7 +20,7 @@ export const skemaTambahProyek = z.object({
   year: skemaTahun,
   name: z.string().trim().min(2, 'Nama proyek wajib diisi.').max(200),
   category: skemaKategoriPendapatan,
-  revenueAccountId: z.string().uuid('Akun pendapatan wajib dipilih.'),
+  revenueAccountId: z.string().uuid('Akun penjualan wajib dipilih.'),
   jurnalProductName: skemaProdukJurnal,
 });
 export class DtoTambahProyek extends createZodDto(skemaTambahProyek) {}

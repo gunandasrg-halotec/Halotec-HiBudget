@@ -72,7 +72,7 @@ describe('lembar ekspor kas bulanan (US-46)', () => {
     expect(l.tandaTangan.map((t) => t.peran)).toContain('GAF Manajer');
   });
 
-  it('isi sama dengan layar: urutan bagian, juta satu desimal, selisih, di luar anggaran', () => {
+  it('isi sama dengan layar: urutan bagian, Rupiah utuh, selisih, di luar anggaran', () => {
     const l = susunLembar(rinci(), new Date());
     const uraian = l.baris.map((b) => b.sel[0]);
     expect(uraian).toEqual([
@@ -88,7 +88,15 @@ describe('lembar ekspor kas bulanan (US-46)', () => {
     ]);
     const gaji = l.baris.find((b) => b.sel[0] === 'Gaji karyawan')!;
     expect(gaji.jenis).toBe('sorot');
-    expect(gaji.sel.slice(2)).toEqual(['0,0', '0,0', '0,0', '100,0', '100,0', '90,0', '10,0']);
+    expect(gaji.sel.slice(2)).toEqual([
+      '0',
+      '0',
+      '0',
+      '100.000.000',
+      '100.000.000',
+      '90.000.000',
+      '10.000.000',
+    ]);
     expect(l.baris.every((b) => b.sel.length === l.kolom.length)).toBe(true);
   });
 });

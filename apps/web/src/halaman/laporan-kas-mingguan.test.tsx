@@ -111,7 +111,9 @@ describe('Laporan Kas Mingguan (US-59)', () => {
     expect(screen.getByText('Invoice A')).toBeInTheDocument();
     expect(screen.getByText('JURNAL')).toBeInTheDocument();
     const baris = screen.getByText('TOTAL PENERIMAAN').closest('tr')!;
-    expect(within(baris).getByText('-5,0', { selector: 'td.text-bahaya' })).toBeInTheDocument();
+    expect(
+      within(baris).getByText('-5.000.000', { selector: 'td.text-bahaya' }),
+    ).toBeInTheDocument();
     // realisasi tak tersedia tampil "—"
     expect(
       within(screen.getByText('Invoice A').closest('tr')!).getAllByText('—').length,

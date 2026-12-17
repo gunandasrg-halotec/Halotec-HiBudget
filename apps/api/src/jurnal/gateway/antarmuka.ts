@@ -26,11 +26,13 @@ export class JurnalTidakTersedia extends Error {
 /** Invoice penjualan beserta produk dan saldo terbayarnya (ENT-28). */
 export interface InvoicePenjualan extends InvoiceJurnal {
   pelanggan: string | null;
-  /** Kode akun pendapatan pada invoice. */
+  /** Kode akun penjualan pada invoice. */
   kodeAkun: string | null;
   produkId: string | null;
   produkNama: string | null;
   terbayar: Uang;
+  /** Porsi PPN dalam `jumlah` (K-53, K-54); 0 bila tanpa PPN atau tidak dapat dipisahkan. */
+  pajak: Uang;
 }
 
 /** Perolehan aset tetap (ENT-31). */

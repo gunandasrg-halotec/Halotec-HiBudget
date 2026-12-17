@@ -85,7 +85,7 @@ export const ATURAN_KAS_BAWAAN: readonly {
   { label: 'Pembelian aset / CAPEX', awalan: [], waktu: 'ini_w2', capex: true },
 ];
 
-/** Aturan penagihan bawaan per kategori pendapatan (`RCOLL` pada mockup, FR-18). */
+/** Aturan penagihan bawaan per kategori penjualan (`RCOLL` pada mockup, FR-18). */
 export const WAKTU_TAGIH_BAWAAN: Record<KategoriPendapatan, WaktuKas> = {
   carry_over: 'nxt_w2',
   contracted: 'nxt_w3',

@@ -9,7 +9,7 @@
  */
 import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BULAN_PANJANG, BULAN_PENDEK } from '@hibudget/shared';
+import { BULAN_PANJANG, BULAN_PENDEK, formatUang } from '@hibudget/shared';
 import {
   GalatApi,
   ambilKasTahunan,
@@ -23,7 +23,7 @@ import {
 } from '../../api';
 import { Baris, BungkusTabel, Catatan, Tabel, TombolTautan, useToast } from '../../komponen';
 import { useRute } from '../../tataletak/rute';
-import { SelIsian, SelNilai, juta } from './sel';
+import { SelIsian, SelNilai, rp } from './sel';
 import { TombolTarikJurnal } from './kas/TombolTarikJurnal';
 import { BawaanTahunLalu } from './kas/BawaanTahunLalu';
 import { TandaKategoriKas, useRencanaInvoice } from './ModalRencanaInvoice';
@@ -65,13 +65,9 @@ function Sumber({ sumber, keterangan }: { sumber: SumberKas; keterangan?: ReactN
   );
 }
 
-/** Rupiah → "1,25 M" atau "850 jt" (mockup `fRp`). */
+/** Rupiah → teks utuh dengan titik ribuan, contoh "850.000.000" (K-50). */
 export function rupiahRingkas(rupiah: string | number): string {
-  const j = Number(rupiah) / 1_000_000;
-  if (Math.abs(j) >= 1000) {
-    return `${(j / 1000).toLocaleString('id-ID', { maximumFractionDigits: 2 })} M`;
-  }
-  return `${Math.round(j).toLocaleString('id-ID')} jt`;
+  return `Rp ${formatUang(rupiah)}`;
 }
 
 /** Sel bulan hasil hitung; `total` kosong menampilkan "—" (mockup kolom Total baris saldo). */
@@ -255,7 +251,7 @@ export function TabKasTahunan({ year }: { year: number; dok: RingkasanAnggaranTa
       ) : null}
       <Catatan className="mb-3">
         <b>Anggaran kas tahunan berbeda dari anggaran tahunan akrual.</b> Penerimaan kas {year}{' '}
-        datang dari dua sumber: pembayaran invoice yang terbit <b>sebelum {year}</b> (pendapatannya
+        datang dari dua sumber: pembayaran invoice yang terbit <b>sebelum {year}</b> (penjualannya
         sudah dibukukan {year - 1}) dan pembayaran invoice yang terbit <b>selama {year}</b>.
         Sebaliknya, invoice {year} yang belum tertagih menjadi piutang awal anggaran kas {year + 1}{' '}
         (baris memo). Hal yang sama berlaku pada hutang dan kewajiban akhir {year - 1} yang dibayar
@@ -286,7 +282,7 @@ export function TabKasTahunan({ year }: { year: number; dok: RingkasanAnggaranTa
       />
       {data ? (
         <p className="mt-2 text-xs text-redup">
-          Rupiah juta. Saldo kas terendah pada{' '}
+          Rupiah. Saldo kas terendah pada{' '}
           <b>
             {BULAN_PANJANG[data.saldoTerendah.bulan - 1]} {rupiahRingkas(data.saldoTerendah.nilai)}
           </b>
@@ -377,7 +373,7 @@ function TabelKas({
                 sumber="anggaran"
                 keterangan={
                   data.memo.piutangAwal !== null
-                    ? `Piutang awal ${juta(data.memo.piutangAwal)} + invoice − penagihan`
+                    ? `Piutang awal ${rp(data.memo.piutangAwal)} + invoice − penagihan`
                     : 'Piutang awal + invoice − penagihan'
                 }
               />

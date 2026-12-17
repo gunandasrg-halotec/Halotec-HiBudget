@@ -64,7 +64,15 @@ describe('US-46 ekspor lembar kas', () => {
     lembar.eachRow((r) => teks.push((r.values as unknown[]).slice(1).map((v) => String(v ?? ''))));
     expect(teks[0]![0]).toBe('Anggaran Kas Januari 2027');
     const gaji = teks.find((r) => r[0] === 'Gaji karyawan')!;
-    expect(gaji.slice(2, 9)).toEqual(['0,0', '0,0', '0,0', '100,0', '100,0', '90,0', '10,0']);
+    expect(gaji.slice(2, 9)).toEqual([
+      '0',
+      '0',
+      '0',
+      '100.000.000',
+      '100.000.000',
+      '90.000.000',
+      '10.000.000',
+    ]);
     expect(teks.find((r) => r[0] === 'E. SALDO AKHIR')).toBeDefined();
     expect(teks.some((r) => r.join('|').includes('GAF Manajer'))).toBe(true);
   });

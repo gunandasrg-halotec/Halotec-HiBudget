@@ -69,8 +69,8 @@ describe('ekspor laporan (US-60)', () => {
     expect(teks.some((t) => t.includes('Realisasi baru tersedia'))).toBe(true);
   });
 
-  it('teks sel mengikuti layar (juta rupiah 1 desimal)', () => {
-    expect(teksSel({ rp: 416666667 })).toBe('416,7');
+  it('teks sel mengikuti layar (Rupiah utuh)', () => {
+    expect(teksSel({ rp: 416666667 })).toBe('416.666.667');
     expect(teksSel({ pct: 0.724 })).toBe('72,4%');
     expect(teksSel(null)).toBe('—');
   });
@@ -83,8 +83,26 @@ describe('ekspor laporan (US-60)', () => {
       tahun: 2027,
       dari: 1,
       sampai: 2,
-      kategori: [{ kode: 'contracted', anggaran: seri, invoice: seri, kas: seri, piutang: seri }],
-      total: { anggaran: seri, invoice: seri, kas: seri, piutang: seri },
+      kategori: [
+        {
+          kode: 'contracted',
+          anggaran: seri,
+          invoice: seri,
+          pajak: seri,
+          tanpaPpn: seri,
+          kas: seri,
+          piutang: seri,
+        },
+      ],
+      total: {
+        anggaran: seri,
+        invoice: seri,
+        pajak: seri,
+        tanpaPpn: seri,
+        bulanPpnBelumTerisi: [2],
+        kas: seri,
+        piutang: seri,
+      },
       omzet: { tahunLalu: seri, tahunIni: seri, total: seri, pendapatanDiakui: seri },
       proyek: {
         kosongSebab: null,

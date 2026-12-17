@@ -123,6 +123,7 @@ describe('API-21 POST /annual/:year/cash/pull-aging — hutang & kewajiban (US-3
         dihapus: 0,
         total: 2,
         sisa: (100 * JT).toFixed(2),
+        peringatan: ['potret_belum_31_desember'],
       },
     });
 
@@ -130,7 +131,7 @@ describe('API-21 POST /annual/:year/cash/pull-aging — hutang & kewajiban (US-3
     expect(d1.map((b) => b.label)).toEqual(['2-14100 Income Tax (PPh 21)', '2-15000 BPJS Payable']);
     const bpjs = cari(d1, '2-15000 BPJS Payable');
     expect(bpjs).toMatchObject({ refType: 'ap_open', bulan: bulanDengan({ 1: 80 }) });
-    expect(bpjs.keterangan).toBe('Kewajiban 2026 · neraca · sisa 80,0 jt');
+    expect(bpjs.keterangan).toBe('Kewajiban 2026 · neraca · sisa 80.000.000');
 
     const baris = await l.prisma.barisKasTahunan.findUnique({ where: { id: bpjs.id } });
     expect(baris).toMatchObject({
@@ -162,7 +163,7 @@ describe('API-21 POST /annual/:year/cash/pull-aging — hutang & kewajiban (US-3
     });
     expect(lebih.status).toBe(400);
     expect(lebih.body.kode).toBe('ERR-01');
-    expect(lebih.body.pesan).toContain('melebihi sisa kewajiban 80,0 jt');
+    expect(lebih.body.pesan).toContain('melebihi sisa kewajiban 80.000.000');
 
     const ok = await m.patch('annual/2027/cash/lines', {
       perubahan: [
@@ -174,7 +175,7 @@ describe('API-21 POST /annual/:year/cash/pull-aging — hutang & kewajiban (US-3
     const sesudah = cari(await bacaD1(amf.kuki), '2-15000 BPJS Payable');
     expect(sesudah.bulan).toEqual(bulanDengan({ 1: 50, 2: 20 }));
     expect(sesudah.keterangan).toBe(
-      'Kewajiban 2026 · neraca · sisa 80,0 jt · belum dijadwalkan 10,0 jt',
+      'Kewajiban 2026 · neraca · sisa 80.000.000 · belum dijadwalkan 10.000.000',
     );
   });
 
@@ -221,6 +222,7 @@ describe('API-21 POST /annual/:year/cash/pull-aging — hutang & kewajiban (US-3
       dihapus: 1,
       total: 4,
       sisa: (225 * JT).toFixed(2),
+      peringatan: [],
     });
 
     const d1 = await bacaD1(amf.kuki);
@@ -233,7 +235,7 @@ describe('API-21 POST /annual/:year/cash/pull-aging — hutang & kewajiban (US-3
     ]);
     const tagihan = cari(d1, 'BILL/26/07 · PT Pemasok A');
     expect(tagihan.bulan).toEqual(bulanDengan({ 3: 90 }));
-    expect(tagihan.keterangan).toBe('Kewajiban 2026 · umur hutang · sisa 90,0 jt');
+    expect(tagihan.keterangan).toBe('Kewajiban 2026 · umur hutang · sisa 90.000.000');
     expect(cari(d1, 'CV Pemasok B').bulan).toEqual(bulanDengan({ 1: 15 }));
     const bpjs = cari(d1, '2-15000 BPJS Payable');
     expect(bpjs.id).toBe(lamaBpjs.id);

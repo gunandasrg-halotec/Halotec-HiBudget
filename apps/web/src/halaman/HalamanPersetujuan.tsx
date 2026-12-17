@@ -11,7 +11,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   NAMA_STATUS_KAS,
   NAMA_STATUS_TAMPIL,
-  formatJuta,
+  formatUang,
   type ButirKotakPersetujuan,
   type StatusTampilKotak,
 } from '@hibudget/shared';
@@ -190,15 +190,15 @@ function tahapDokumen(d: ButirKotakPersetujuan): Tahap[] {
 
 function RingkasanTahunan({ year }: { year: number }) {
   const { data } = useQuery({ queryKey: ['laba-rugi', year], queryFn: () => ambilLabaRugi(year) });
-  const juta = (rupiah: number) => (data ? formatJuta(rupiah / 1_000_000) : '—');
+  const uang = (rupiah: number) => (data ? formatUang(rupiah) : '—');
   const pendapatan = Number(data?.pendapatan.total.total ?? 0);
   const biaya = Number(data?.hpp.total.total ?? 0) + Number(data?.opex.total.total ?? 0);
   const laba = Number(data?.labaSebelumPajak.total ?? 0);
   return (
     <div className="grid gap-3 sm:grid-cols-3">
-      <Kpi polos label="Pendapatan" nilai={juta(pendapatan)} />
-      <Kpi polos label="HPP + Operasional" nilai={juta(biaya)} />
-      <Kpi polos label="Laba sebelum pajak" nilai={juta(laba)} negatif={laba < 0} />
+      <Kpi polos label="Penjualan" nilai={uang(pendapatan)} />
+      <Kpi polos label="HPP + Operasional" nilai={uang(biaya)} />
+      <Kpi polos label="Laba sebelum pajak" nilai={uang(laba)} negatif={laba < 0} />
     </div>
   );
 }

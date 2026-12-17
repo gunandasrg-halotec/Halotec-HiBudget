@@ -11,7 +11,7 @@ import {
   BULAN_PENDEK,
   NAMA_KATEGORI,
   WARNA_KATEGORI,
-  formatJutaRp,
+  formatUang,
   formatPersen,
   type KategoriPendapatan,
 } from '@hibudget/shared';
@@ -37,7 +37,7 @@ import { TombolEksporLaporan } from './TombolEksporLaporan';
 
 const SEL = 'text-right tabular-nums';
 
-const jt = (v: string | null) => (v === null ? '—' : formatJutaRp(v));
+const jt = (v: string | null) => (v === null ? '—' : formatUang(v));
 const rasio = (r: number | null) => (r === null ? '—' : formatPersen(r));
 const angka = (v: string | null) => (v === null ? null : Number(v));
 
@@ -91,11 +91,20 @@ function BlokKategori({
       </tr>
       <tr>
         <td className="pl-5">
-          Realisasi berdasarkan <b>invoice</b>
+          Realisasi berdasarkan <b>invoice</b> (termasuk PPN)
         </td>
         <Sel d={k.invoice} bulan={bulan} />
-        <td className={SEL}>{rasio(k.rasioInvoice)}</td>
+        <td />
       </tr>
+      {k.kode === 'tak_terpetakan' ? null : (
+        <tr>
+          <td className="pl-5">
+            Penjualan <b>tanpa PPN</b> (dasar serapan)
+          </td>
+          <Sel d={k.tanpaPpn} bulan={bulan} />
+          <td className={SEL}>{rasio(k.rasioInvoice)}</td>
+        </tr>
+      )}
       <tr>
         <td className="pl-5">
           Realisasi berdasarkan <b>penerimaan kas</b>
@@ -165,12 +174,12 @@ export function HalamanPendapatan() {
 
   const kepala = (
     <KepalaLayar
-      judul="Pendapatan: Invoice vs Penerimaan Kas"
+      judul="Penjualan: Invoice vs Penerimaan Kas"
       keterangan={
         <>
-          Realisasi pendapatan ditampilkan dua basis berdampingan: <b>pendapatan</b> (invoice terbit
-          tahun berjalan, akrual) dan <b>omzet</b> (seluruh kas diterima, termasuk pembayaran
-          invoice tahun lalu).
+          Realisasi penjualan ditampilkan dua basis berdampingan: <b>penjualan</b> (invoice terbit
+          tahun berjalan, akrual, termasuk PPN) dan <b>penerimaan kas</b> (seluruh kas diterima,
+          termasuk pembayaran invoice tahun lalu).
         </>
       }
       aksi={aksi}
@@ -181,7 +190,7 @@ export function HalamanPendapatan() {
     return (
       <IsiHalaman>
         {kepala}
-        <Catatan>Memuat laporan pendapatan…</Catatan>
+        <Catatan>Memuat laporan penjualan…</Catatan>
       </IsiHalaman>
     );
   }
@@ -190,7 +199,7 @@ export function HalamanPendapatan() {
       <IsiHalaman>
         {kepala}
         <Catatan ragam="bahaya">
-          {error instanceof GalatApi ? error.message : 'Laporan pendapatan gagal dimuat.'}
+          {error instanceof GalatApi ? error.message : 'Laporan penjualan gagal dimuat.'}
         </Catatan>
       </IsiHalaman>
     );
@@ -214,6 +223,17 @@ export function HalamanPendapatan() {
     <IsiHalaman>
       {kepala}
       <PenandaSumberData />
+      <Catatan ragam="info">
+        Target Penjualan tanpa PPN. Serapan dihitung dari penjualan tanpa PPN; penjualan dari
+        invoice ditampilkan termasuk PPN dengan baris PPN terpisah.
+      </Catatan>
+      {data.total.bulanPpnBelumTerisi.length > 0 ? (
+        <Catatan ragam="ingat">
+          PPN belum terisi untuk{' '}
+          {data.total.bulanPpnBelumTerisi.map((b) => BULAN_PENDEK[b - 1]).join(', ')}: penjualan
+          bulan itu dianggap tanpa PPN. Tarik ulang invoice dari Jurnal bila seharusnya ada PPN.
+        </Catatan>
+      ) : null}
       {data.catatan.map((c) => (
         <Catatan key={c} ragam={tanpaRealisasi ? 'ingat' : 'info'}>
           {c}
@@ -248,6 +268,8 @@ export function HalamanPendapatan() {
                         kode: 'tak_terpetakan',
                         anggaran: { bulan: Array(12).fill(null), total: null },
                         invoice: data.takTerpetakan.invoice,
+                        pajak: { bulan: Array(12).fill(null), total: null },
+                        tanpaPpn: { bulan: Array(12).fill(null), total: null },
                         kas: data.takTerpetakan.kas,
                         piutang: { bulan: Array(12).fill(null), total: null },
                         rasioInvoice: null,
@@ -258,13 +280,13 @@ export function HalamanPendapatan() {
                     />
                   ) : null}
                   <tr className="bagian">
-                    <td colSpan={kolom}>Omzet — seluruh kas diterima</td>
+                    <td colSpan={kolom}>Penerimaan Kas — seluruh kas diterima</td>
                   </tr>
                   <tr>
                     <td className="pl-5">
                       <Penanda warna="#8795a8" />
                       Pembayaran invoice <b>tahun lalu</b>{' '}
-                      <span className="text-xs text-redup">pendapatannya diakui tahun lalu</span>
+                      <span className="text-xs text-redup">penjualannya diakui tahun lalu</span>
                     </td>
                     <Sel d={o.tahunLalu} bulan={bulan} />
                     <td className={SEL}>—</td>
@@ -282,17 +304,29 @@ export function HalamanPendapatan() {
                     </td>
                   </tr>
                   <tr className="jumlah">
-                    <td className="pl-5">TOTAL OMZET (kas diterima)</td>
+                    <td className="pl-5">TOTAL PENERIMAAN KAS</td>
                     <Sel d={o.total} bulan={bulan} />
                     <td className={SEL}>—</td>
                   </tr>
                   <tr className="jumlah">
-                    <td className="pl-5">PENDAPATAN DIAKUI (invoice terbit tahun ini)</td>
+                    <td className="pl-5">
+                      PENJUALAN DIAKUI (invoice terbit tahun ini, termasuk PPN)
+                    </td>
                     <Sel d={o.pendapatanDiakui} bulan={bulan} />
+                    <td className={SEL}>—</td>
+                  </tr>
+                  <tr>
+                    <td className="pl-5">PPN atas penjualan</td>
+                    <Sel d={t.pajak} bulan={bulan} />
+                    <td className={SEL}>—</td>
+                  </tr>
+                  <tr className="jumlah">
+                    <td className="pl-5">PENJUALAN TANPA PPN (dasar serapan)</td>
+                    <Sel d={t.tanpaPpn} bulan={bulan} />
                     <td className={SEL}>
                       {rasio(
-                        t.anggaran.total && Number(t.anggaran.total) !== 0 && t.invoice.total
-                          ? Number(t.invoice.total) / Number(t.anggaran.total)
+                        t.anggaran.total && Number(t.anggaran.total) !== 0 && t.tanpaPpn.total
+                          ? Number(t.tanpaPpn.total) / Number(t.anggaran.total)
                           : null,
                       )}
                     </td>
@@ -303,7 +337,7 @@ export function HalamanPendapatan() {
                     <td className="text-xs text-redup">
                       {t.piutangAwal === null
                         ? 'tanpa piutang awal tahun'
-                        : `awal ${jt(t.piutangAwal)} jt`}
+                        : `awal ${jt(t.piutangAwal)}`}
                     </td>
                   </tr>
                 </tbody>
@@ -337,7 +371,7 @@ export function HalamanPendapatan() {
           {data.proyek.jumlahInvoiceTakTerpetakan > 0 && data.proyek.invoiceTakTerpetakan ? (
             <div className="mb-2 text-xs text-redup">
               {data.proyek.jumlahInvoiceTakTerpetakan} invoice belum terpetakan ke proyek, senilai{' '}
-              {jt(data.proyek.invoiceTakTerpetakan)} jt; tetap terhitung pada total.
+              {jt(data.proyek.invoiceTakTerpetakan)}; tetap terhitung pada total.
             </div>
           ) : null}
           <BungkusTabel className="max-h-none border-0">
@@ -389,7 +423,7 @@ export function HalamanPendapatan() {
         </IsiKartu>
       </Kartu>
       <div className="mt-2 text-xs text-redup">
-        Rupiah juta. Pendapatan dan omzet adalah dua ukuran berbeda dan tidak dijumlahkan.
+        Rupiah. Penjualan dan penerimaan kas adalah dua ukuran berbeda dan tidak dijumlahkan.
       </div>
     </IsiHalaman>
   );

@@ -77,7 +77,7 @@ describe('layar Anggaran Kas Mingguan', () => {
     expect(screen.getByText('E. SALDO AKHIR')).toBeInTheDocument();
     expect(screen.getByText('di luar anggaran')).toBeInTheDocument();
     const gaji = screen.getByText('Gaji karyawan').closest('tr')!;
-    expect(within(gaji).getByText('10,0')).toBeInTheDocument();
+    expect(within(gaji).getByText('10.000.000')).toBeInTheDocument();
     // 12 tab bulan
     expect(screen.getAllByRole('tab')).toHaveLength(12);
   });
@@ -147,7 +147,7 @@ describe('layar Anggaran Kas Mingguan', () => {
     gambarLayar('kas', profil({ peran: ['amf'] }));
     const sel = await screen.findByLabelText('Gaji karyawan Mg 2');
     await userEvent.clear(sel);
-    await userEvent.type(sel, '12,5{Enter}');
+    await userEvent.type(sel, '12.500.000{Enter}');
     expect(ubah).toHaveBeenCalledWith(2027, 1, [{ lineId: 'b-9', week: 2, amount: '12500000.00' }]);
   });
 

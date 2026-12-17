@@ -75,7 +75,7 @@ export const MENU: MenuAplikasi[] = [
   },
   {
     kunci: 'pend',
-    label: 'Pendapatan: Invoice vs Kas',
+    label: 'Penjualan: Invoice vs Penerimaan Kas',
     kelompok: 'Realisasi (dari Jurnal)',
     peran: MANAJEMEN,
     cerita: 'US-58',

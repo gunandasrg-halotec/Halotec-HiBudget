@@ -24,7 +24,7 @@ function pesanGalat(e: unknown): string {
 
 /** Tautan ke tab isian, mockup `tl(v, l)`. */
 const TAUTAN_TAB: [string, string][] = [
-  ['pend', 'Pendapatan'],
+  ['pend', 'Target Penjualan'],
   ['hpp', 'HPP'],
   ['opex', 'Beban Operasional'],
   ['lain', 'Lain-lain'],
@@ -120,9 +120,9 @@ export function TabLabaRugi({
           <Tabel>
             <KepalaBulan />
             <tbody>
-              {bagian('PENDAPATAN (4-00000)')}
+              {bagian('PENJUALAN (4-00000)')}
               {data.pendapatan.akun.map((a) => baris(a.code, a.code, a.name, a))}
-              {baris('t-pend', '', 'TOTAL PENDAPATAN', data.pendapatan.total, 'jumlah')}
+              {baris('t-pend', '', 'TOTAL PENJUALAN', data.pendapatan.total, 'jumlah')}
               {bagian('HARGA POKOK PENJUALAN (5-00000)')}
               {kelompok(data.hpp.kelompok)}
               {baris('t-hpp', '', 'TOTAL HARGA POKOK PENJUALAN', data.hpp.total, 'jumlah')}
@@ -141,7 +141,7 @@ export function TabLabaRugi({
         </BungkusTabel>
       ) : null}
       <p className="mt-2 text-xs text-redup">
-        Rupiah juta. Nilai diisi pada tab Pendapatan, HPP, Beban Operasional, Lain-lain, dan CAPEX;
+        Rupiah. Nilai diisi pada tab Target Penjualan, HPP, Beban Operasional, Lain-lain, dan CAPEX;
         tab ini hanya menampilkan hasilnya. Pajak penghasilan badan tidak dianggarkan pada v0.1.
       </p>
     </>

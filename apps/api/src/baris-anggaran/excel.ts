@@ -16,11 +16,16 @@ import {
 import type { TabAnggaran } from './baris-anggaran.service.js';
 
 export const LEMBAR_ANGGARAN: { bagian: BagianAkun; nama: string }[] = [
-  { bagian: 'pendapatan', nama: 'Pendapatan' },
+  { bagian: 'pendapatan', nama: 'Target Penjualan' },
   { bagian: 'hpp', nama: 'HPP' },
   { bagian: 'opex', nama: 'Beban Operasional' },
   { bagian: 'lain', nama: 'Lain-lain' },
 ];
+
+/** Nama lembar lama pada berkas ekspor sebelum Sprint 13; tetap dibaca saat impor. */
+const NAMA_LEMBAR_LAMA: Record<string, BagianAkun> = {
+  pendapatan: 'pendapatan', // legacy-istilah-ok
+};
 
 export const KOLOM_KODE = 1;
 export const KOLOM_KATEGORI = 3;
@@ -145,7 +150,11 @@ export async function bacaAnggaranXlsx(isi: Buffer): Promise<HasilBaca> {
   await buku.xlsx.load(isi as unknown as ArrayBuffer);
   const hasil: HasilBaca = { baris: [], lembarTakDikenal: [], lembarTanpaKepala: [] };
   buku.eachSheet((s) => {
-    const def = LEMBAR_ANGGARAN.find((l) => l.nama.toLowerCase() === s.name.trim().toLowerCase());
+    const nama = s.name.trim().toLowerCase();
+    const lama = NAMA_LEMBAR_LAMA[nama];
+    const def = LEMBAR_ANGGARAN.find((l) =>
+      lama ? l.bagian === lama : l.nama.toLowerCase() === nama,
+    );
     if (!def) {
       hasil.lembarTakDikenal.push(s.name);
       return;

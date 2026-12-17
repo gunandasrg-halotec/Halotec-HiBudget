@@ -1,4 +1,4 @@
-/** Render `LembarLaporan` ke PDF A4 lanskap; angka dalam juta rupiah seperti layar (US-60, FR-42). */
+/** Render `LembarLaporan` ke PDF A4 lanskap; angka Rupiah utuh seperti layar (US-60, FR-42). */
 import PDFDocument from 'pdfkit';
 import { teksSel, type LembarLaporan } from './lembar.js';
 
@@ -31,7 +31,18 @@ export function laporanPdf(l: LembarLaporan): Promise<Buffer> {
       const lebarLabel = Math.min(lebarTotal * 0.3, 190);
       const lebarAngka = (lebarTotal - lebarLabel * b.kolomLabel) / Math.max(1, n - b.kolomLabel);
       const lebarKolom = (i: number) => (i < b.kolomLabel ? lebarLabel : lebarAngka);
-      const ukuran = n > 10 ? 6 : 7.5;
+      // Rupiah utuh lebih lebar daripada juta: kecilkan huruf bila angka terpanjang tak muat.
+      dok.font('Helvetica-Bold');
+      const terpanjang = Math.max(
+        1,
+        ...b.baris.flatMap((r) =>
+          r.sel.slice(b.kolomLabel).map((c) => dok.fontSize(1).widthOfString(teksSel(c))),
+        ),
+      );
+      const ukuran = Math.max(
+        4,
+        Math.min(n > 10 ? 6 : 7.5, Math.floor(((lebarAngka - 4) / terpanjang) * 10) / 10),
+      );
       const gambar = (
         sel: string[],
         gaya: { tebal?: boolean; latar?: string; putih?: boolean },

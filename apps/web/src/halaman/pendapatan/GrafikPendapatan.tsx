@@ -1,5 +1,5 @@
 /** Grafik batang kelompok "Total: anggaran, invoice, kas" (mockup `svgBars`, FR-55). */
-import { BULAN_PENDEK, formatJutaRp } from '@hibudget/shared';
+import { BULAN_PENDEK, formatUang } from '@hibudget/shared';
 
 export interface DeretGrafik {
   nama: string;
@@ -44,7 +44,7 @@ export function GrafikPendapatan({ bulan, deret }: { bulan: number[]; deret: Der
                     height={h}
                     fill={d.warna}
                   >
-                    <title>{`${d.nama} ${BULAN_PENDEK[b - 1]}: ${formatJutaRp(v)} jt`}</title>
+                    <title>{`${d.nama} ${BULAN_PENDEK[b - 1]}: Rp ${formatUang(v)}`}</title>
                   </rect>
                 );
               })}

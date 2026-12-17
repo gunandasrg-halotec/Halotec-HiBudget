@@ -5,6 +5,40 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-82 — Potret piutang dan hutang per 31 Desember dengan peringatan (K-52, FR-35a)
+
+- API-21 menjawab `peringatan: ['potret_belum_31_desember']` pada bagian piutang/hutang bila
+  tanggal potret (`snapshot_date`) lebih awal dari 31 Desember tahun sebelumnya; perhitungan tetap
+  berjalan. Jalur MCP memakai posisi terbuka saat ditarik dan mencatat tanggalnya sebagai potret.
+- Tab Kas Tahunan menampilkan catatan "Posisi per tanggal tarik, bukan 31 Desember — tarik ulang
+  setelah tutup buku." pada bagian piutang (B1) dan hutang (D1) yang sudah berisi baris dari
+  Jurnal, serta pada ringkasan penarikan. Catatan hilang setelah tarik ulang pada atau sesudah
+  31 Desember.
+
+### US-81 — Penjualan dari invoice termasuk PPN; serapan dari penjualan tanpa PPN (K-53, K-54)
+
+- Migrasi `20261217100000_us_81_ppn_invoice` menambah `real_invoice.tax_amount` (bawaan 0; `down.sql`
+  tersedia). `amount` tetap total invoice termasuk PPN.
+- Penarikan MCP mengisi PPN dari `tax_amount` invoice Mekari (dibagi berbobot ke baris invoice);
+  impor CSV mengisinya dari kredit akun PPN keluaran `2-12100` pada transaksi Sales Invoice
+  bernomor sama. CSV tanpa akun itu memberi peringatan bahwa PPN tak terpisah.
+- Serapan, varians, laba kotor/operasional, dan rasio HPP/beban memakai penjualan tanpa PPN
+  (invoice − PPN); Target Penjualan tanpa PPN. Layar tetap menampilkan penjualan termasuk PPN
+  dengan baris PPN dan penjualan tanpa PPN terpisah (Dasbor, Penjualan, Anggaran vs Realisasi
+  beserta memo PPN) dan ekspor PDF/Excel mengikuti.
+- Bulan yang punya invoice tetapi tanpa nilai PPN ditandai "PPN belum terisi".
+
+### US-80 — Angka uang tampil utuh dalam Rupiah (K-50)
+
+- Semua angka uang memakai titik ribuan tanpa "jt"/"M" di tabel, grafik, isian, dan ekspor
+  (`formatUang` di paket shared); isian menerima titik ribuan dan koma desimal.
+
+### US-79 — Istilah Target Penjualan, Penjualan, dan Penerimaan Kas (K-51)
+
+- Layar, ekspor, dan pesan server memakai istilah baru; "omzet" dan "Anggaran Pendapatan" tidak
+  muncul lagi (uji penjaga `istilah-penjualan.test.ts`). Lembar Excel lama bernama "Pendapatan"
+  tetap terbaca saat impor.
+
 ### US-78 — Konfigurasi produksi dan pesan ketersediaan (FR-37, K-42)
 
 - `deploy.yml` dan `compose.prod.yml` meneruskan `MCP_JURNAL_URL` dan `MCP_JURNAL_TOKEN` dari

@@ -1,4 +1,4 @@
-// Penyajian angka dan uang — Rupiah saja (SRS-A07, SRS-U06, SRS-U07, BR-08, K-34).
+// Penyajian angka dan uang — Rupiah utuh saja (SRS-A07, SRS-U06, SRS-U07, BR-08, K-34, K-50).
 //
 // Nilai uang disimpan sebagai string desimal pada JSON API (SRS-A06); modul ini hanya
 // mengurus penyajian. Tidak ada aritmetika uang memakai `number` di lapisan domain.
@@ -13,20 +13,33 @@ export function formatAngka(nilai: number, desimal = 1): string {
   });
 }
 
-/** Format rupiah penuh, contoh: Rp 1.234.567. */
-export function formatRupiah(nilai: number): string {
-  return `Rp ${Math.round(nilai).toLocaleString(LOKAL)}`;
+/**
+ * Rupiah utuh dengan titik ribuan, tanpa awalan "Rp" dan tanpa singkatan juta atau miliar
+ * (K-50, SRS-U07, NFR-07), contoh `"29700800000.00"` → `"29.700.800.000"`. Sen tampil hanya
+ * bila bukan nol (`"1500.50"` → `"1.500,50"`). Teks desimal diproses sebagai string agar tidak
+ * ada pembulatan `number` pada nilai besar (SRS-A06).
+ */
+export function formatUang(nilai: string | number): string {
+  const teks = typeof nilai === 'number' ? nilai.toFixed(2) : nilai.trim();
+  let m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(teks);
+  if (!m) {
+    const n = Number(teks);
+    if (!Number.isFinite(n)) return teks;
+    m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(n.toFixed(2));
+    if (!m) return teks;
+  }
+  const [, tanda, bulat, pecahan = ''] = m;
+  let sen = BigInt(bulat!) * BigInt(100) + BigInt((pecahan + '00').slice(0, 2));
+  if (Number((pecahan + '000')[2]) >= 5) sen += BigInt(1);
+  const bulatBaru = (sen / BigInt(100)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const bagianSen = Number(sen % BigInt(100));
+  const hasil = bagianSen === 0 ? bulatBaru : `${bulatBaru},${String(bagianSen).padStart(2, '0')}`;
+  return tanda && sen !== BigInt(0) ? `-${hasil}` : hasil;
 }
 
-/**
- * Format ringkas untuk layar, mengikuti mockup v1.0: nilai dalam juta rupiah,
- * beralih ke miliar bila ≥ 1.000 juta (SRS-U07).
- */
-export function formatJuta(juta: number): string {
-  if (Math.abs(juta) >= 1000) {
-    return `${(juta / 1000).toLocaleString(LOKAL, { maximumFractionDigits: 2 })} M`;
-  }
-  return `${Math.round(juta).toLocaleString(LOKAL)} jt`;
+/** Rupiah utuh dengan awalan, contoh: `Rp 1.234.567` (K-50). */
+export function formatRupiah(nilai: string | number): string {
+  return `Rp ${formatUang(nilai)}`;
 }
 
 /** Format persen, contoh: 72,4%. */
@@ -66,40 +79,34 @@ export const BULAN_PENDEK = [
   'Des',
 ] as const;
 
-/**
- * SRS-U07 — tampilan layar dalam juta rupiah satu desimal (mockup v1.0), contoh
- * `"416666667.00"` → `"416,7"`. Penyimpanan tetap rupiah penuh dua desimal.
- */
-export function formatJutaRp(rupiah: string | number): string {
-  return formatAngka(Number(rupiah) / 1_000_000, 1);
-}
-
-/** Nilai rupiah sebagai isian juta tanpa pemisah ribuan, contoh `"416666667.00"` → `"416,67"`. */
-export function isianJuta(rupiah: string | number): string {
-  return (Number(rupiah) / 1_000_000).toLocaleString(LOKAL, {
-    useGrouping: false,
-    maximumFractionDigits: 2,
-  });
+/** Nilai isian angka: rupiah utuh dengan titik ribuan, contoh `"29700800000.00"` → `"29.700.800.000"`. */
+export function isianRupiah(rupiah: string | number): string {
+  return formatUang(rupiah);
 }
 
 /**
- * Membaca isian juta rupiah ("416,7", "416.7", "1.100,5", "-2") menjadi string desimal
- * rupiah penuh dua desimal untuk API ("416700000.00"). Aritmetika memakai BigInt agar
- * tidak ada pembulatan `number` (SRS-A06). Mengembalikan `null` bila bukan angka.
+ * Membaca isian rupiah penuh ("29.700.800.000", "29700800000", "1.234,5", "-2") menjadi string
+ * desimal rupiah dua desimal untuk API ("29700800000.00"). Titik adalah pemisah ribuan, koma
+ * adalah desimal; angka dengan satu titik yang bukan kelompok tiga digit ("1234.5") dibaca
+ * sebagai desimal. Aritmetika memakai BigInt (SRS-A06). Mengembalikan `null` bila bukan angka.
  */
-export function rupiahDariJuta(teks: string): string | null {
-  let s = teks.trim().replace(/\s/g, '');
+export function rupiahDariIsian(teks: string): string | null {
+  let s = teks.trim().replace(/^Rp/i, '').replace(/\s/g, '');
   if (s === '') return '0.00';
-  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
-  else if ((s.match(/\./g) ?? []).length > 1) s = s.replace(/\./g, '');
-  const m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(s);
+  const negatif = s.startsWith('-');
+  if (negatif) s = s.slice(1);
+  if (s.includes(',')) {
+    if ((s.match(/,/g) ?? []).length > 1) return null;
+    s = s.replace(/\./g, '').replace(',', '.');
+  } else if (/^\d{1,3}(\.\d{3})+$/.test(s)) {
+    s = s.replace(/\./g, '');
+  }
+  const m = /^(\d+)(?:\.(\d+))?$/.exec(s);
   if (!m) return null;
-  const [, tanda, bulat, pecahan = ''] = m;
-  // Satuan 1e-8 juta = 1 sen rupiah.
-  const delapan = (pecahan + '000000000').slice(0, 9);
-  let sen = BigInt(bulat!) * BigInt(100_000_000) + BigInt(delapan.slice(0, 8));
-  if (Number(delapan[8]) >= 5) sen += BigInt(1);
+  const [, bulat, pecahan = ''] = m;
+  let sen = BigInt(bulat!) * BigInt(100) + BigInt((pecahan + '00').slice(0, 2));
+  if (Number((pecahan + '000')[2]) >= 5) sen += BigInt(1);
   const teksSen = sen.toString().padStart(3, '0');
   const hasil = `${teksSen.slice(0, -2)}.${teksSen.slice(-2)}`;
-  return tanda && sen !== BigInt(0) ? `-${hasil}` : hasil;
+  return negatif && sen !== BigInt(0) ? `-${hasil}` : hasil;
 }

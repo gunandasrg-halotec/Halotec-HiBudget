@@ -11,7 +11,7 @@
  */
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { Prisma, type AnggaranTahunan } from '@prisma/client';
-import { formatJutaRp } from '@hibudget/shared';
+import { formatUang } from '@hibudget/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { tandaBerlaku } from '../anggaran-tahunan/penyesuaian.js';
@@ -24,6 +24,18 @@ type Klien = Prisma.TransactionClient | PrismaService;
 /** `ref_type` baris B1 yang berasal dari piutang terbuka. */
 export const REF_PIUTANG = 'ar_open';
 
+/** Kode peringatan API-21: potret lebih awal dari 31 Desember tahun sebelumnya (K-52, FR-35a). */
+export const POTRET_BELUM_31_DESEMBER = 'potret_belum_31_desember';
+
+/** Catatan layar untuk posisi yang belum per 31 Desember (tanpa kode acuan, K-42). */
+export const CATATAN_POTRET_BELUM_31_DESEMBER =
+  'Posisi per tanggal tarik, bukan 31 Desember — tarik ulang setelah tutup buku.';
+
+/** `true` bila tanggal potret lebih awal dari 31 Desember tahun sebelum `year` (K-52). */
+export function potretBelum31Desember(tanggal: Date, year: number): boolean {
+  return tanggal.getTime() < Date.UTC(year - 1, 11, 31);
+}
+
 /** Bagian piutang pada jawaban API-21. */
 export interface HasilTarikPiutang {
   /** Tanggal potret `ar_open` yang dipakai (YYYY-MM-DD). */
@@ -35,6 +47,8 @@ export interface HasilTarikPiutang {
   total: number;
   /** Jumlah sisa piutang seluruh baris (rupiah, string desimal). */
   sisa: string;
+  /** Kode peringatan; `potret_belum_31_desember` bila potret lebih awal dari 31 Desember. */
+  peringatan: string[];
 }
 
 /** Satu baris piutang terbuka yang relevan untuk B1. */
@@ -196,9 +210,9 @@ export async function keteranganPiutang(
     const selisih = p.outstanding.minus(jadwal);
     const bagian = [`Invoice ${year - 1}`];
     if (!perInvoice(p)) bagian.push('per pelanggan');
-    bagian.push(`sisa ${formatJutaRp(p.outstanding.toFixed(2))} jt`);
-    if (selisih.gt(0)) bagian.push(`belum dijadwalkan ${formatJutaRp(selisih.toFixed(2))} jt`);
-    if (selisih.lt(0)) bagian.push(`melebihi sisa ${formatJutaRp(selisih.neg().toFixed(2))} jt`);
+    bagian.push(`sisa ${formatUang(p.outstanding.toFixed(2))}`);
+    if (selisih.gt(0)) bagian.push(`belum dijadwalkan ${formatUang(selisih.toFixed(2))}`);
+    if (selisih.lt(0)) bagian.push(`melebihi sisa ${formatUang(selisih.neg().toFixed(2))}`);
     hasil.set(b.id, bagian.join(' · '));
   }
   return hasil;
@@ -230,8 +244,7 @@ export async function periksaSisaPiutang(
     baris,
     perubahan,
     rujukan,
-    (label, jadwal, sisa) =>
-      `Jadwal tagih ${label} (${jadwal} jt) melebihi sisa piutang ${sisa} jt.`,
+    (label, jadwal, sisa) => `Jadwal tagih ${label} (${jadwal}) melebihi sisa piutang ${sisa}.`,
   );
 }
 
@@ -265,7 +278,7 @@ export async function periksaSisaRujukan(
       throw new BadRequestException(
         galat(
           'ERR-01',
-          pesan(label, formatJutaRp(sesudah.toFixed(2)), formatJutaRp(p.outstanding.toFixed(2))),
+          pesan(label, formatUang(sesudah.toFixed(2)), formatUang(p.outstanding.toFixed(2))),
         ),
       );
     }
@@ -351,6 +364,7 @@ export class PiutangKasService {
       dihapus: rencana.hapus.length,
       total: piutang.length,
       sisa: sisa.toFixed(2),
+      peringatan: potretBelum31Desember(tanggal, year) ? [POTRET_BELUM_31_DESEMBER] : [],
     };
     await this.audit.catat(
       {

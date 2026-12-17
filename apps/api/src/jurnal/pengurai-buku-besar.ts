@@ -31,6 +31,8 @@ import {
 
 const POLA_AKUN = /^\(\s*(\d-\d+)\s*\)\s*(.*)$/;
 const AKUN_PIUTANG_USAHA = '1-12100';
+/** PPN keluaran (VAT Collected): kredit pada transaksi `Sales Invoice` = porsi PPN invoice (US-81). */
+export const AKUN_PPN_KELUARAN = '2-12100';
 const AWALAN_KAS_BANK = '1-11';
 
 /** Memisahkan `(1-11200) Bank Mandiri` menjadi kode dan nama. */
@@ -284,6 +286,8 @@ export function agregasiBukuBesar(baris: BarisBukuBesar[]): HasilUraiBukuBesar {
   const realisasi = new Map<string, Uang>(); // kunci: `kode|bulan`
   const saldoBank = new Map<string, SaldoBankBulanan>(); // kunci: `kode|bulan`
   const invoice: InvoiceJurnal[] = [];
+  const ppnPerInvoice = new Map<string, Uang>();
+  let adaAkunPpnKeluaran = false;
   const penerimaan: PenerimaanJurnal[] = [];
 
   let totalDebit = NOL;
@@ -354,6 +358,15 @@ export function agregasiBukuBesar(baris: BarisBukuBesar[]): HasilUraiBukuBesar {
       }
     }
 
+    // PPN keluaran: kredit akun 2-12100 pada transaksi Sales Invoice, dikelompokkan menurut nomor.
+    if (b.kodeAkun === AKUN_PPN_KELUARAN) {
+      adaAkunPpnKeluaran = true;
+      if (b.transaksi === 'Sales Invoice') {
+        const nomor = normalkanNomorInvoice(b.nomor);
+        ppnPerInvoice.set(nomor, (ppnPerInvoice.get(nomor) ?? NOL).plus(b.kredit).minus(b.debit));
+      }
+    }
+
     // Invoice penjualan terbaca dari sisi debit akun piutang usaha.
     // Ekspor ini tidak memuat pelanggan maupun produk/proyek (RSK-02).
     if (
@@ -390,7 +403,11 @@ export function agregasiBukuBesar(baris: BarisBukuBesar[]): HasilUraiBukuBesar {
     saldoAwal,
     saldoAkhir,
     realisasiBulanan,
-    invoice,
+    invoice: invoice.map((i) => ({
+      ...i,
+      pajak: adaAkunPpnKeluaran ? Uang.min(i.jumlah, ppnPerInvoice.get(i.nomor) ?? NOL) : null,
+    })),
+    adaAkunPpnKeluaran,
     penerimaan,
     saldoBankBulanan: [...saldoBank.values()],
     kasAwalTahun,

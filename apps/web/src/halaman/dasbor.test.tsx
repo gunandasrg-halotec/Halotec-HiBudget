@@ -27,6 +27,8 @@ function dasborBerisi(sisa: Partial<api.Dasbor> = {}): api.Dasbor {
       kasLalu: [juta(50), juta(10), juta(0), ...Array(9).fill(null)],
       anggaranPeriode: juta(1200),
       pendapatan: juta(210),
+      pajak: juta(21),
+      pendapatanTanpaPpn: juta(189),
       omzet: juta(130),
       omzetTahunIni: juta(70),
       omzetTahunLalu: juta(60),
@@ -59,18 +61,18 @@ function dasborBerisi(sisa: Partial<api.Dasbor> = {}): api.Dasbor {
 }
 
 describe('Dasbor — Pendapatan (US-53)', () => {
-  it('menampilkan empat indikator, omzet dua komponen, dan judul periode', async () => {
+  it('menampilkan empat indikator, penerimaan kas dua komponen, dan judul periode', async () => {
     vi.spyOn(api, 'ambilDasbor').mockResolvedValue(dasborBerisi());
     gambarLayar('dasbor', profil({ peran: ['amf'] }), 'berlaku');
-    expect(await screen.findByText(/Pendapatan — anggaran vs realisasi/)).toBeTruthy();
+    expect(await screen.findByText(/Penjualan — anggaran vs realisasi/)).toBeTruthy();
     expect(screen.getAllByText(/Tahun 2027 \(Jan–Des\)/).length).toBeGreaterThan(0);
-    // 210 jt pendapatan; omzet 130 jt = 60 (tahun lalu) + 70 (tahun ini); tidak dijumlah.
-    expect(screen.getByText('210 jt')).toBeTruthy();
-    expect(screen.getByText('130 jt')).toBeTruthy();
+    // 210.000.000 penjualan; penerimaan kas 130.000.000 = 60 (tahun lalu) + 70 (tahun ini); tidak dijumlah.
+    expect(screen.getByText('210.000.000')).toBeTruthy();
+    expect(screen.getByText('130.000.000')).toBeTruthy();
     expect(screen.getByText(/Pembayaran invoice/, { selector: 'div' }).textContent).toContain(
-      '60 jt',
+      '60.000.000',
     );
-    expect(screen.getByText('280 jt')).toBeTruthy();
+    expect(screen.getByText('280.000.000')).toBeTruthy();
     // Periode sebagian: serapan terhadap anggaran periode penuh.
     expect(screen.getByText(/realisasi baru tersedia Jan–Mar 2027/)).toBeTruthy();
   });
@@ -105,7 +107,7 @@ describe('Dasbor — Pendapatan (US-53)', () => {
   it('mengganti periode memanggil API dengan periode itu', async () => {
     const spy = vi.spyOn(api, 'ambilDasbor').mockResolvedValue(dasborBerisi());
     gambarLayar('dasbor', profil({ peran: ['amf'] }), 'berlaku');
-    await screen.findByText(/Pendapatan — anggaran vs realisasi/);
+    await screen.findByText(/Penjualan — anggaran vs realisasi/);
     await userEvent.click(screen.getByRole('button', { name: 'Kwartal 2' }));
     await waitFor(() => expect(spy).toHaveBeenCalledWith(2027, 'kw2'));
   });
@@ -156,10 +158,10 @@ describe('Dasbor — Biaya dan laba (US-54)', () => {
     expect(await screen.findByText(/Biaya dan laba — HPP/)).toBeTruthy();
     expect(screen.getByText('HPP — biaya proyek')).toBeTruthy();
     expect(screen.getByText('Beban operasional')).toBeTruthy();
-    expect(screen.getByText('Laba kotor (invoice − HPP)')).toBeTruthy();
-    expect(screen.getByText('95 jt')).toBeTruthy();
+    expect(screen.getByText('Laba kotor (penjualan tanpa PPN − HPP)')).toBeTruthy();
+    expect(screen.getByText('95.000.000')).toBeTruthy();
     // Laba operasional negatif diberi penanda.
-    expect(screen.getByText('-5 jt').className).toContain('text-bahaya');
+    expect(screen.getByText('-5.000.000').className).toContain('text-bahaya');
     const baris = document.querySelector('[data-kelompok="G-FRT"]') as HTMLElement;
     // Serapan 0% ≠ "—" dan memunculkan peringatan serapan rendah.
     expect(within(baris).getByText('0%')).toBeTruthy();
@@ -204,10 +206,10 @@ describe('Dasbor — Kas, CAPEX, status dokumen, pesan peran (US-55)', () => {
     );
     gambarLayar('dasbor', profil({ peran: ['gaf'] }), 'berlaku');
     expect(await screen.findByText('Saldo kas akhir Feb')).toBeTruthy();
-    expect(screen.getByText('480 jt')).toBeTruthy();
-    expect(screen.getByText(/-20 jt/)).toBeTruthy();
-    expect(screen.getByText('80 jt')).toBeTruthy();
-    expect(screen.getByText(/Anggaran 200 jt · 40%/)).toBeTruthy();
+    expect(screen.getByText('480.000.000')).toBeTruthy();
+    expect(screen.getByText(/-20.000.000/)).toBeTruthy();
+    expect(screen.getByText('80.000.000')).toBeTruthy();
+    expect(screen.getByText(/Anggaran 200.000.000 · 40%/)).toBeTruthy();
     // Status dokumen.
     const tahunan = document.querySelector('[data-dokumen="tahunan"]') as HTMLElement;
     expect(within(tahunan).getByText('Berlaku')).toBeTruthy();

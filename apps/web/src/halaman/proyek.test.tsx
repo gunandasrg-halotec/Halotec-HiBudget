@@ -103,7 +103,7 @@ describe('layar Proyek & Kategori', () => {
       .mockResolvedValue({ ...P1, id: 'pr-2', code: 'P-27-02' });
     await userEvent.click(await screen.findByRole('button', { name: '+ Tambah proyek' }));
     await userEvent.type(screen.getByLabelText('Nama proyek'), 'OOG Patimban');
-    await userEvent.selectOptions(screen.getByLabelText('Kategori pendapatan 2027'), 'committed');
+    await userEvent.selectOptions(screen.getByLabelText('Kategori penjualan 2027'), 'committed');
     await userEvent.click(screen.getByRole('button', { name: 'Simpan' }));
     expect(tambah).toHaveBeenCalledWith({
       name: 'OOG Patimban',
@@ -131,12 +131,12 @@ describe('layar Proyek & Kategori', () => {
     const ringkas = await screen.findByRole('table', { name: 'Ringkasan per kategori' });
     const leads = within(ringkas).getByText('Leads').closest('tr')!;
     expect(within(leads).getByText('1 proyek')).toBeInTheDocument();
-    expect(within(leads).getAllByText('400,0')).toHaveLength(2);
-    expect(within(leads).getByText('800,0')).toBeInTheDocument();
+    expect(within(leads).getAllByText('400.000.000')).toHaveLength(2);
+    expect(within(leads).getByText('800.000.000')).toBeInTheDocument();
     const total = within(ringkas)
-      .getByText(/TOTAL ANGGARAN PENDAPATAN/)
+      .getByText(/TOTAL TARGET PENJUALAN/)
       .closest('tr')!;
-    expect(within(total).getByText('1.800,0')).toBeInTheDocument();
+    expect(within(total).getByText('1.800.000.000')).toBeInTheDocument();
   });
 
   it('AMF mengisi nilai anggaran proyek per bulan (US-16)', async () => {
@@ -146,7 +146,7 @@ describe('layar Proyek & Kategori', () => {
     const dialog = screen.getByRole('dialog');
     const jan = within(dialog).getByLabelText('Januari');
     await userEvent.clear(jan);
-    await userEvent.type(jan, '50');
+    await userEvent.type(jan, '50.000.000');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Simpan' }));
     const harap = Array.from({ length: 12 }, (_, i) =>
       i === 0 ? '50000000.00' : i === 6 ? '400000000.00' : '0.00',
@@ -163,7 +163,7 @@ describe('layar Proyek & Kategori', () => {
     await userEvent.clear(feb);
     await userEvent.type(feb, 'abc');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Simpan' }));
-    expect(within(dialog).getByText(/Isi nilai \(Rp juta\) yang sah/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Isi nilai \(Rp\) yang sah/)).toBeInTheDocument();
     expect(isi).not.toHaveBeenCalled();
   });
 });

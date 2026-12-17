@@ -294,6 +294,12 @@ export function validasiBukuBesar(m: MasukanValidasi): HasilValidasi {
 
   // ── Isi yang akan ditulis ──────────────────────────────────────────────────
   const agregat = nyata.length > 0 ? agregasiBukuBesar(m.baris) : null;
+  if (agregat && agregat.invoice.length > 0 && !agregat.adaAkunPpnKeluaran) {
+    peringatan(
+      'ppn_tak_terpisah',
+      'Berkas tidak memuat akun PPN keluaran (2-12100): porsi PPN invoice tidak dapat dipisahkan dan dianggap 0. Serapan penjualan memakai total invoice sampai PPN terisi lewat sinkron Jurnal atau berkas yang memuat akun itu.',
+    );
+  }
   const dalamAkrual = (bulan: number) => bulanAkrual.includes(bulan);
   const dalamKas = (bulan: number) => bulanKas.includes(bulan);
   const lr = agregat?.realisasiBulanan.filter((r) => dalamAkrual(r.bulan)) ?? [];

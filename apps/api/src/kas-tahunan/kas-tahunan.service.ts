@@ -174,7 +174,7 @@ export class KasTahunanService {
         ...deretKas(bulan),
       };
     });
-    // US-37 — B2 per kategori pendapatan + rekonsiliasi RUL-12.
+    // US-37 — B2 per kategori penjualan + rekonsiliasi RUL-12.
     await susunKelompokB2(
       bagian.find((b) => b.kode === 'B2')!,
       {

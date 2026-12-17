@@ -75,8 +75,8 @@ describe('Tab CAPEX', () => {
     expect(screen.getByText(/penyusutan tidak dihitung di HiBudget/)).toBeInTheDocument();
     expect(screen.getByText('Hardware')).toBeInTheDocument();
     const total = screen.getByText('TOTAL CAPEX').closest('tr')!;
-    expect(within(total).getAllByText('600,0')).toHaveLength(2);
-    expect(screen.getByLabelText('A-1 Mar')).toHaveValue('150');
+    expect(within(total).getAllByText('600.000.000')).toHaveLength(2);
+    expect(screen.getByLabelText('A-1 Mar')).toHaveValue('150.000.000');
     expect(screen.getByLabelText('A-1 Mar')).toBeEnabled();
   });
 
@@ -85,7 +85,7 @@ describe('Tab CAPEX', () => {
     const ubah = vi.spyOn(api, 'ubahNilaiCapex').mockResolvedValue({ diubah: 1 });
     const sel = screen.getByLabelText('A-2 Apr');
     await userEvent.clear(sel);
-    await userEvent.type(sel, '12,5{Enter}');
+    await userEvent.type(sel, '12.500.000{Enter}');
     expect(ubah).toHaveBeenCalledWith(2027, [
       { capexItemId: 'c-2', month: 4, amount: '12500000.00' },
     ]);
@@ -98,7 +98,7 @@ describe('Tab CAPEX', () => {
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText('Tambah item aset CAPEX')).toBeInTheDocument();
     await userEvent.type(within(dialog).getByLabelText('Nama item aset'), 'Genset');
-    await userEvent.type(within(dialog).getByLabelText('Nilai perolehan (Rp juta)'), '20');
+    await userEvent.type(within(dialog).getByLabelText('Nilai perolehan (Rp)'), '20.000.000');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Simpan' }));
     expect(tambah).toHaveBeenCalledWith({
       year: 2027,

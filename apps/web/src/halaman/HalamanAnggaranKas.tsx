@@ -42,7 +42,7 @@ import {
 import { usePenggunaMasuk } from '../tataletak/sesi';
 import { IsiHalaman, KepalaLayar } from './KepalaLayar';
 import { LencanaSumber } from './anggaran-tahunan/TabKasTahunan';
-import { SelIsian, SelNilai, juta } from './anggaran-tahunan/sel';
+import { SelIsian, SelNilai, rp } from './anggaran-tahunan/sel';
 import { ModalBarisKasBulanan } from './anggaran-kas/ModalBarisKasBulanan';
 import { TombolTransisiKas } from './anggaran-kas/TombolTransisiKas';
 
@@ -149,8 +149,8 @@ export function HalamanAnggaranKas() {
           <>
             Disusun per bulan, dipecah per minggu. Pengeluaran dan penerimaan{' '}
             <b>diturunkan dari Anggaran Kas Tahunan</b> (tab Kas Tahunan pada Anggaran Tahunan)
-            lewat Aturan Waktu Kas, ditambah invoice terbuka dari Jurnal dan baris manual. Rupiah
-            juta.
+            lewat Aturan Waktu Kas, ditambah invoice terbuka dari Jurnal dan baris manual. Nilai
+            dalam Rupiah.
           </>
         }
         aksi={aksi}
@@ -363,10 +363,10 @@ function BarisKas({ b, dok }: { b: BarisKasBulanan; dok: RincianAnggaranKas }) {
       ))}
       <SelNilai nilai={b.total} tebal />
       <td className="text-right tabular-nums">
-        {b.dariKasTahunan !== null ? juta(b.dariKasTahunan) : '—'}
+        {b.dariKasTahunan !== null ? rp(b.dariKasTahunan) : '—'}
       </td>
       <td className={`text-right tabular-nums ${selisih ? 'text-bahaya' : ''}`}>
-        {b.selisih !== null ? (selisih ? juta(b.selisih) : '0,0') : ''}
+        {b.selisih !== null ? (selisih ? rp(b.selisih) : '0,0') : ''}
       </td>
     </Baris>
   );
@@ -395,7 +395,7 @@ function BarisJumlah({
           key={i}
           className={`text-right tabular-nums ${merah && Number(v) < 0 ? 'text-bahaya' : ''}`}
         >
-          {juta(v)}
+          {rp(v)}
         </td>
       ))}
       <SelNilai nilai={total} tebal />
@@ -497,11 +497,9 @@ function IsiDokumen({ dok }: { dok: RincianAnggaranKas }) {
       <p className="mt-2 text-xs text-redup">
         Baris kuning: total berbeda dari nilai turunan anggaran tahunan. Baris MANUAL tidak berasal
         dari anggaran tahunan dan dilaporkan sebagai “di luar anggaran”
-        {Number(dok.totalDiLuarAnggaran) !== 0 ? (
-          <>: total {juta(dok.totalDiLuarAnggaran)}</>
-        ) : null}
-        . Realisasi per minggu tidak diinput di sini; lihat Laporan Kas Mingguan. Penyusutan
-        (6-48000) non-kas dan tidak ikut anggaran kas.
+        {Number(dok.totalDiLuarAnggaran) !== 0 ? <>: total {rp(dok.totalDiLuarAnggaran)}</> : null}.
+        Realisasi per minggu tidak diinput di sini; lihat Laporan Kas Mingguan. Penyusutan (6-48000)
+        non-kas dan tidak ikut anggaran kas.
       </p>
     </>
   );

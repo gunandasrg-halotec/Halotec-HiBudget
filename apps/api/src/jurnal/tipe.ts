@@ -38,7 +38,13 @@ export interface RealisasiBulanan {
 export interface InvoiceJurnal {
   nomor: string;
   tanggalTerbit: Date;
+  /** Total invoice termasuk PPN (K-53). */
   jumlah: Uang;
+  /**
+   * Porsi PPN dalam `jumlah` (K-53, K-54). `null` bila tidak dapat dipisahkan (mis. berkas CSV
+   * tanpa akun PPN keluaran); disimpan 0 dan layar memberi peringatan.
+   */
+  pajak?: Uang | null;
 }
 
 /** Penerimaan pembayaran (ENT-29). */
@@ -73,6 +79,8 @@ export interface HasilUraiBukuBesar {
   saldoAkhir: Map<string, Uang>;
   realisasiBulanan: RealisasiBulanan[];
   invoice: InvoiceJurnal[];
+  /** Berkas memuat akun PPN keluaran (2-12100): PPN dapat dipisahkan dari piutang usaha (US-81). */
+  adaAkunPpnKeluaran: boolean;
   penerimaan: PenerimaanJurnal[];
   saldoBankBulanan: SaldoBankBulanan[];
   /** Saldo kas dan bank pada awal tahun (ENT-04 `opening_cash`). */

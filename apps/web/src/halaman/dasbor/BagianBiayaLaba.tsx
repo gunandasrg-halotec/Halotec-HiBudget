@@ -15,7 +15,7 @@ import {
 } from '../../komponen';
 import { warnaSerapan } from '@hibudget/shared';
 import { GrafikBatang, Legenda } from './Grafik';
-import { Bagian, Grid, WARNA, juta, tampilPersen, tampilRp } from './pembantu';
+import { Bagian, Grid, WARNA, angka, tampilPersen, tampilRp } from './pembantu';
 
 const RAGAM = { merah: 'bahaya', kuning: 'ingat', hijau: 'ok' } as const;
 
@@ -96,7 +96,7 @@ function KartuBiaya({
       <KepalaKartu
         judul={
           <>
-            {judul} <Cip>Rp juta</Cip>
+            {judul} <Cip>Rp</Cip>
           </>
         }
       />
@@ -107,8 +107,8 @@ function KartuBiaya({
           tinggi={190}
           label={label}
           deret={[
-            { nama: 'Anggaran', warna: WARNA.anggaran, data: b.anggaranBulan.map(juta) },
-            { nama: 'Realisasi', warna, data: b.realisasiBulan.map(juta) },
+            { nama: 'Anggaran', warna: WARNA.anggaran, data: b.anggaranBulan.map(angka) },
+            { nama: 'Realisasi', warna, data: b.realisasiBulan.map(angka) },
           ]}
         />
         <Legenda
@@ -164,16 +164,16 @@ export function BagianBiayaLaba({ d }: { d: Dasbor }) {
         <KpiBiaya label="HPP — biaya proyek" b={biaya.hpp} keteranganRealisasi="" />
         <KpiBiaya label="Beban operasional" b={biaya.opex} keteranganRealisasi="" />
         <KpiLaba
-          label="Laba kotor (invoice − HPP)"
+          label="Laba kotor (penjualan tanpa PPN − HPP)"
           anggaran={biaya.labaKotor.anggaran}
           realisasi={biaya.labaKotor.realisasi}
-          catatan={`HPP = ${tampilPersen(biaya.rasioHppTerhadapPendapatan)} dari pendapatan`}
+          catatan={`HPP = ${tampilPersen(biaya.rasioHppTerhadapPendapatan)} dari penjualan`}
         />
         <KpiLaba
           label="Laba operasional (laba kotor − operasional)"
           anggaran={biaya.labaOperasional.anggaran}
           realisasi={biaya.labaOperasional.realisasi}
-          catatan={`beban operasional = ${tampilPersen(biaya.rasioOpexTerhadapPendapatan)} dari pendapatan`}
+          catatan={`beban operasional = ${tampilPersen(biaya.rasioOpexTerhadapPendapatan)} dari penjualan`}
         />
       </Grid>
       <Grid kolom="g2" className="mt-3.5">

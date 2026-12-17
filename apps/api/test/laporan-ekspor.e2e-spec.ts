@@ -87,7 +87,7 @@ const unduh = (url: string, kuki = amf.kuki) =>
 
 const URL = [
   ['budget-vs-actual', 'year=2027&from=1&to=3', 'anggaran-vs-realisasi-2027-01-03'],
-  ['revenue', 'year=2027&from=1&to=3', 'pendapatan-2027-01-03'],
+  ['revenue', 'year=2027&from=1&to=3', 'penjualan-2027-01-03'],
   ['cash-weekly', 'year=2027&month=1', 'laporan-kas-mingguan-2027-01'],
 ] as const;
 
@@ -125,7 +125,7 @@ describe('API-31 ekspor laporan', () => {
     await buku.xlsx.load(res.body as Buffer);
     const baris = new Map<string, ExcelJS.Row>();
     buku.worksheets[0]!.eachRow((r) => baris.set(String(r.getCell(1).value), r));
-    const total = baris.get('Total Pendapatan')!;
+    const total = baris.get('Total Penjualan')!;
     expect(total.getCell(2).value).toBe(Number(json.pendapatan.total.anggaran));
     expect(total.getCell(3).value).toBe(Number(json.pendapatan.total.realisasi));
     expect(total.getCell(4).value).toBe(Number(json.pendapatan.total.varians));

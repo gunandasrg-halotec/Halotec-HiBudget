@@ -13,12 +13,17 @@
  */
 import { Injectable } from '@nestjs/common';
 import { Prisma, type AnggaranTahunan } from '@prisma/client';
-import { formatJutaRp } from '@hibudget/shared';
+import { formatUang } from '@hibudget/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { tandaBerlaku } from '../anggaran-tahunan/penyesuaian.js';
 import { AWALAN_HUTANG_USAHA } from '../jurnal/kewajiban-neraca.js';
-import { jadwalAwal, periksaSisaRujukan } from './piutang.js';
+import {
+  POTRET_BELUM_31_DESEMBER,
+  jadwalAwal,
+  periksaSisaRujukan,
+  potretBelum31Desember,
+} from './piutang.js';
 import type { AktorKas } from './kas-tahunan.service.js';
 
 type D = Prisma.Decimal;
@@ -38,6 +43,8 @@ export interface HasilTarikHutang {
   total: number;
   /** Jumlah sisa kewajiban seluruh baris (rupiah, string desimal). */
   sisa: string;
+  /** Kode peringatan; `potret_belum_31_desember` bila potret lebih awal dari 31 Desember. */
+  peringatan: string[];
 }
 
 /** Satu baris hutang terbuka yang relevan untuk D1. */
@@ -242,9 +249,9 @@ export async function keteranganHutang(
     const jadwal = b.nilai.reduce((s, n) => s.plus(n.amount), new Prisma.Decimal(0));
     const selisih = h.outstanding.minus(jadwal);
     const bagian = [`Kewajiban ${year - 1}`, h.sourceKind === 'neraca' ? 'neraca' : 'umur hutang'];
-    bagian.push(`sisa ${formatJutaRp(h.outstanding.toFixed(2))} jt`);
-    if (selisih.gt(0)) bagian.push(`belum dijadwalkan ${formatJutaRp(selisih.toFixed(2))} jt`);
-    if (selisih.lt(0)) bagian.push(`melebihi sisa ${formatJutaRp(selisih.neg().toFixed(2))} jt`);
+    bagian.push(`sisa ${formatUang(h.outstanding.toFixed(2))}`);
+    if (selisih.gt(0)) bagian.push(`belum dijadwalkan ${formatUang(selisih.toFixed(2))}`);
+    if (selisih.lt(0)) bagian.push(`melebihi sisa ${formatUang(selisih.neg().toFixed(2))}`);
     hasil.set(b.id, bagian.join(' · '));
   }
   return hasil;
@@ -271,8 +278,7 @@ export async function periksaSisaHutang(
     baris,
     perubahan,
     rujukan,
-    (label, jadwal, sisa) =>
-      `Jadwal bayar ${label} (${jadwal} jt) melebihi sisa kewajiban ${sisa} jt.`,
+    (label, jadwal, sisa) => `Jadwal bayar ${label} (${jadwal}) melebihi sisa kewajiban ${sisa}.`,
   );
 }
 
@@ -357,6 +363,7 @@ export class HutangKasService {
       dihapus: rencana.hapus.length,
       total: hutang.length,
       sisa: sisa.toFixed(2),
+      peringatan: potretBelum31Desember(ada.tanggal, year) ? [POTRET_BELUM_31_DESEMBER] : [],
     };
     await this.audit.catat(
       {

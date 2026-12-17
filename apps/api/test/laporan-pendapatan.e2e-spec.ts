@@ -134,6 +134,29 @@ describe('US-58 laporan pendapatan', () => {
     expect(ct.kas.total).toBeNull();
   });
 
+  it('PPN invoice (K-53, K-54): serapan dari penjualan tanpa PPN, laporan tetap menampilkan total invoice', async () => {
+    await l.prisma.realisasiInvoice.update({
+      where: { number_issueDate: { number: 'A/I/2027', issueDate: tgl('2027-01-10') } },
+      data: { taxAmount: 6 },
+    });
+    try {
+      const res = await minta(l, ama.kuki).get('reports/revenue?year=2027&from=1&to=1');
+      const ct = res.body.kategori.find((k: { kode: string }) => k.kode === 'contracted');
+      expect(ct.invoice.total).toBe('60.00');
+      expect(ct.pajak.total).toBe('6.00');
+      expect(ct.tanpaPpn.total).toBe('54.00');
+      expect(ct.rasioInvoice).toBeCloseTo(54 / 100);
+      expect(res.body.total.bulanPpnBelumTerisi).toEqual([]);
+      const feb = await minta(l, ama.kuki).get('reports/revenue?year=2027&from=2&to=2');
+      expect(feb.body.total.bulanPpnBelumTerisi).toEqual([2]);
+    } finally {
+      await l.prisma.realisasiInvoice.update({
+        where: { number_issueDate: { number: 'A/I/2027', issueDate: tgl('2027-01-10') } },
+        data: { taxAmount: 0 },
+      });
+    }
+  });
+
   it('tahun belum berlaku: gerbang tertutup, semua realisasi "—" beserta sebabnya', async () => {
     await l.prisma.tahunAnggaran.update({ where: { id: tahunId }, data: { status: 'diajukan' } });
     const res = await minta(l, ama.kuki).get('reports/revenue?year=2027');

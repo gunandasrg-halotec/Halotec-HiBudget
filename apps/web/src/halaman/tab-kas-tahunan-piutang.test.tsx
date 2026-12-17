@@ -34,6 +34,26 @@ async function buka(peran: string, bolehIsi: boolean) {
   return ambil;
 }
 
+describe('Tab Kas Tahunan — potret per 31 Desember (US-82, K-52)', () => {
+  it('bagian piutang menampilkan catatan bila posisi bukan per 31 Desember', async () => {
+    vi.spyOn(api, 'ambilAnggaranTahunan').mockResolvedValue(dok);
+    const kas = kasTahunanKosong();
+    kas.bagian[0]!.peringatan = [
+      'Posisi per tanggal tarik, bukan 31 Desember — tarik ulang setelah tutup buku.',
+    ];
+    vi.spyOn(api, 'ambilKasTahunan').mockResolvedValue(kas);
+    gambarLayar('tahunan', profil({ peran: ['gaf'] }));
+    await userEvent.click(await screen.findByRole('tab', { name: 'Kas Tahunan' }));
+    const catatan = (await screen.findAllByRole('note')).find((n) =>
+      n.textContent?.includes('bukan 31 Desember'),
+    )!;
+    expect(catatan).toHaveTextContent(
+      'Posisi per tanggal tarik, bukan 31 Desember — tarik ulang setelah tutup buku.',
+    );
+    expect(catatan.textContent).not.toMatch(/\b(FR|BR|RUL|K)-\d+/);
+  });
+});
+
 describe('Tab Kas Tahunan — tarik piutang dari Jurnal (US-36)', () => {
   it('tidak tampil tanpa hak isi', async () => {
     await buka('gaf', false);
@@ -50,6 +70,7 @@ describe('Tab Kas Tahunan — tarik piutang dari Jurnal (US-36)', () => {
         dihapus: 0,
         total: 3,
         sisa: '420000000.00',
+        peringatan: ['potret_belum_31_desember'],
       },
       hutang: {
         potret: '2026-11-30',
@@ -58,6 +79,7 @@ describe('Tab Kas Tahunan — tarik piutang dari Jurnal (US-36)', () => {
         dihapus: 0,
         total: 7,
         sisa: '2372813901.87',
+        peringatan: ['potret_belum_31_desember'],
       },
     });
     const sebelum = ambil.mock.calls.length;
@@ -65,8 +87,9 @@ describe('Tab Kas Tahunan — tarik piutang dari Jurnal (US-36)', () => {
     expect(tarik).toHaveBeenCalledWith(2027);
     expect(
       await screen.findByText(
-        'Piutang per 30 November 2026: 3 baris (sisa 420,0 jt) — 2 ditambah, 1 diperbarui, 0 dihapus. ' +
-          'Hutang per 30 November 2026: 7 baris (sisa 2.372,8 jt) — 7 ditambah, 0 diperbarui, 0 dihapus.',
+        'Piutang per 30 November 2026: 3 baris (sisa Rp 420.000.000) — 2 ditambah, 1 diperbarui, 0 dihapus. ' +
+          'Hutang per 30 November 2026: 7 baris (sisa Rp 2.372.813.901,87) — 7 ditambah, 0 diperbarui, 0 dihapus. ' +
+          'Posisi per tanggal tarik, bukan 31 Desember — tarik ulang setelah tutup buku.',
       ),
     ).toBeInTheDocument();
     await waitFor(() => expect(ambil.mock.calls.length).toBeGreaterThan(sebelum));
@@ -83,13 +106,14 @@ describe('Tab Kas Tahunan — tarik piutang dari Jurnal (US-36)', () => {
         dihapus: 1,
         total: 2,
         sisa: '100000000.00',
+        peringatan: [],
       },
     });
     await userEvent.click(screen.getByRole('button', { name: TOMBOL }));
     expect(
       await screen.findByText(
         'Piutang: belum ada data dari Jurnal. ' +
-          'Hutang per 31 Desember 2026: 2 baris (sisa 100,0 jt) — 2 ditambah, 0 diperbarui, 1 dihapus.',
+          'Hutang per 31 Desember 2026: 2 baris (sisa Rp 100.000.000) — 2 ditambah, 0 diperbarui, 1 dihapus.',
       ),
     ).toBeInTheDocument();
   });

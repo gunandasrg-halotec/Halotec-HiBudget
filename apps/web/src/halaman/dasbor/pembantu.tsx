@@ -1,16 +1,15 @@
-/** Pembantu tampilan Dasbor: format juta, ringkasan periode, dan tata letak bagian. */
+/** Pembantu tampilan Dasbor: format Rupiah utuh, ringkasan periode, dan tata letak bagian. */
 import type { ReactNode } from 'react';
-import { BULAN_PENDEK, formatJuta, formatPersen } from '@hibudget/shared';
+import { BULAN_PENDEK, formatPersen, formatUang } from '@hibudget/shared';
 import { gabung } from '../../komponen';
 
-/** Rupiah penuh (string) → juta rupiah (angka); `null` tetap `null`. */
-export const juta = (rupiah: string | null): number | null =>
-  rupiah === null ? null : Number(rupiah) / 1_000_000;
+/** Rupiah penuh (string) → angka untuk grafik; `null` tetap `null`. */
+export const angka = (rupiah: string | null): number | null =>
+  rupiah === null ? null : Number(rupiah);
 
-/** `fRp` mockup: `1.234 jt` atau `1,2 M`; `null` → "—". */
+/** Rupiah utuh dengan titik ribuan, contoh `29.700.800.000` (K-50); `null` → "—". */
 export function tampilRp(rupiah: string | null): string {
-  const j = juta(rupiah);
-  return j === null ? '—' : formatJuta(j);
+  return rupiah === null ? '—' : formatUang(rupiah);
 }
 
 export const tampilPersen = (rasio: number | null): string =>

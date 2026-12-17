@@ -1,9 +1,9 @@
 /**
  * Model lembar ekspor laporan (US-60, FR-42, API-31): satu bentuk tabel yang dirender ke
  * XLSX dan PDF. Angka di XLSX adalah rupiah penuh bertipe numerik; di PDF mengikuti layar
- * (juta rupiah 1 desimal, SRS-U07). `null` = "—" (gerbang RUL-25 atau data belum ada).
+ * (Rupiah utuh, K-50, SRS-U07). `null` = "—" (gerbang RUL-25 atau data belum ada).
  */
-import { formatJutaRp, formatPersen } from '@hibudget/shared';
+import { formatUang, formatPersen } from '@hibudget/shared';
 
 export type SelLaporan = string | null | { rp: number } | { pct: number };
 export type JenisBaris = 'baris' | 'bagian' | 'jumlah' | 'sorot';
@@ -39,7 +39,7 @@ export const pct = (v: number | null | undefined): SelLaporan =>
 export function teksSel(s: SelLaporan): string {
   if (s === null) return '—';
   if (typeof s === 'string') return s;
-  if ('rp' in s) return formatJutaRp(s.rp);
+  if ('rp' in s) return formatUang(s.rp);
   return formatPersen(s.pct);
 }
 

@@ -30,6 +30,8 @@ function laporan(sisa: Partial<LaporanPendapatan> = {}): LaporanPendapatan {
     kode,
     anggaran: deret(100, 100, 100),
     invoice: kode === 'contracted' ? deret(60, 50) : deret(0, 0),
+    pajak: deret(0, 0),
+    tanpaPpn: kode === 'contracted' ? deret(60, 50) : deret(0, 0),
     kas: kode === 'contracted' ? deret(40, 10) : deret(0, 0),
     piutang: kode === 'contracted' ? deret(20, 60) : deret(0, 0),
     rasioInvoice: kode === 'contracted' ? 110 / 300 : 0,
@@ -50,6 +52,9 @@ function laporan(sisa: Partial<LaporanPendapatan> = {}): LaporanPendapatan {
     total: {
       anggaran: deret(400, 400, 400),
       invoice: deret(60, 50),
+      pajak: deret(0, 0),
+      tanpaPpn: deret(60, 50),
+      bulanPpnBelumTerisi: [],
       kas: deret(55, 10),
       kasTahunIni: deret(40, 10),
       kasTahunLalu: deret(15, 0),
@@ -104,7 +109,7 @@ async function gambar(p: ProfilSaya, l: LaporanPendapatan) {
       <App />
     </QueryClientProvider>,
   );
-  await screen.findByRole('heading', { name: 'Pendapatan: Invoice vs Penerimaan Kas' });
+  await screen.findByRole('heading', { name: 'Penjualan: Invoice vs Penerimaan Kas' });
   await screen.findByText('Total: anggaran, invoice, kas');
   return spy;
 }
@@ -115,19 +120,42 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('Pendapatan: Invoice vs Kas (US-58)', () => {
-  it('menampilkan kategori, omzet dua komponen, dan bulan tanpa realisasi sebagai "—"', async () => {
+  it('menampilkan kategori, penerimaan kas dua komponen, dan bulan tanpa realisasi sebagai "—"', async () => {
     await gambar(profil('ama'), laporan());
     expect(screen.getByText('Berkontrak (Contracted Work)')).toBeInTheDocument();
-    expect(screen.getByText('TOTAL OMZET (kas diterima)')).toBeInTheDocument();
-    expect(screen.getByText(/PENDAPATAN DIAKUI/)).toBeInTheDocument();
+    expect(screen.getByText('TOTAL PENERIMAAN KAS')).toBeInTheDocument();
+    expect(screen.getByText(/PENJUALAN DIAKUI/)).toBeInTheDocument();
     expect(screen.getByText(/tahun lalu/, { selector: 'b' })).toBeInTheDocument();
-    const baris = screen.getByText('TOTAL OMZET (kas diterima)').closest('tr')!;
-    // Jan 55 jt, Feb 10 jt, Mar "—", total 65 jt
+    const baris = screen.getByText('TOTAL PENERIMAAN KAS').closest('tr')!;
+    // Jan 55.000.000, Feb 10.000.000, Mar "—", total 65.000.000
     const sel = within(baris)
       .getAllByRole('cell')
       .map((c) => c.textContent);
-    expect(sel.slice(1, 5)).toEqual(['55,0', '10,0', '—', '65,0']);
+    expect(sel.slice(1, 5)).toEqual(['55.000.000', '10.000.000', '—', '65.000.000']);
     expect(screen.getByText('PGGT')).toBeInTheDocument();
+  });
+
+  it('PPN: invoice termasuk PPN, baris PPN terpisah, serapan dari penjualan tanpa PPN (K-53, K-54)', async () => {
+    const base = laporan();
+    await gambar(
+      profil('ama'),
+      laporan({
+        total: {
+          ...base.total,
+          invoice: deret(111),
+          pajak: deret(11),
+          tanpaPpn: deret(100),
+          anggaran: deret(100, 100, 100),
+          bulanPpnBelumTerisi: [2],
+        },
+      }),
+    );
+    const ppn = screen.getByText('PPN atas penjualan').closest('tr')!;
+    expect(within(ppn).getAllByRole('cell')[1]!.textContent).toBe('11.000.000');
+    const dpp = screen.getByText(/PENJUALAN TANPA PPN/).closest('tr')!;
+    expect(within(dpp).getAllByRole('cell')[1]!.textContent).toBe('100.000.000');
+    expect(screen.getByText(/PPN belum terisi untuk Feb/)).toBeInTheDocument();
+    expect(screen.getByText(/Target Penjualan tanpa PPN/)).toBeInTheDocument();
   });
 
   it('Ekspor PDF/Excel memakai rentang bulan terpilih (US-60)', async () => {
@@ -166,7 +194,7 @@ describe('Pendapatan: Invoice vs Kas (US-58)', () => {
       }),
     );
     expect(screen.getAllByText(sebab).length).toBeGreaterThanOrEqual(1);
-    const baris = screen.getByText('TOTAL OMZET (kas diterima)').closest('tr')!;
+    const baris = screen.getByText('TOTAL PENERIMAAN KAS').closest('tr')!;
     expect(within(baris).getAllByRole('cell')[1]!.textContent).toBe('—');
   });
 

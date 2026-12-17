@@ -3,7 +3,7 @@
  * hutang tahun Y−1 menjadi saldo awal tahun Y.
  */
 import type { KasTahunan } from '../../../api';
-import { juta } from '../sel';
+import { rp } from '../sel';
 
 export function BawaanTahunLalu({ data }: { data: KasTahunan }) {
   const b = data.memo.bawaanTahunLalu;
@@ -11,7 +11,7 @@ export function BawaanTahunLalu({ data }: { data: KasTahunan }) {
   if (!b || (Number(b.piutang) === 0 && Number(b.hutang) === 0)) return null;
   return (
     <p className="mt-2 text-xs text-redup">
-      Bawaan dari {data.tahun - 1}: piutang {juta(b.piutang)} jt · hutang {juta(b.hutang)} jt
+      Bawaan dari {data.tahun - 1}: piutang Rp {rp(b.piutang)} · hutang Rp {rp(b.hutang)}
     </p>
   );
 }

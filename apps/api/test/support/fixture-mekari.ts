@@ -68,6 +68,7 @@ const invoice = (
   baris: { amount: string; produk: number | null }[],
   pelanggan = 'PT Pelanggan A',
   status = 'approved',
+  pajak = '0.0',
 ) => ({
   transaction_no: no,
   transaction_date: tgl,
@@ -75,6 +76,7 @@ const invoice = (
   status,
   deleted_at: null,
   original_amount: total,
+  tax_amount: pajak,
   remaining: sisa,
   person: { display_name: pelanggan },
   transaction_lines_attributes: baris.map((b) => ({
@@ -84,9 +86,16 @@ const invoice = (
 });
 
 export const invoiceNov2026 = [
-  invoice('NO. INV.001/XI/2026', '20/11/2026', '111000000.00', '0.0', [
-    { amount: '100000000.0', produk: 501 },
-  ]),
+  invoice(
+    'NO. INV.001/XI/2026',
+    '20/11/2026',
+    '111000000.00',
+    '0.0',
+    [{ amount: '100000000.0', produk: 501 }],
+    'PT Pelanggan A',
+    'approved',
+    '11000000.0',
+  ),
   // dua baris dengan produk berbeda; total 333.333.333,33 tidak habis dibagi
   invoice(
     'NO. INV.002/XI/2026',

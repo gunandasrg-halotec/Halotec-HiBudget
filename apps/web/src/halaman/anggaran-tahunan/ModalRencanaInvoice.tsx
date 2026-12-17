@@ -1,6 +1,6 @@
 /**
  * Rencana invoice tahun berjalan pada tab Kas Tahunan, bagian B2 (US-37, FR-14e, K-19, RUL-12,
- * API-20) — mockup `addInv`: modal tambah rencana invoice per kategori pendapatan, serta
+ * API-20) — mockup `addInv`: modal tambah rencana invoice per kategori penjualan, serta
  * konfirmasi hapus. Jadwal tertagih awal dibuat API dari aturan penagihan kategori (FR-18)
  * dan dapat disunting langsung pada sel bulan baris B2.
  */
@@ -10,8 +10,8 @@ import {
   BULAN_PANJANG,
   NAMA_KATEGORI,
   WARNA_KATEGORI,
-  formatJutaRp,
-  rupiahDariJuta,
+  formatUang,
+  rupiahDariIsian,
 } from '@hibudget/shared';
 import {
   GalatApi,
@@ -94,7 +94,7 @@ function ModalTambahRencanaInvoice({
       setGalat('Nomor invoice wajib diisi');
       return;
     }
-    const nilai = rupiahDariJuta(isian.nilai);
+    const nilai = rupiahDariIsian(isian.nilai);
     if (nilai === null || nilai.startsWith('-') || Number(nilai) === 0) {
       setGalat('Isi nilai invoice lebih dari nol');
       return;
@@ -168,7 +168,7 @@ function ModalTambahRencanaInvoice({
           )}
         </Bidang>
         <Bidang
-          label="Nilai invoice (Rp juta)"
+          label="Nilai invoice (Rp)"
           petunjuk="Jadwal tertagih awal mengikuti aturan penagihan kategori; sunting pada sel bulan."
         >
           {(prop) => (
@@ -234,7 +234,7 @@ function ModalHapusRencanaInvoice({
       {baris ? (
         <p>
           Hapus rencana invoice <b>{baris.label}</b>? Jadwal tertagihnya sebesar{' '}
-          <b>Rp {formatJutaRp(baris.total)} juta</b> pada {year} ikut terhapus.
+          <b>Rp {formatUang(baris.total)}</b> pada {year} ikut terhapus.
         </p>
       ) : null}
     </Modal>

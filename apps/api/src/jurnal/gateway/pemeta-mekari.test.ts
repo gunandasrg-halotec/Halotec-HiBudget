@@ -88,6 +88,15 @@ describe('pemetaan invoice dan penerimaan (US-77)', () => {
     expect(s(inv[0]!.terbayar)).toBe('111000000');
   });
 
+  it('PPN (tax_amount) dibawa per baris tanpa mengubah total; tanpa PPN → 0 (K-53)', () => {
+    const inv = petakanInvoice(invoiceNov2026, akun, NOV_DARI, NOV_SAMPAI);
+    expect(s(inv[0]!.pajak)).toBe('11000000');
+    expect(s(inv[0]!.jumlah)).toBe('111000000');
+    expect(inv.filter((x) => x.nomor === 'INV.002/XI/2026').every((x) => x.pajak.isZero())).toBe(
+      true,
+    );
+  });
+
   it('penerimaan: satu baris per alokasi invoice, nomor dinormalkan, draft diabaikan', () => {
     const p = petakanPenerimaan(pembayaranNov2026, NOV_DARI, NOV_SAMPAI);
     expect(p.map((x) => [x.nomorInvoice, s(x.jumlah), x.rekening])).toEqual([

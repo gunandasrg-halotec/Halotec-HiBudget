@@ -33,7 +33,7 @@ import { TombolEksporLaporan } from './TombolEksporLaporan';
 import { useModePresentasi } from './HalamanAnggaranTahunan';
 import { LencanaSumber } from './anggaran-tahunan/TabKasTahunan';
 import { bulanAwal } from './HalamanAnggaranKas';
-import { juta } from './anggaran-tahunan/sel';
+import { rp } from './anggaran-tahunan/sel';
 
 const STATUS: Record<
   string,
@@ -53,13 +53,13 @@ function Tiga({ s, tebal }: { s: SelLaporanKas; tebal?: boolean }) {
   return (
     <>
       <td className="text-right tabular-nums">
-        <T>{juta(s.proyeksi)}</T>
+        <T>{rp(s.proyeksi)}</T>
       </td>
       <td className="text-right tabular-nums">
-        <T>{s.realisasi === null ? '—' : juta(s.realisasi)}</T>
+        <T>{s.realisasi === null ? '—' : rp(s.realisasi)}</T>
       </td>
       <td className={`text-right tabular-nums ${KELAS_WARNA[s.warna ?? 'null']}`}>
-        <T>{s.selisih === null ? '—' : juta(s.selisih)}</T>
+        <T>{s.selisih === null ? '—' : rp(s.selisih)}</T>
       </td>
     </>
   );
@@ -242,10 +242,10 @@ export function HalamanLaporanKasMingguan() {
   const judulTabel = `Uraian — ${BULAN_PANJANG[bulan - 1]} ${year ?? ''}`;
   const catatanKaki = (
     <p className="mt-2 text-xs text-redup">
-      Rupiah juta. <b>Proy.</b> = anggaran kas, <b>Real.</b> = realisasi kas dari Jurnal menurut
-      tanggal transaksi, <b>Sel.</b> = realisasi − proyeksi. Pada penerimaan, selisih negatif
-      berwarna merah; pada pengeluaran, selisih positif (lebih besar dari anggaran) berwarna merah.
-      Tidak ada input realisasi di HiBudget.
+      Rupiah. <b>Proy.</b> = anggaran kas, <b>Real.</b> = realisasi kas dari Jurnal menurut tanggal
+      transaksi, <b>Sel.</b> = realisasi − proyeksi. Pada penerimaan, selisih negatif berwarna
+      merah; pada pengeluaran, selisih positif (lebih besar dari anggaran) berwarna merah. Tidak ada
+      input realisasi di HiBudget.
     </p>
   );
 
@@ -315,7 +315,7 @@ export function HalamanLaporanKasMingguan() {
           {catatanKaki}
           <div className="mt-3.5 grid gap-3.5 min-[1101px]:grid-cols-2">
             <Kartu>
-              <KepalaKartu judul="Saldo akhir mingguan" aksi={<Cip>Rp juta</Cip>} />
+              <KepalaKartu judul="Saldo akhir mingguan" aksi={<Cip>Rp</Cip>} />
               <IsiKartu>
                 <GrafikSaldo data={data.grafik} />
                 <p className="mt-1 text-xs text-redup">

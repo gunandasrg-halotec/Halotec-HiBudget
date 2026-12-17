@@ -679,7 +679,11 @@ model RealisasiInvoice {
   number            String
   issueDate         DateTime   @map("issue_date") @db.Date
   customer          String?
+  /// Total invoice termasuk PPN (K-53).
   amount            Decimal    @db.Decimal(18, 2)
+  /// Porsi PPN dalam `amount` (K-53, K-54); penjualan tanpa PPN (DPP) = amount − tax_amount.
+  /// Bawaan 0: baris lama terisi saat sinkron atau impor berikutnya untuk bulan yang diterima.
+  taxAmount         Decimal    @default(0) @map("tax_amount") @db.Decimal(18, 2)
   paidAmount        Decimal    @default(0) @map("paid_amount") @db.Decimal(18, 2)
   accountId         String?    @map("account_id") @db.Uuid
   jurnalProductId   String?    @map("jurnal_product_id")

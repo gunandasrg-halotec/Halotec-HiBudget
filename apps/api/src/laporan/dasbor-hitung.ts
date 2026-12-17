@@ -37,7 +37,10 @@ export interface MasukanPendapatan {
   terealisasiSampaiAkhir: readonly number[];
   /** Seluruhnya 12 bulan. */
   anggaran: readonly D[];
+  /** Total invoice termasuk PPN (K-53), 12 bulan. */
   invoice: readonly D[];
+  /** Porsi PPN dalam invoice (K-54), 12 bulan; serapan dihitung dari invoice − PPN. */
+  pajak: readonly D[];
   /** Kas dari pembayaran invoice yang terbit tahun ini / tahun lalu (RUL-27). */
   kasIni: readonly D[];
   kasLalu: readonly D[];
@@ -52,15 +55,19 @@ export interface HasilPendapatan {
   kasIni: (string | null)[];
   kasLalu: (string | null)[];
   anggaranPeriode: string;
-  /** `null` bila periode belum punya realisasi (FR-53). */
+  /** Penjualan = total invoice termasuk PPN; `null` bila periode belum punya realisasi (FR-53). */
   pendapatan: string | null;
+  /** Porsi PPN pada penjualan periode (K-54). */
+  pajak: string | null;
+  /** Penjualan tanpa PPN = dasar serapan (K-54). */
+  pendapatanTanpaPpn: string | null;
   omzet: string | null;
   omzetTahunIni: string | null;
   omzetTahunLalu: string | null;
   /** RUL-21 — piutang terbuka akhir periode. */
   piutangAkhir: string | null;
   piutangAwal: string;
-  /** Pendapatan ÷ anggaran periode penuh (RUL-26); `null` bila tak dapat dihitung. */
+  /** Penjualan tanpa PPN ÷ target periode penuh (RUL-22, RUL-26, K-54); `null` bila tak dapat dihitung. */
   rasioPendapatan: number | null;
   /** Kas tahun ini ÷ invoice periode ini. */
   rasioTertagih: number | null;
@@ -72,6 +79,8 @@ export function hitungPendapatan(m: MasukanPendapatan): HasilPendapatan {
   const ada = m.terealisasi.length > 0;
   const anggaranPeriode = jumlahAtas(m.anggaran, m.bulan);
   const inv = jumlahAtas(m.invoice, m.terealisasi);
+  const ppn = jumlahAtas(m.pajak, m.terealisasi);
+  const dpp = inv.sub(ppn);
   const ini = jumlahAtas(m.kasIni, m.terealisasi);
   const lalu = jumlahAtas(m.kasLalu, m.terealisasi);
   // RUL-21 — seluruh bulan terealisasi sampai akhir periode, termasuk yang sebelum periode.
@@ -86,17 +95,19 @@ export function hitungPendapatan(m: MasukanPendapatan): HasilPendapatan {
     kasLalu: deretPeriode(m.kasLalu, m.bulan, m.terealisasi),
     anggaranPeriode: uang(anggaranPeriode),
     pendapatan: ada ? uang(inv) : null,
+    pajak: ada ? uang(ppn) : null,
+    pendapatanTanpaPpn: ada ? uang(dpp) : null,
     omzet: ada ? uang(ini.add(lalu)) : null,
     omzetTahunIni: ada ? uang(ini) : null,
     omzetTahunLalu: ada ? uang(lalu) : null,
     piutangAkhir: ada ? uang(piutang) : null,
     piutangAwal: uang(m.piutangAwal),
-    rasioPendapatan: ada ? rasio(inv, anggaranPeriode) : null,
+    rasioPendapatan: ada ? rasio(dpp, anggaranPeriode) : null,
     rasioTertagih: ada ? rasio(ini, inv) : null,
   };
 }
 
-// ── Kategori pendapatan ───────────────────────────────────────────────────────
+// ── Kategori penjualan ───────────────────────────────────────────────────────
 
 export interface KategoriDasbor {
   kategori: string;
@@ -114,18 +125,23 @@ export function hitungKategori(
   anggaran: readonly D[],
   invoice: readonly D[],
   kas: readonly D[],
+  pajak: readonly D[] = [],
 ): KategoriDasbor {
   const a = jumlahAtas(anggaran, bulan);
   const ada = terealisasi.length > 0 && !a.isZero();
   const i = jumlahAtas(invoice, terealisasi);
   const k = jumlahAtas(kas, terealisasi);
+  // K-54: serapan dari penjualan tanpa PPN; kas dibandingkan setelah dikalikan porsi tanpa PPN
+  // invoice kategori yang sama (kas tidak memuat rincian pajak).
+  const dpp = i.sub(jumlahAtas(pajak, terealisasi));
+  const faktor = i.isZero() ? null : dpp.div(i);
   return {
     kategori,
     anggaran: uang(a),
     invoice: ada ? uang(i) : null,
     kas: ada ? uang(k) : null,
-    rasioInvoice: ada ? rasio(i, a) : null,
-    rasioKas: ada ? rasio(k, a) : null,
+    rasioInvoice: ada ? rasio(dpp, a) : null,
+    rasioKas: ada && faktor !== null ? rasio(k.mul(faktor), a) : null,
   };
 }
 
@@ -159,7 +175,7 @@ export interface BiayaDasbor {
 export interface HasilBiayaLaba {
   hpp: BiayaDasbor;
   opex: BiayaDasbor;
-  /** Laba kotor = pendapatan basis invoice − HPP (RUL-24). */
+  /** Laba kotor = penjualan basis invoice tanpa PPN − HPP (RUL-24, K-54). */
   labaKotor: { anggaran: string; realisasi: string | null };
   /** Laba operasional = laba kotor − beban operasional (RUL-24). */
   labaOperasional: { anggaran: string; realisasi: string | null };
@@ -171,9 +187,11 @@ export interface HasilBiayaLaba {
 export interface MasukanBiayaLaba {
   bulan: readonly number[];
   terealisasi: readonly number[];
-  /** Anggaran pendapatan dan invoice (12 bulan). */
+  /** Target penjualan dan invoice (12 bulan). */
   pendapatanAnggaran: readonly D[];
   invoice: readonly D[];
+  /** Porsi PPN dalam invoice (K-54), 12 bulan. */
+  pajak: readonly D[];
   hpp: { anggaran: readonly AkunBiaya[]; realisasi: readonly AkunBiaya[] };
   opex: { anggaran: readonly AkunBiaya[]; realisasi: readonly AkunBiaya[] };
 }
@@ -228,7 +246,7 @@ export function hitungBiayaLaba(m: MasukanBiayaLaba): HasilBiayaLaba {
   const hpp = hitungBiaya(m.bulan, m.terealisasi, m.hpp.anggaran, m.hpp.realisasi);
   const opex = hitungBiaya(m.bulan, m.terealisasi, m.opex.anggaran, m.opex.realisasi);
   const bY = jumlahAtas(m.pendapatanAnggaran, m.bulan);
-  const iY = jumlahAtas(m.invoice, m.terealisasi);
+  const iY = jumlahAtas(m.invoice, m.terealisasi).sub(jumlahAtas(m.pajak, m.terealisasi)); // tanpa PPN (K-54)
   const hB = new Prisma.Decimal(hpp.anggaranPeriode);
   const oB = new Prisma.Decimal(opex.anggaranPeriode);
   const hR = new Prisma.Decimal(hpp.realisasi ?? 0);

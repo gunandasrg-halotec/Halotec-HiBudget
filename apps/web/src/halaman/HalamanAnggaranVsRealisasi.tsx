@@ -159,7 +159,7 @@ export function TabelAvr({ data }: { data: LaporanAvr }) {
           </tr>
         </thead>
         <tbody>
-          {bagian('pend', 'PENDAPATAN (basis akrual / invoice)')}
+          {bagian('pend', 'PENJUALAN (basis akrual / invoice, tanpa PPN)')}
           {data.pendapatan.akun.map((a) => (
             <BarisAngka key={a.kode} b={a} nama={a.nama} />
           ))}
@@ -177,6 +177,26 @@ export function TabelAvr({ data }: { data: LaporanAvr }) {
             nama={data.labaOperasional.nama}
             tebal
           />
+          {data.memoPpn ? (
+            <>
+              <Baris>
+                <td />
+                <td>Memo: PPN atas penjualan</td>
+                <td />
+                <SelNilai nilai={data.memoPpn.pajak} />
+                <td />
+                <td />
+              </Baris>
+              <Baris>
+                <td />
+                <td>Memo: penjualan termasuk PPN (total invoice)</td>
+                <td />
+                <SelNilai nilai={data.memoPpn.totalInvoice} />
+                <td />
+                <td />
+              </Baris>
+            </>
+          ) : null}
         </tbody>
       </Tabel>
     </BungkusTabel>
@@ -184,7 +204,7 @@ export function TabelAvr({ data }: { data: LaporanAvr }) {
 }
 
 const CATATAN_AMBANG =
-  'Rupiah juta. Ambang serapan: di bawah 70% merah, 70–90% kuning, di atas 90% hijau; peringatan bila serapan di bawah 50%. Pembanding mengikuti periode yang dipilih. Tidak ada pemblokiran pagu — HiBudget hanya menandai, karena pengeluaran terjadi di Jurnal.';
+  'Rupiah. Ambang serapan: di bawah 70% merah, 70–90% kuning, di atas 90% hijau; peringatan bila serapan di bawah 50%. Pembanding mengikuti periode yang dipilih. Tidak ada pemblokiran pagu — HiBudget hanya menandai, karena pengeluaran terjadi di Jurnal.';
 
 export function HalamanAnggaranVsRealisasi() {
   const { data: tahun } = useQuery({ queryKey: ['tahun-anggaran'], queryFn: ambilTahunAnggaran });
@@ -262,7 +282,7 @@ export function HalamanAnggaranVsRealisasi() {
     <IsiHalaman>
       <KepalaLayar
         judul="Anggaran vs Realisasi"
-        keterangan="Realisasi akrual per akun, bersumber dari Mekari Jurnal (hanya-baca). Varians biaya = anggaran − realisasi; varians pendapatan = realisasi − anggaran."
+        keterangan="Realisasi akrual per akun, bersumber dari Mekari Jurnal (hanya-baca). Varians biaya = anggaran − realisasi; varians penjualan = realisasi − anggaran."
         aksi={
           <>
             {year !== null ? (

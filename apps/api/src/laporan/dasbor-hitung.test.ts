@@ -1,6 +1,11 @@
 import { Prisma } from '@prisma/client';
 import { describe, expect, it } from 'vitest';
-import { hitungKategori, hitungPendapatan, jumlahAtas } from './dasbor-hitung.js';
+import {
+  hitungBiayaLaba as hitungBiayaLabaPpn,
+  hitungKategori,
+  hitungPendapatan,
+  jumlahAtas,
+} from './dasbor-hitung.js';
 
 const d = (n: number) => new Prisma.Decimal(n);
 const dua = (isi: Record<number, number>) =>
@@ -13,6 +18,7 @@ describe('hitungPendapatan (FR-47, RUL-21, RUL-26, RUL-27)', () => {
     terealisasiSampaiAkhir: [1, 2],
     anggaran: dua({ 1: 100, 2: 100, 3: 100, 4: 100, 5: 100, 6: 100 }),
     invoice: dua({ 1: 80, 2: 60 }),
+    pajak: dua({}),
     kasIni: dua({ 1: 30, 2: 40 }),
     kasLalu: dua({ 1: 50, 2: 10 }),
     piutangAwal: d(200),
@@ -51,6 +57,52 @@ describe('hitungPendapatan (FR-47, RUL-21, RUL-26, RUL-27)', () => {
     expect(h.piutangAkhir).toBeNull();
     expect(h.rasioPendapatan).toBeNull();
     expect(h.anggaranPeriode).toBe('300.00');
+  });
+});
+
+describe('PPN pada serapan (K-53, K-54)', () => {
+  const dasarPpn = {
+    bulan: [1],
+    terealisasi: [1],
+    terealisasiSampaiAkhir: [1],
+    anggaran: dua({ 1: 100_000_000 }),
+    invoice: dua({ 1: 111_000_000 }),
+    pajak: dua({ 1: 11_000_000 }),
+    kasIni: dua({}),
+    kasLalu: dua({}),
+    piutangAwal: d(0),
+  };
+  it('invoice Rp 111 juta termasuk PPN Rp 11 juta terhadap target Rp 100 juta → serapan 100%, bukan 111%', () => {
+    const h = hitungPendapatan(dasarPpn);
+    expect(h.pendapatan).toBe('111000000.00');
+    expect(h.pajak).toBe('11000000.00');
+    expect(h.pendapatanTanpaPpn).toBe('100000000.00');
+    expect(h.rasioPendapatan).toBeCloseTo(1);
+  });
+  it('kategori: serapan dan kas dibandingkan setelah PPN dikeluarkan', () => {
+    const k = hitungKategori(
+      'contracted',
+      [1],
+      [1],
+      dua({ 1: 100_000_000 }),
+      dua({ 1: 111_000_000 }),
+      dua({ 1: 55_500_000 }),
+      dua({ 1: 11_000_000 }),
+    );
+    expect(k.rasioInvoice).toBeCloseTo(1);
+    expect(k.rasioKas).toBeCloseTo(0.5);
+  });
+  it('laba kotor memakai penjualan tanpa PPN', () => {
+    const b = hitungBiayaLabaPpn({
+      bulan: [1],
+      terealisasi: [1],
+      pendapatanAnggaran: dua({ 1: 100_000_000 }),
+      invoice: dua({ 1: 111_000_000 }),
+      pajak: dua({ 1: 11_000_000 }),
+      hpp: { anggaran: [], realisasi: [] },
+      opex: { anggaran: [], realisasi: [] },
+    });
+    expect(b.labaKotor.realisasi).toBe('100000000.00');
   });
 });
 
@@ -93,6 +145,7 @@ describe('hitungBiayaLaba (RUL-24, FR-48, FR-49)', () => {
     terealisasi: [1, 2],
     pendapatanAnggaran: dua({ 1: 100, 2: 100, 3: 100 }),
     invoice: dua({ 1: 80, 2: 60 }),
+    pajak: dua({}),
     hpp: {
       anggaran: [
         kel('5-10000', 'Purchasing', { 1: 30, 2: 30, 3: 30 }),

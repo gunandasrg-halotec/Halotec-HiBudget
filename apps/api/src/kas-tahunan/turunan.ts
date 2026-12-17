@@ -10,6 +10,13 @@ import type { KodeBagian } from './hitung.js';
 import type { BarisKas } from './tipe.js';
 import { turunanB3 } from './bunga.js';
 import { barisBiayaKas } from './biaya.js';
+import {
+  CATATAN_POTRET_BELUM_31_DESEMBER,
+  REF_PIUTANG,
+  potretBelum31Desember,
+  potretPiutang,
+} from './piutang.js';
+import { REF_HUTANG, potretHutang } from './hutang.js';
 
 export interface KonteksTurunan {
   prisma: PrismaService;
@@ -29,8 +36,24 @@ export async function barisTurunan(k: KonteksTurunan): Promise<HasilTurunan> {
     turunanB3(k),
     barisBiayaKas(k.prisma, k.year, k.annualBudgetId),
   ]);
+  // K-52: potret piutang/hutang yang terpakai harus per 31 Desember; bila lebih awal, beri catatan
+  // pada bagian yang sudah berisi baris dari Jurnal. Hilang sendiri setelah tarik ulang.
+  const [piutang, hutang, adaB1, adaD1] = await Promise.all([
+    potretPiutang(k.prisma, k.year),
+    potretHutang(k.prisma, k.year),
+    k.prisma.barisKasTahunan.count({
+      where: { annualBudgetId: k.annualBudgetId, refType: REF_PIUTANG },
+    }),
+    k.prisma.barisKasTahunan.count({
+      where: { annualBudgetId: k.annualBudgetId, refType: REF_HUTANG },
+    }),
+  ]);
+  const lama = (p: { tanggal: Date } | null, ada: number) =>
+    p !== null && ada > 0 && potretBelum31Desember(p.tanggal, k.year)
+      ? [CATATAN_POTRET_BELUM_31_DESEMBER]
+      : [];
   return {
     baris: { ...b3, D2: biaya.D2, D3: biaya.D3 },
-    peringatan: { D2: biaya.peringatan },
+    peringatan: { B1: lama(piutang, adaB1), D1: lama(hutang, adaD1), D2: biaya.peringatan },
   };
 }

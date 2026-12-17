@@ -82,7 +82,7 @@ export function penyusunUtama(peran: readonly KodePeran[], superUser: boolean): 
 
 /**
  * Hak menyunting satu baris akun pada anggaran tahunan (SRS-S05, mockup `canEditLeaf`):
- * peran pengisi, lalu — untuk akun pendapatan — hanya penyusun utama; untuk akun lain,
+ * peran pengisi, lalu — untuk akun penjualan — hanya penyusun utama; untuk akun lain,
  * cakupan pengguna harus mencakup lokasi akun (K-15, K-29). Keadaan dokumen diperiksa
  * terpisah (SRS-S06).
  */

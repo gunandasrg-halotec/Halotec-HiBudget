@@ -5,7 +5,7 @@
  */
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { bolehKemampuan, formatJutaRp, type KodePeran } from '@hibudget/shared';
+import { bolehKemampuan, formatUang, type KodePeran } from '@hibudget/shared';
 import {
   GalatApi,
   ambilPemetaanProduk,
@@ -55,7 +55,7 @@ function BarisProduk({
         ) : null}
       </td>
       <td className="text-right tabular-nums">{baris.jumlahInvoice}</td>
-      <td className="text-right tabular-nums">{formatJutaRp(baris.totalInvoice)}</td>
+      <td className="text-right tabular-nums">{formatUang(baris.totalInvoice)}</td>
       <td>
         {!baris.produkId ? (
           <span className="text-xs text-redup">Invoice tidak membawa produk</span>
@@ -138,7 +138,7 @@ export function KartuPemetaanProduk() {
       <IsiKartu>
         <p className="mt-0 text-xs text-redup">
           Proyek di Jurnal adalah produk. Invoice yang produknya belum dipetakan tetap tersimpan dan
-          terdaftar di sini; pendapatannya belum dapat dirinci per proyek dan kategori.
+          terdaftar di sini; penjualannya belum dapat dirinci per proyek dan kategori.
         </p>
         {data.takTerpetakan.length === 0 ? (
           <Catatan ragam="ok">Tidak ada invoice yang menunggu pemetaan.</Catatan>
@@ -149,7 +149,7 @@ export function KartuPemetaanProduk() {
                 <tr>
                   <th>Produk di Jurnal</th>
                   <th className="text-right tabular-nums">Invoice</th>
-                  <th className="text-right tabular-nums">Nilai (Rp juta)</th>
+                  <th className="text-right tabular-nums">Nilai (Rp)</th>
                   <th>Proyek HiBudget</th>
                 </tr>
               </thead>

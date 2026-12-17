@@ -42,14 +42,16 @@ describe('Memo kas tahunan (US-41)', () => {
   it('baris memo piutang dan hutang menampilkan deret dari API', async () => {
     await buka({ piutang, piutangAwal: '400000000.00', hutang, bawaanTahunLalu: null });
     const p = screen.getByText(/Piutang akhir bulan/).closest('tr')!;
-    expect(within(p).getByText('Piutang awal 400,0 + invoice − penagihan')).toBeInTheDocument();
-    expect(within(p).getByText('340,0')).toBeInTheDocument();
-    expect(within(p).getAllByText('240,0')).toHaveLength(11);
+    expect(
+      within(p).getByText('Piutang awal 400.000.000 + invoice − penagihan'),
+    ).toBeInTheDocument();
+    expect(within(p).getByText('340.000.000')).toBeInTheDocument();
+    expect(within(p).getAllByText('240.000.000')).toHaveLength(11);
     const h = screen.getByText(/Hutang & kewajiban akhir tahun — dibayar 2028/).closest('tr')!;
     expect(
       within(h).getByText('Biaya Des 2027 yang jatuh tempo 2028 (Aturan Waktu Kas)'),
     ).toBeInTheDocument();
-    expect(within(h).getByText('56,7')).toBeInTheDocument();
+    expect(within(h).getByText('56.700.000')).toBeInTheDocument();
     expect(screen.queryByText(/Bawaan dari/)).not.toBeInTheDocument();
   });
 
@@ -61,7 +63,7 @@ describe('Memo kas tahunan (US-41)', () => {
       bawaanTahunLalu: { piutang: '1234500000.00', hutang: '56700000.00' },
     });
     expect(
-      screen.getByText('Bawaan dari 2026: piutang 1.234,5 jt · hutang 56,7 jt'),
+      screen.getByText('Bawaan dari 2026: piutang Rp 1.234.500.000 · hutang Rp 56.700.000'),
     ).toBeInTheDocument();
   });
 });

@@ -38,7 +38,7 @@ export interface DataLaporan {
   /** Dokumen anggaran yang dipakai (berlaku, selain itu versi terbaru). */
   dokumen: { id: string; version: number; status: string };
   gerbang: GerbangRealisasi;
-  /** Anggaran akun laba rugi; akun pendapatan dijumlah atas seluruh kategori (BR-11). */
+  /** Anggaran akun laba rugi; akun penjualan dijumlah atas seluruh kategori (BR-11). */
   anggaran: AkunBulan[];
   /** Realisasi akrual akun laba rugi; kosong untuk bulan yang belum terealisasi. */
   realisasi: AkunBulan[];

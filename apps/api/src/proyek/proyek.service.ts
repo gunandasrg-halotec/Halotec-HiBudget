@@ -1,5 +1,5 @@
 /**
- * Master proyek & kategori pendapatan (US-15, API-07, ENT-07, ENT-08, FR-03, FR-04, K-26).
+ * Master proyek & kategori penjualan (US-15, API-07, ENT-07, ENT-08, FR-03, FR-04, K-26).
  *
  * Kategori melekat pada pasangan proyek × tahun anggaran (ENT-08), sehingga proyek yang
  * sama dapat berstatus Leads pada 2027 dan Berkontrak pada 2028. Proyek tanpa produk Jurnal
@@ -47,7 +47,7 @@ export interface RingkasanKategori {
   nilaiProyek: string;
   /** Anggaran kategori − nilai proyek terdaftar. */
   belumDirinci: string;
-  /** Jumlah anggaran pendapatan kategori pada dokumen tahunan (ENT-15). */
+  /** Jumlah target penjualan kategori pada dokumen tahunan (ENT-15). */
   anggaranKategori: string;
 }
 
@@ -134,7 +134,7 @@ export class ProyekService {
     const akun = await klien.akun.findUnique({ where: { id } });
     if (!akun || akun.type !== 'revenue' || akun.isGroup) {
       throw new UnprocessableEntityException(
-        galat('ERR-04', 'Akun proyek harus akun pendapatan di COA (bukan kelompok).'),
+        galat('ERR-04', 'Akun proyek harus akun penjualan di COA (bukan kelompok).'),
       );
     }
   }

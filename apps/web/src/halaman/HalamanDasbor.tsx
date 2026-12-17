@@ -69,7 +69,7 @@ export function HalamanDasbor({ pergiKe }: { pergiKe: (kunci: string) => void })
   const keterangan = d ? (
     <>
       Anggaran tahunan {d.tahun} dan realisasi dari Jurnal. Periode: <b>{labelPeriode(d)}</b>.
-      Rupiah — angka dalam juta.
+      Rupiah.
     </>
   ) : (
     'Anggaran tahunan dan realisasi dari Jurnal.'

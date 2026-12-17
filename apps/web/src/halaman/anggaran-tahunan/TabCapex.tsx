@@ -19,7 +19,7 @@ import {
 import { Baris, BungkusTabel, Catatan, Cip, Tabel, Tombol, useToast } from '../../komponen';
 import { usePenggunaMasuk } from '../../tataletak/sesi';
 import { ModalTambahAset } from '../ModalTambahAset';
-import { SelBulan, SelIsian, jumlahkan, juta } from './sel';
+import { SelBulan, SelIsian, jumlahkan, rp } from './sel';
 
 function pesanGalat(e: unknown): string {
   return e instanceof GalatApi ? e.message : 'Permintaan gagal. Coba lagi.';
@@ -102,7 +102,7 @@ export function TabCapex({ year, dok }: { year: number; dok: RingkasanAnggaranTa
                   />
                 ))}
                 <td className="text-right tabular-nums">
-                  <b>{juta(a.total)}</b>
+                  <b>{rp(a.total)}</b>
                 </td>
               </tr>
             ))}

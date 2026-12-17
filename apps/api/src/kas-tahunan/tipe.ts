@@ -24,7 +24,7 @@ export interface BarisKas extends DeretKas {
   refId: string | null;
 }
 
-/** RUL-12 — rencana invoice satu kategori dibanding anggaran pendapatannya (US-37). */
+/** RUL-12 — rencana invoice satu kategori dibanding target penjualannya (US-37). */
 export interface RekonsiliasiKategori {
   kategori: KategoriPendapatan;
   /** Σ `annual_budget_line.amount` kategori itu, seluruh bulan. */
@@ -43,7 +43,7 @@ export interface PilihanProyekKas {
   nama: string;
 }
 
-/** Sub-kelompok di dalam bagian, mis. B2 per kategori pendapatan (US-37). */
+/** Sub-kelompok di dalam bagian, mis. B2 per kategori penjualan (US-37). */
 export interface KelompokKas extends DeretKas {
   kunci: string;
   label: string;

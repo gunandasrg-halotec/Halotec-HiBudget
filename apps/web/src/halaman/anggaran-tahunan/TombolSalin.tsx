@@ -73,13 +73,13 @@ export function TombolSalin({ year, dok }: { year: number; dok: RingkasanAnggara
             )}
           </Bidang>
           <Catatan ragam="bahaya">
-            Seluruh nilai Pendapatan, HPP, Beban Operasional, dan Lain-lain pada Anggaran Tahunan{' '}
-            {year} versi {dok.version} akan <b>ditimpa</b>. CAPEX dan nilai proyek tidak berubah.
-            Tindakan ini tercatat di Log Audit.
+            Seluruh nilai Target Penjualan, HPP, Beban Operasional, dan Lain-lain pada Anggaran
+            Tahunan {year} versi {dok.version} akan <b>ditimpa</b>. CAPEX dan nilai proyek tidak
+            berubah. Tindakan ini tercatat di Log Audit.
           </Catatan>
           {sumber === 'realisasi' ? (
             <p className="text-xs text-redup">
-              Realisasi Jurnal tidak berkategori; pendapatan ditaruh pada kategori Berkontrak dan
+              Realisasi Jurnal tidak berkategori; penjualan ditaruh pada kategori Berkontrak dan
               dapat dipindahkan per sel setelahnya.
             </p>
           ) : null}

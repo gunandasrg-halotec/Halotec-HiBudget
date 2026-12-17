@@ -1,7 +1,7 @@
 /**
  * Tab Pendapatan (US-20, FR-08, FR-06a, K-09) — mockup `revTab`: baris kelompok per akun
  * pendapatan (jumlah empat kategori), empat baris kategori yang dapat diisi per bulan,
- * total per kategori, dan TOTAL PENDAPATAN. Tombol "+ Tambah akun pendapatan" memilih akun
+ * total per kategori, dan TOTAL PENJUALAN. Tombol "+ Tambah akun penjualan" memilih akun
  * COA yang belum dianggarkan (BR-04).
  */
 import { useState } from 'react';
@@ -36,7 +36,7 @@ import {
   useToast,
 } from '../../komponen';
 import { usePenggunaMasuk } from '../../tataletak/sesi';
-import { SelBulan, SelIsian, jumlahkan, juta } from './sel';
+import { SelBulan, SelIsian, jumlahkan, rp } from './sel';
 
 function pesanGalat(e: unknown): string {
   return e instanceof GalatApi ? e.message : 'Permintaan gagal. Coba lagi.';
@@ -126,18 +126,19 @@ export function TabPendapatan({ year, dok }: { year: number; dok: RingkasanAngga
       {bolehTambah ? (
         <div className="baris-aksi mb-3 flex flex-wrap items-center gap-2">
           <Tombol ragam="utama" ukuran="kecil" onClick={() => setPilihAkun('')}>
-            + Tambah akun pendapatan
+            + Tambah akun penjualan
           </Tombol>
           <span className="text-xs text-redup">
-            Baris = akun pendapatan dari COA Jurnal. Akun baru dibuat di Jurnal, lalu ditarik ke
+            Baris = akun penjualan dari COA Jurnal. Akun baru dibuat di Jurnal, lalu ditarik ke
             sini.
           </span>
         </div>
       ) : null}
       <Catatan className="mb-3">
-        Anggaran pendapatan diisi per <b>kategori × akun</b>, tanpa rincian per proyek. Kategori
-        setiap proyek ditetapkan di <a href="#/proyek">Proyek &amp; Kategori</a>.{' '}
-        {bolehIsi ? null : 'Hanya Asisten Manajer Finance yang dapat mengisi pendapatan.'}
+        Target penjualan diisi per <b>kategori × akun</b>, tanpa rincian per proyek. Kategori setiap
+        proyek ditetapkan di <a href="#/proyek">Proyek &amp; Kategori</a>. Target Penjualan{' '}
+        <b>tanpa PPN</b>; serapan dihitung dari penjualan tanpa PPN.{' '}
+        {bolehIsi ? null : 'Hanya Asisten Manajer Finance yang dapat mengisi penjualan.'}
       </Catatan>
       {error ? <Catatan ragam="bahaya">{pesanGalat(error)}</Catatan> : null}
 
@@ -148,7 +149,7 @@ export function TabPendapatan({ year, dok }: { year: number; dok: RingkasanAngga
             {akun.length === 0 ? (
               <tr>
                 <td colSpan={15}>
-                  Belum ada akun pendapatan pada anggaran ini.
+                  Belum ada akun penjualan pada anggaran ini.
                   {bolehTambah ? ' Tambahkan lewat tombol di atas.' : ''}
                 </td>
               </tr>
@@ -181,7 +182,7 @@ export function TabPendapatan({ year, dok }: { year: number; dok: RingkasanAngga
                         />
                       ))}
                       <td className="text-right tabular-nums">
-                        <b>{juta(b.total)}</b>
+                        <b>{rp(b.total)}</b>
                       </td>
                     </tr>
                   );
@@ -203,7 +204,7 @@ export function TabPendapatan({ year, dok }: { year: number; dok: RingkasanAngga
             ))}
             <Baris ragam="jumlah">
               <td className="lekat1" />
-              <td className="lekat2">TOTAL PENDAPATAN</td>
+              <td className="lekat2">TOTAL PENJUALAN</td>
               <SelBulan bulan={semua} />
             </Baris>
           </tbody>
@@ -212,7 +213,7 @@ export function TabPendapatan({ year, dok }: { year: number; dok: RingkasanAngga
 
       <Modal
         terbuka={pilihAkun !== null}
-        judul="Tambah akun pendapatan"
+        judul="Tambah akun penjualan"
         onTutup={() => setPilihAkun(null)}
         kaki={
           <>
@@ -228,9 +229,9 @@ export function TabPendapatan({ year, dok }: { year: number; dok: RingkasanAngga
         }
       >
         {calon.length === 0 ? (
-          <p>Semua akun pendapatan di COA Jurnal sudah ada di anggaran.</p>
+          <p>Semua akun penjualan di COA Jurnal sudah ada di anggaran.</p>
         ) : (
-          <Bidang label="Akun pendapatan dari COA Jurnal">
+          <Bidang label="Akun penjualan dari COA Jurnal">
             {(prop) => (
               <Pilihan
                 {...prop}
@@ -252,7 +253,7 @@ export function TabPendapatan({ year, dok }: { year: number; dok: RingkasanAngga
         )}
         <p className="mt-3 mb-0 text-xs text-redup">
           Akun dibuat di Mekari Jurnal, bukan di HiBudget. Setelah ditambahkan, isi nilainya per
-          kategori pendapatan dan per bulan.
+          kategori penjualan dan per bulan.
         </p>
       </Modal>
     </>

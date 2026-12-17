@@ -4,7 +4,7 @@
  * Halaman ini perkakas pengembangan; tata letak aplikasi dibangun pada US-05.
  */
 import { useState } from 'react';
-import { formatJuta, formatRupiah, formatPersen } from '@hibudget/shared';
+import { formatUang, formatRupiah, formatPersen } from '@hibudget/shared';
 import {
   Baris,
   BilahKemajuan,
@@ -40,9 +40,14 @@ const WARNA = [
 ] as const;
 
 const BARIS_CONTOH = [
-  { kode: '4-10000', nama: 'Autogate System Sales', anggaran: 22_000, realisasi: 19_480 },
-  { kode: '4-20000', nama: 'BPA Sales', anggaran: 950, realisasi: 1_012 },
-  { kode: '4-30000', nama: 'Maintenance Sales', anggaran: 6_300, realisasi: 5_110 },
+  {
+    kode: '4-10000',
+    nama: 'Autogate System Sales',
+    anggaran: 22_000_000_000,
+    realisasi: 19_480_000_000,
+  },
+  { kode: '4-20000', nama: 'BPA Sales', anggaran: 950_000_000, realisasi: 1_012_000_000 },
+  { kode: '4-30000', nama: 'Maintenance Sales', anggaran: 6_300_000_000, realisasi: 5_110_000_000 },
 ];
 
 export function GaleriKomponen() {
@@ -87,10 +92,7 @@ export function GaleriKomponen() {
             </div>
             <div className="mt-4 grid gap-1 text-sm">
               <div>
-                Rupiah penuh: <b className="angka">{formatRupiah(1234567890.5)}</b>
-              </div>
-              <div>
-                Dalam juta: <b className="angka">{formatJuta(1234.5)}</b>
+                Rupiah utuh: <b className="angka">{formatRupiah(1234567890.5)}</b>
               </div>
               <div>
                 Persentase: <b className="angka">{formatPersen(0.8734)}</b>
@@ -104,18 +106,18 @@ export function GaleriKomponen() {
         <>
           <div className="mb-4 grid gap-3.5 sm:grid-cols-3">
             <Kpi
-              label="Anggaran pendapatan"
-              nilai={formatJuta(totalAnggaran)}
+              label="Target penjualan"
+              nilai={formatUang(totalAnggaran)}
               keterangan="Tahun berjalan"
             />
             <Kpi
               label="Realisasi"
-              nilai={formatJuta(totalRealisasi)}
+              nilai={formatUang(totalRealisasi)}
               keterangan={`${formatPersen(totalRealisasi / totalAnggaran)} dari anggaran`}
             />
             <Kpi
               label="Selisih"
-              nilai={formatJuta(totalRealisasi - totalAnggaran)}
+              nilai={formatUang(totalRealisasi - totalAnggaran)}
               keterangan="Kurang dari anggaran"
               negatif={totalRealisasi < totalAnggaran}
             />
@@ -154,7 +156,6 @@ export function GaleriKomponen() {
                   onPilih={setSegmen}
                   item={[
                     { kunci: 'rp', label: 'Rupiah' },
-                    { kunci: 'juta', label: 'Juta' },
                     { kunci: 'persen', label: '%' },
                   ]}
                 />
@@ -189,7 +190,7 @@ export function GaleriKomponen() {
 
       {tab === 'tabel' && (
         <Kartu>
-          <KepalaKartu judul="Pendapatan per akun (ilustrasi)" />
+          <KepalaKartu judul="Penjualan per akun (ilustrasi)" />
           <IsiKartu>
             <BungkusTabel>
               <Tabel>
@@ -197,28 +198,28 @@ export function GaleriKomponen() {
                   <tr>
                     <th>Kode</th>
                     <th>Akun</th>
-                    <th className="angka">Anggaran (Rp juta)</th>
-                    <th className="angka">Realisasi (Rp juta)</th>
+                    <th className="angka">Anggaran (Rp)</th>
+                    <th className="angka">Realisasi (Rp)</th>
                     <th className="angka">Serapan</th>
                   </tr>
                 </thead>
                 <tbody>
                   <Baris ragam="bagian">
-                    <td colSpan={5}>Pendapatan (4-00000)</td>
+                    <td colSpan={5}>Penjualan (4-00000)</td>
                   </Baris>
                   {BARIS_CONTOH.map((b, urutan) => (
                     <Baris key={b.kode} ragam={urutan % 2 === 1 ? 'selang' : 'biasa'}>
                       <td className="font-mono text-xs">{b.kode}</td>
                       <td>{b.nama}</td>
-                      <td className="angka">{b.anggaran.toLocaleString('id-ID')}</td>
-                      <td className="angka">{b.realisasi.toLocaleString('id-ID')}</td>
+                      <td className="angka">{formatUang(b.anggaran)}</td>
+                      <td className="angka">{formatUang(b.realisasi)}</td>
                       <td className="angka">{formatPersen(b.realisasi / b.anggaran)}</td>
                     </Baris>
                   ))}
                   <Baris ragam="jumlah">
                     <td colSpan={2}>Jumlah</td>
-                    <td className="angka">{totalAnggaran.toLocaleString('id-ID')}</td>
-                    <td className="angka">{totalRealisasi.toLocaleString('id-ID')}</td>
+                    <td className="angka">{formatUang(totalAnggaran)}</td>
+                    <td className="angka">{formatUang(totalRealisasi)}</td>
                     <td className="angka">{formatPersen(totalRealisasi / totalAnggaran)}</td>
                   </Baris>
                 </tbody>

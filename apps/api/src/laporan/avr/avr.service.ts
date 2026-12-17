@@ -1,7 +1,9 @@
 /** API-28 — Anggaran vs Realisasi (US-57, FR-38, FR-54). Dipakai ulang oleh ekspor (US-60). */
 import { BadRequestException, Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { BULAN_PANJANG } from '@hibudget/shared';
 import { galat } from '../../galat.js';
+import { PrismaService } from '../../prisma/prisma.service.js';
 import { DataLaporanService } from '../data-laporan.service.js';
 import { hitungAvr, type LaporanAvr } from './hitung.js';
 
@@ -15,11 +17,19 @@ export interface HasilAvr extends LaporanAvr {
   status: 'penuh' | 'sebagian' | 'kosong';
   /** Alasan realisasi "—" atau sebagian (RUL-25, FR-53); `null` bila penuh. */
   sebab: string | null;
+  /**
+   * Memo PPN (K-53, K-54): realisasi penjualan pada laporan ini tanpa PPN; invoice terbit pada bulan
+   * terealisasi dalam rentang memuat PPN sebesar `pajak`. `null` bila tidak ada realisasi.
+   */
+  memoPpn: { pajak: string; totalInvoice: string } | null;
 }
 
 @Injectable()
 export class AvrService {
-  constructor(private readonly data: DataLaporanService) {}
+  constructor(
+    private readonly data: DataLaporanService,
+    private readonly prisma: PrismaService,
+  ) {}
 
   async baca(year: number, dari = 1, sampai = 12): Promise<HasilAvr> {
     if (!Number.isInteger(year)) {
@@ -50,7 +60,29 @@ export class AvrService {
       sebab = `Realisasi baru tersedia sampai ${BULAN_PANJANG[terealisasi[terealisasi.length - 1]! - 1]}; serapan dihitung terhadap anggaran seluruh rentang (belum ada: ${belum.map((b) => BULAN_PANJANG[b - 1]).join(', ')}).`;
     }
 
+    let memoPpn: HasilAvr['memoPpn'] = null;
+    if (terealisasi.length > 0) {
+      const invoice = await this.prisma.realisasiInvoice.findMany({
+        where: {
+          issueDate: {
+            gte: new Date(Date.UTC(year, 0, 1)),
+            lt: new Date(Date.UTC(year + 1, 0, 1)),
+          },
+        },
+        select: { issueDate: true, amount: true, taxAmount: true },
+      });
+      let pajak = new Prisma.Decimal(0);
+      let total = new Prisma.Decimal(0);
+      for (const i of invoice) {
+        if (!terealisasi.includes(i.issueDate.getUTCMonth() + 1)) continue;
+        pajak = pajak.add(i.taxAmount);
+        total = total.add(i.amount);
+      }
+      memoPpn = { pajak: pajak.toFixed(2), totalInvoice: total.toFixed(2) };
+    }
+
     return {
+      memoPpn,
       tahun: d.tahun,
       dari,
       sampai,

@@ -82,6 +82,7 @@ export class JurnalGatewayBerkas implements JurnalGateway {
           produkId: null,
           produkNama: produk.get(i.nomor) ?? null,
           terbayar: terbayar.get(i.nomor) ?? NOL,
+          pajak: i.pajak ?? NOL,
         })),
     );
   }

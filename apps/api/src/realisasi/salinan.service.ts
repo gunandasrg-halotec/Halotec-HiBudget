@@ -297,6 +297,7 @@ export class SalinanRealisasiService {
             const ada = unik.get(kunci);
             if (ada) {
               ada.amount = new Desimal(ada.amount as Prisma.Decimal).plus(i.jumlah);
+              ada.taxAmount = new Desimal(ada.taxAmount as Prisma.Decimal).plus(i.pajak);
               ada.paidAmount = new Desimal(ada.paidAmount as Prisma.Decimal).plus(i.terbayar);
               continue;
             }
@@ -305,6 +306,7 @@ export class SalinanRealisasiService {
               issueDate: i.tanggalTerbit,
               customer: i.pelanggan ?? lama?.customer ?? null,
               amount: i.jumlah,
+              taxAmount: i.pajak,
               paidAmount: i.terbayar,
               accountId: i.kodeAkun ? (akun.get(i.kodeAkun) ?? null) : null,
               jurnalProductId: i.produkId ?? lama?.produkId ?? null,

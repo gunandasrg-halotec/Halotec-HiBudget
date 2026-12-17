@@ -132,7 +132,7 @@ describe('API-20 rencana invoice (US-37)', () => {
       selisih: '-300000000.00',
     });
     expect(kontrak.keterangan).toBe(
-      'Anggaran pendapatan 300,0 · nilai invoice direncanakan 0,0 · selisih -300,0',
+      'Target penjualan 300.000.000 · nilai invoice direncanakan 0 · selisih -300.000.000',
     );
     expect(kontrak.pilihanProyek).toEqual([
       { id: ptKontrak, kode: 'P-27-01', nama: 'Autogate Terminal K' },
@@ -160,13 +160,13 @@ describe('API-20 rencana invoice (US-37)', () => {
     expect(kontrak.baris[0]).toMatchObject({
       refId: idInvoice,
       label: 'HI.100/GA/INV/III/2027 · Autogate Terminal K',
-      keterangan: 'Rencana invoice · nilai 300,0 · terbit Mar 2027',
+      keterangan: 'Rencana invoice · nilai 300.000.000 · terbit Mar 2027',
       dapatDiisi: true,
     });
     expect(kontrak.total).toBe('300000000.00');
     expect(kontrak.rekonsiliasi.selisih).toBe('0.00');
     expect(kontrak.keterangan).toBe(
-      'Anggaran pendapatan 300,0 · nilai invoice direncanakan 300,0 ✓',
+      'Target penjualan 300.000.000 · nilai invoice direncanakan 300.000.000 ✓',
     );
     expect(b.total).toBe('300000000.00');
     expect(body.penerimaan.bulan[3]).toBe('300000000.00');
@@ -207,7 +207,7 @@ describe('API-20 rencana invoice (US-37)', () => {
       'K-DES',
     ]);
     expect(kontrak.rekonsiliasi.selisih).toBe('10000000.00');
-    expect(kontrak.keterangan).toContain('· selisih 10,0');
+    expect(kontrak.keterangan).toContain('· selisih 10.000.000');
     const l2 = b.kelompok.find((k) => k.kunci === 'leads')!;
     expect(l2.rekonsiliasi).toMatchObject({ rencana: '20000000.00', selisih: '-30000000.00' });
   });

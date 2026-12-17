@@ -108,16 +108,23 @@ describe('API-21 POST /annual/:year/cash/pull-aging — piutang (US-36)', () => 
         dihapus: 0,
         total: 2,
         sisa: (420 * JT).toFixed(2),
+        peringatan: ['potret_belum_31_desember'],
       },
       // Belum ada potret hutang (US-39): bagian hutang kosong, piutang tetap ditarik.
       hutang: null,
     });
 
+    // K-52: potret 30 November → catatan pada bagian B1 di tab Kas Tahunan.
+    const kas = await minta(l, amf.kuki).get('annual/2027/cash');
+    expect(kas.body.bagian[0].peringatan).toEqual([
+      'Posisi per tanggal tarik, bukan 31 Desember — tarik ulang setelah tutup buku.',
+    ]);
+
     const b1 = await bacaB1(amf.kuki);
     expect(b1.map((b) => b.label).sort()).toEqual(['PT A', 'PT B']);
     const a = cari(b1, 'PT A');
     expect(a).toMatchObject({ refType: 'ar_open', bulan: bulanDengan({ 1: 300 }) });
-    expect(a.keterangan).toBe('Invoice 2026 · per pelanggan · sisa 300,0 jt');
+    expect(a.keterangan).toBe('Invoice 2026 · per pelanggan · sisa 300.000.000');
 
     const baris = await l.prisma.barisKasTahunan.findUnique({ where: { id: a.id } });
     expect(baris).toMatchObject({ section: 'B1', source: 'jurnal', refType: 'ar_open' });
@@ -139,7 +146,7 @@ describe('API-21 POST /annual/:year/cash/pull-aging — piutang (US-36)', () => 
     });
     expect(lebih.status).toBe(400);
     expect(lebih.body.kode).toBe('ERR-01');
-    expect(lebih.body.pesan).toContain('sisa piutang 120,0 jt');
+    expect(lebih.body.pesan).toContain('sisa piutang 120.000.000');
 
     const ok = await m.patch('annual/2027/cash/lines', {
       perubahan: [
@@ -151,7 +158,7 @@ describe('API-21 POST /annual/:year/cash/pull-aging — piutang (US-36)', () => 
     const sesudah = cari(await bacaB1(amf.kuki), 'PT B');
     expect(sesudah.bulan).toEqual(bulanDengan({ 1: 80, 3: 20 }));
     expect(sesudah.keterangan).toBe(
-      'Invoice 2026 · per pelanggan · sisa 120,0 jt · belum dijadwalkan 20,0 jt',
+      'Invoice 2026 · per pelanggan · sisa 120.000.000 · belum dijadwalkan 20.000.000',
     );
   });
 
@@ -169,7 +176,11 @@ describe('API-21 POST /annual/:year/cash/pull-aging — piutang (US-36)', () => 
       diperbarui: 1,
       dihapus: 1,
       total: 2,
+      peringatan: [],
     });
+    // Setelah tarik ulang per 31 Desember, catatan hilang.
+    const kasBaru = await minta(l, amf.kuki).get('annual/2027/cash');
+    expect(kasBaru.body.bagian[0].peringatan).toBeUndefined();
 
     const b1 = await bacaB1(amf.kuki);
     expect(b1.map((b) => b.label).sort()).toEqual(['PT B', 'PT C']);
@@ -208,7 +219,7 @@ describe('API-21 POST /annual/:year/cash/pull-aging — piutang (US-36)', () => 
     expect(b1.map((b) => b.label)).toEqual(['INV/26/002 · PT C', 'INV/26/001 · PT B']);
     const i1 = cari(b1, 'INV/26/001 · PT B');
     expect(i1.bulan).toEqual(bulanDengan({ 2: 70 }));
-    expect(i1.keterangan).toBe('Invoice 2026 · sisa 70,0 jt');
+    expect(i1.keterangan).toBe('Invoice 2026 · sisa 70.000.000');
     expect(cari(b1, 'INV/26/002 · PT C').bulan).toEqual(bulanDengan({ 1: 50 }));
 
     // Jadwal yang diubah tetap ada setelah tarik ulang.

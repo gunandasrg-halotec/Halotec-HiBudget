@@ -6,8 +6,8 @@
  *   `source = manual`, `ref_type = planned_invoice`). Jadwal awalnya: seluruh nilai pada bulan
  *   terbit digeser menurut aturan penagihan kategori (`revenue_collection_rule`, FR-18);
  *   jadwal dapat disunting lewat API-19 seperti baris isian lain.
- * - API-18 menyusun B2 per kategori pendapatan (mockup `kasTahunanTab`) dan membandingkan
- *   Σ nilai invoice dengan anggaran pendapatan kategori (RUL-12).
+ * - API-18 menyusun B2 per kategori penjualan (mockup `kasTahunanTab`) dan membandingkan
+ *   Σ nilai invoice dengan target penjualan kategori (RUL-12).
  */
 import {
   BadRequestException,
@@ -22,7 +22,7 @@ import {
   KATEGORI_PENDAPATAN,
   NAMA_KATEGORI,
   WAKTU_TAGIH_BAWAAN,
-  formatJutaRp,
+  formatUang,
   type KategoriPendapatan,
   type WaktuKas,
 } from '@hibudget/shared';
@@ -61,15 +61,15 @@ export function jadwalAwal(bulanTerbit: number, nilai: D, waktu: WaktuKas): D[] 
   return bulan;
 }
 
-/** RUL-12 — selisih = Σ nilai invoice direncanakan − anggaran pendapatan kategori. */
+/** RUL-12 — selisih = Σ nilai invoice direncanakan − target penjualan kategori. */
 export function rekonsiliasi(anggaran: D, rencana: D): { selisih: D; keterangan: string } {
   const selisih = rencana.sub(anggaran);
-  const awal = `Anggaran pendapatan ${formatJutaRp(anggaran.toFixed(2))} · nilai invoice direncanakan ${formatJutaRp(rencana.toFixed(2))}`;
+  const awal = `Target penjualan ${formatUang(anggaran.toFixed(2))} · nilai invoice direncanakan ${formatUang(rencana.toFixed(2))}`;
   return {
     selisih,
     keterangan: selisih.isZero()
       ? `${awal} ✓`
-      : `${awal} · selisih ${formatJutaRp(selisih.toFixed(2))}`,
+      : `${awal} · selisih ${formatUang(selisih.toFixed(2))}`,
   };
 }
 
@@ -77,7 +77,7 @@ export const labelRencanaInvoice = (nomor: string, namaProyek?: string | null): 
   namaProyek ? `${nomor} · ${namaProyek}` : nomor;
 
 export const keteranganRencanaInvoice = (nilai: D, bulanTerbit: number, year: number): string =>
-  `Rencana invoice · nilai ${formatJutaRp(nilai.toFixed(2))} · terbit ${BULAN_PENDEK[bulanTerbit - 1]} ${year}`;
+  `Rencana invoice · nilai ${formatUang(nilai.toFixed(2))} · terbit ${BULAN_PENDEK[bulanTerbit - 1]} ${year}`;
 
 /** Sebutan kategori tanpa keterangan dalam kurung (mockup `KAT[k].split(' (')[0]`). */
 export const sebutanKategori = (k: KategoriPendapatan): string => NAMA_KATEGORI[k].split(' (')[0]!;
@@ -282,7 +282,7 @@ export class RencanaInvoiceService {
           action: 'kas_tahunan.rencana_invoice_ditambah',
           entity: 'planned_invoice',
           entityId: inv.id,
-          summary: `Menambah rencana invoice ${nomor} (${sebutanKategori(m.category)}) ${formatJutaRp(nilai.toFixed(2))} jt, terbit ${BULAN_PANJANG[m.issueMonth - 1]} ${year}, pada anggaran kas tahunan ${year} v${dok.version}${tandaBerlaku(dok.status)}`,
+          summary: `Menambah rencana invoice ${nomor} (${sebutanKategori(m.category)}) Rp ${formatUang(nilai.toFixed(2))}, terbit ${BULAN_PANJANG[m.issueMonth - 1]} ${year}, pada anggaran kas tahunan ${year} v${dok.version}${tandaBerlaku(dok.status)}`,
           after: {
             number: nomor,
             category: m.category,
@@ -333,7 +333,7 @@ export class RencanaInvoiceService {
           action: 'kas_tahunan.rencana_invoice_dihapus',
           entity: 'planned_invoice',
           entityId: id,
-          summary: `Menghapus rencana invoice ${inv.number} (${sebutanKategori(inv.category)}) ${formatJutaRp(inv.amount.toFixed(2))} jt dari anggaran kas tahunan ${year} v${dok.version}${tandaBerlaku(dok.status)}`,
+          summary: `Menghapus rencana invoice ${inv.number} (${sebutanKategori(inv.category)}) Rp ${formatUang(inv.amount.toFixed(2))} dari anggaran kas tahunan ${year} v${dok.version}${tandaBerlaku(dok.status)}`,
           before: {
             number: inv.number,
             category: inv.category,

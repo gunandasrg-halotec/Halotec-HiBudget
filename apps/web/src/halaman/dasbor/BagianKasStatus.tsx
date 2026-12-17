@@ -12,7 +12,7 @@ import {
   type RagamCip,
 } from '../../komponen';
 import { GrafikGaris, Legenda } from './Grafik';
-import { Bagian, Grid, juta, tampilPersen, tampilRp } from './pembantu';
+import { Bagian, Grid, angka, tampilPersen, tampilRp } from './pembantu';
 
 const NAMA_STATUS: Record<string, string> = {
   draf: 'Draf',
@@ -47,7 +47,7 @@ export function BagianKasCapex({ d }: { d: Dasbor }) {
           <KepalaKartu
             judul={
               <>
-                Saldo kas akhir bulan: proyeksi vs realisasi <Cip>Rp juta</Cip>
+                Saldo kas akhir bulan: proyeksi vs realisasi <Cip>Rp</Cip>
               </>
             }
           />
@@ -60,10 +60,10 @@ export function BagianKasCapex({ d }: { d: Dasbor }) {
                 {
                   nama: 'Proyeksi',
                   warna: '#9aa0aa',
-                  data: kas.proyeksiBulan.map(juta),
+                  data: kas.proyeksiBulan.map(angka),
                   putus: true,
                 },
-                { nama: 'Realisasi', warna: '#D52B39', data: kas.realisasiBulan.map(juta) },
+                { nama: 'Realisasi', warna: '#D52B39', data: kas.realisasiBulan.map(angka) },
               ]}
             />
             <Legenda

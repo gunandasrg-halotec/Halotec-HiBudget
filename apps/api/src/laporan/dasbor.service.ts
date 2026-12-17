@@ -43,7 +43,7 @@ export interface InfoPeriode extends DefinisiPeriode {
 
 export interface PendapatanDasbor extends HasilPendapatan {
   kategori: KategoriDasbor[];
-  /** Kas dari pembayaran invoice tahun lalu tidak masuk anggaran pendapatan tahun ini (K-35). */
+  /** Kas dari pembayaran invoice tahun lalu tidak masuk target penjualan tahun ini (K-35). */
   kategoriTakTerpetakan: { invoice: string; kas: string } | null;
 }
 
@@ -79,7 +79,13 @@ export class DasborService {
       gerbang.akrual.terbuka
         ? this.prisma.realisasiInvoice.findMany({
             where: { issueDate: { gte: dari, lt: sampai } },
-            select: { number: true, issueDate: true, amount: true, projectId: true },
+            select: {
+              number: true,
+              issueDate: true,
+              amount: true,
+              taxAmount: true,
+              projectId: true,
+            },
           })
         : Promise.resolve([]),
       this.prisma.proyekTahun.findMany({
@@ -97,17 +103,23 @@ export class DasborService {
 
     // Pendapatan = Σ invoice menurut bulan terbit (RUL-20); total dan per kategori.
     const invoice = nolBulanLaporan();
+    const pajak = nolBulanLaporan();
+    const pajakKat = new Map<string, D[]>();
     const invoiceKat = new Map<string, D[]>();
     const nomorKategori = new Map<string, string>();
     const invoiceTakTerpetakan = nolBulanLaporan();
     for (const i of invoiceBaris) {
       const b = i.issueDate.getUTCMonth();
       invoice[b] = invoice[b]!.add(i.amount);
+      pajak[b] = pajak[b]!.add(i.taxAmount);
       const kat = i.projectId ? kategoriProyek.get(i.projectId) : undefined;
       if (kat) {
         const arr = invoiceKat.get(kat) ?? nolBulanLaporan();
         arr[b] = arr[b]!.add(i.amount);
         invoiceKat.set(kat, arr);
+        const arrP = pajakKat.get(kat) ?? nolBulanLaporan();
+        arrP[b] = arrP[b]!.add(i.taxAmount);
+        pajakKat.set(kat, arrP);
         nomorKategori.set(i.number, kat);
       } else {
         invoiceTakTerpetakan[b] = invoiceTakTerpetakan[b]!.add(i.amount);
@@ -167,6 +179,7 @@ export class DasborService {
       terealisasiSampaiAkhir: sampaiAkhir,
       anggaran,
       invoice,
+      pajak,
       kasIni: omzet?.tahunIni ?? nol,
       kasLalu: omzet?.tahunLalu ?? nol,
       piutangAwal,
@@ -179,6 +192,7 @@ export class DasborService {
         anggaranKat.get(k) ?? nol,
         invoiceKat.get(k) ?? nol,
         kasKat.get(k) ?? nol,
+        pajakKat.get(k) ?? nol,
       ),
     );
     const biayaAkun = (daftar: typeof data.anggaran, jenis: 'cogs' | 'opex'): AkunBiaya[] =>
@@ -193,6 +207,7 @@ export class DasborService {
       terealisasi: bagian.terealisasi,
       pendapatanAnggaran: anggaran,
       invoice,
+      pajak,
       hpp: {
         anggaran: biayaAkun(data.anggaran, 'cogs'),
         realisasi: biayaAkun(data.realisasi, 'cogs'),
