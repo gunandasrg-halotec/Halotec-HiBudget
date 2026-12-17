@@ -65,6 +65,7 @@ const invoice = (
   tgl: string,
   total: string,
   sisa: string,
+  subtotal: string,
   baris: { amount: string; produk: number | null }[],
   pelanggan = 'PT Pelanggan A',
   status = 'approved',
@@ -76,6 +77,8 @@ const invoice = (
   deleted_at: null,
   original_amount: total,
   remaining: sisa,
+  subtotal,
+  discount_price: '0.0',
   person: { display_name: pelanggan },
   transaction_lines_attributes: baris.map((b) => ({
     amount: b.amount,
@@ -83,23 +86,25 @@ const invoice = (
   })),
 });
 
+// Total bersama PPN 11%; `subtotal` = nilai tanpa PPN (dasar realisasi, keputusan PO 2026-12-17).
 export const invoiceNov2026 = [
-  invoice('NO. INV.001/XI/2026', '20/11/2026', '111000000.00', '0.0', [
+  invoice('NO. INV.001/XI/2026', '20/11/2026', '111000000.00', '0.0', '100000000.0', [
     { amount: '100000000.0', produk: 501 },
   ]),
-  // dua baris dengan produk berbeda; total 333.333.333,33 tidak habis dibagi
+  // dua baris dengan produk berbeda; total 333.333.333,33 (PPN 33.333.333,33), dibayar sebagian
   invoice(
     'NO. INV.002/XI/2026',
     '25/11/2026',
     '333333333.33',
     '100000000.0',
+    '300000000.0',
     [
       { amount: '100000000.0', produk: 501 },
       { amount: '200000000.0', produk: 502 },
     ],
     'PT Pelanggan B',
   ),
-  invoice('NO. INV.003/XI/2026', '26/11/2026', '5000000.0', '5000000.0', [
+  invoice('NO. INV.003/XI/2026', '26/11/2026', '5550000.0', '5550000.0', '5000000.0', [
     { amount: '5000000.0', produk: null },
   ]),
   invoice(
@@ -107,11 +112,12 @@ export const invoiceNov2026 = [
     '27/11/2026',
     '1000.0',
     '1000.0',
+    '1000.0',
     [{ amount: '1000.0', produk: 501 }],
     'X',
     'draft',
   ),
-  invoice('NO. INV.005/X/2026', '30/10/2026', '1000.0', '1000.0', [
+  invoice('NO. INV.005/X/2026', '30/10/2026', '1110.0', '1110.0', '1000.0', [
     { amount: '1000.0', produk: 501 },
   ]),
 ];

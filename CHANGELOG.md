@@ -5,6 +5,12 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### Perbaikan — pendapatan invoice dari MCP tanpa PPN (keputusan pemilik produk 2026-12-17)
+
+- `petakanInvoice` memakai `subtotal` − diskon invoice (tanpa PPN) sebagai jumlah invoice, dan
+  `terbayar` sebanding. Sebelumnya total termasuk PPN. Umur piutang dan penerimaan kas tidak berubah.
+- Jalur impor CSV masih termasuk PPN; dicatat di `DOCS/issues/2026-12-16_temuan-awal-sprint-12-connector-mekari.md`.
+
 ### US-78 — Konfigurasi produksi dan pesan ketersediaan (FR-37, K-42)
 
 - `deploy.yml` dan `compose.prod.yml` meneruskan `MCP_JURNAL_URL` dan `MCP_JURNAL_TOKEN` dari
