@@ -27,6 +27,7 @@ function laporan(sisa: Partial<LaporanAvr> = {}): LaporanAvr {
     bulanTerealisasi: [1, 2],
     status: 'sebagian',
     sebab: 'Realisasi baru tersedia sampai Februari.',
+    memoPpn: { pajak: '11000000.00', totalInvoice: '111000000.00' },
     pendapatan: {
       akun: [
         b('4-10000', 'Autogate System Sales', { serapan: 0.8, warna: 'kuning', peringatan: false }),
@@ -65,7 +66,10 @@ describe('Anggaran vs Realisasi', () => {
     expect(screen.getByText('80%').dataset.warna).toBe('kuning');
     expect(screen.getAllByText('serapan rendah').length).toBeGreaterThan(0);
     expect(screen.getByText('LABA (RUGI) OPERASIONAL')).toBeInTheDocument();
-    expect(screen.getByText('PENJUALAN (basis akrual / invoice)')).toBeInTheDocument();
+    expect(screen.getByText('Memo: PPN atas penjualan')).toBeInTheDocument();
+    expect(screen.getByText('11.000.000')).toBeInTheDocument();
+    expect(screen.getByText('111.000.000')).toBeInTheDocument();
+    expect(screen.getByText('PENJUALAN (basis akrual / invoice, tanpa PPN)')).toBeInTheDocument();
   });
 
   it('kelompok dapat dibuka untuk melihat akun', async () => {

@@ -136,7 +136,8 @@ export function TabPendapatan({ year, dok }: { year: number; dok: RingkasanAngga
       ) : null}
       <Catatan className="mb-3">
         Target penjualan diisi per <b>kategori × akun</b>, tanpa rincian per proyek. Kategori setiap
-        proyek ditetapkan di <a href="#/proyek">Proyek &amp; Kategori</a>.{' '}
+        proyek ditetapkan di <a href="#/proyek">Proyek &amp; Kategori</a>. Target Penjualan{' '}
+        <b>tanpa PPN</b>; serapan dihitung dari penjualan tanpa PPN.{' '}
         {bolehIsi ? null : 'Hanya Asisten Manajer Finance yang dapat mengisi penjualan.'}
       </Catatan>
       {error ? <Catatan ragam="bahaya">{pesanGalat(error)}</Catatan> : null}

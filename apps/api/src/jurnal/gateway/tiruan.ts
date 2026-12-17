@@ -208,6 +208,7 @@ function inv(
   produkNama: string,
   jumlah: number,
   terbayar: number,
+  pajak = 0,
 ): InvoicePenjualan {
   return {
     nomor,
@@ -218,6 +219,7 @@ function inv(
     produkNama,
     jumlah: D(jumlah),
     terbayar: D(terbayar),
+    pajak: D(pajak),
   };
 }
 

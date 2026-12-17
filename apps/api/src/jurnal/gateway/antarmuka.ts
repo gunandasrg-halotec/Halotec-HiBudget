@@ -31,6 +31,8 @@ export interface InvoicePenjualan extends InvoiceJurnal {
   produkId: string | null;
   produkNama: string | null;
   terbayar: Uang;
+  /** Porsi PPN dalam `jumlah` (K-53, K-54); 0 bila tanpa PPN atau tidak dapat dipisahkan. */
+  pajak: Uang;
 }
 
 /** Perolehan aset tetap (ENT-31). */

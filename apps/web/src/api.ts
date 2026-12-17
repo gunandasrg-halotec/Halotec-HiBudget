@@ -1322,6 +1322,8 @@ export interface LaporanAvr {
   bulanTerealisasi: number[];
   status: 'penuh' | 'sebagian' | 'kosong';
   sebab: string | null;
+  /** Memo PPN (K-53/K-54): penjualan pada laporan ini tanpa PPN. */
+  memoPpn: { pajak: string; totalInvoice: string } | null;
   pendapatan: { akun: BarisAvr[]; total: BarisAvr };
   hpp: { kelompok: KelompokAvr[]; total: BarisAvr };
   opex: { kelompok: KelompokAvr[]; total: BarisAvr };
@@ -1349,7 +1351,11 @@ export interface DeretPendapatan {
 export interface BlokKategoriPendapatan {
   kode: 'carry_over' | 'contracted' | 'committed' | 'leads' | 'tak_terpetakan';
   anggaran: DeretPendapatan;
+  /** Invoice termasuk PPN. */
   invoice: DeretPendapatan;
+  pajak: DeretPendapatan;
+  /** Penjualan tanpa PPN: dasar serapan (K-54). */
+  tanpaPpn: DeretPendapatan;
   kas: DeretPendapatan;
   piutang: DeretPendapatan;
   rasioInvoice: number | null;
@@ -1377,6 +1383,10 @@ export interface LaporanPendapatan {
   total: {
     anggaran: DeretPendapatan;
     invoice: DeretPendapatan;
+    pajak: DeretPendapatan;
+    tanpaPpn: DeretPendapatan;
+    /** Bulan (1–12) dengan invoice tetapi tanpa nilai PPN. */
+    bulanPpnBelumTerisi: number[];
     kas: DeretPendapatan;
     kasTahunIni: DeretPendapatan;
     kasTahunLalu: DeretPendapatan;
@@ -1483,6 +1493,8 @@ export interface PendapatanDasbor {
   kasLalu: (string | null)[];
   anggaranPeriode: string;
   pendapatan: string | null;
+  pajak: string | null;
+  pendapatanTanpaPpn: string | null;
   omzet: string | null;
   omzetTahunIni: string | null;
   omzetTahunLalu: string | null;

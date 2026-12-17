@@ -77,6 +77,21 @@ describe('RUL-32 pengeluaran kas dari buku besar', () => {
   });
 });
 
+describe('PPN keluaran dari buku besar (K-53)', () => {
+  const inv = (kode: string, k: number, d = 0) =>
+    baris('2026-11-20', kode, 'INV.001/XI/2026', d, k, 'Sales Invoice');
+  it('PPN = kredit akun 2-12100 pada Sales Invoice bernomor sama', () => {
+    const a = agregasiBukuBesar([inv('4-10000', 100), inv('2-12100', 11), inv('1-12100', 0, 111)]);
+    expect(a.adaAkunPpnKeluaran).toBe(true);
+    expect(a.invoice[0]!.pajak!.toFixed(0)).toBe('11');
+  });
+  it('tanpa akun 2-12100 pajak tidak diketahui (null)', () => {
+    const a = agregasiBukuBesar([inv('4-10000', 100), inv('1-12100', 0, 100)]);
+    expect(a.adaAkunPpnKeluaran).toBe(false);
+    expect(a.invoice[0]!.pajak).toBeNull();
+  });
+});
+
 describe('RUL-32 terhadap buku besar nyata (DOCS/data)', () => {
   const AKAR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
   const isi = readFileSync(

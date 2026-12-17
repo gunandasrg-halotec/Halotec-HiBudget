@@ -159,7 +159,7 @@ export function TabelAvr({ data }: { data: LaporanAvr }) {
           </tr>
         </thead>
         <tbody>
-          {bagian('pend', 'PENJUALAN (basis akrual / invoice)')}
+          {bagian('pend', 'PENJUALAN (basis akrual / invoice, tanpa PPN)')}
           {data.pendapatan.akun.map((a) => (
             <BarisAngka key={a.kode} b={a} nama={a.nama} />
           ))}
@@ -177,6 +177,26 @@ export function TabelAvr({ data }: { data: LaporanAvr }) {
             nama={data.labaOperasional.nama}
             tebal
           />
+          {data.memoPpn ? (
+            <>
+              <Baris>
+                <td />
+                <td>Memo: PPN atas penjualan</td>
+                <td />
+                <SelNilai nilai={data.memoPpn.pajak} />
+                <td />
+                <td />
+              </Baris>
+              <Baris>
+                <td />
+                <td>Memo: penjualan termasuk PPN (total invoice)</td>
+                <td />
+                <SelNilai nilai={data.memoPpn.totalInvoice} />
+                <td />
+                <td />
+              </Baris>
+            </>
+          ) : null}
         </tbody>
       </Tabel>
     </BungkusTabel>

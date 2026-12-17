@@ -43,7 +43,18 @@ export function lembarAvr(d: HasilAvr): LembarLaporan {
     baris.push({ jenis: 'jumlah', sel: sel(d[kunci].total, `Total ${nama.split(' ')[0]}`) });
   }
   baris.push({ jenis: 'sorot', sel: sel(d.labaOperasional, 'Laba (Rugi) Operasional') });
+  if (d.memoPpn) {
+    baris.push({
+      jenis: 'baris',
+      sel: ['Memo: PPN atas penjualan', '', rp(d.memoPpn.pajak), '', ''],
+    });
+    baris.push({
+      jenis: 'baris',
+      sel: ['Memo: penjualan termasuk PPN (total invoice)', '', rp(d.memoPpn.totalInvoice), '', ''],
+    });
+  }
   const catatan = [
+    'Penjualan pada laporan ini tanpa PPN; serapan dan laba dihitung dari penjualan tanpa PPN.',
     KETERANGAN,
     'Varians biaya = anggaran − realisasi; varians penjualan = realisasi − anggaran.',
   ];
@@ -77,13 +88,16 @@ export function lembarPendapatan(d: LaporanPendapatan): LembarLaporan {
     const nama = k.kode === 'tak_terpetakan' ? 'Belum terpetakan ke proyek' : NAMA_KATEGORI[k.kode];
     baris.push({ jenis: 'bagian', sel: [nama, ...bulan.map(() => ''), ''] });
     baris.push(deret('  Anggaran', k.anggaran));
-    baris.push(deret('  Invoice terbit', k.invoice));
+    baris.push(deret('  Invoice terbit (termasuk PPN)', k.invoice));
+    baris.push(deret('  Penjualan tanpa PPN (dasar serapan)', k.tanpaPpn));
     baris.push(deret('  Penerimaan Kas', k.kas));
     baris.push(deret('  Piutang akhir periode', k.piutang));
   }
   baris.push({ jenis: 'bagian', sel: ['TOTAL', ...bulan.map(() => ''), ''] });
   baris.push(deret('  Target penjualan', d.total.anggaran, 'jumlah'));
-  baris.push(deret('  Penjualan (invoice terbit)', d.total.invoice, 'jumlah'));
+  baris.push(deret('  Penjualan (invoice terbit, termasuk PPN)', d.total.invoice, 'jumlah'));
+  baris.push(deret('  PPN atas penjualan', d.total.pajak));
+  baris.push(deret('  Penjualan tanpa PPN (dasar serapan)', d.total.tanpaPpn, 'jumlah'));
   baris.push(deret('  Penerimaan Kas', d.total.kas, 'jumlah'));
   baris.push(deret('  Piutang akhir periode', d.total.piutang, 'jumlah'));
 
@@ -104,6 +118,12 @@ export function lembarPendapatan(d: LaporanPendapatan): LembarLaporan {
   }));
   const catatan = [
     KETERANGAN,
+    'Target Penjualan tanpa PPN; serapan dihitung dari penjualan tanpa PPN.',
+    ...(d.total.bulanPpnBelumTerisi.length
+      ? [
+          `PPN belum terisi untuk ${d.total.bulanPpnBelumTerisi.map((b) => BULAN_PANJANG[b - 1]).join(', ')}; penjualan bulan itu dianggap tanpa PPN. Tarik ulang dari Jurnal bila perlu.`,
+        ]
+      : []),
     'Penjualan (invoice terbit) dan penerimaan kas (kas diterima) adalah dua ukuran berbeda dan tidak dijumlahkan.',
     ...d.catatan,
   ];

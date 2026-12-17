@@ -164,7 +164,7 @@ export function BagianBiayaLaba({ d }: { d: Dasbor }) {
         <KpiBiaya label="HPP — biaya proyek" b={biaya.hpp} keteranganRealisasi="" />
         <KpiBiaya label="Beban operasional" b={biaya.opex} keteranganRealisasi="" />
         <KpiLaba
-          label="Laba kotor (invoice − HPP)"
+          label="Laba kotor (penjualan tanpa PPN − HPP)"
           anggaran={biaya.labaKotor.anggaran}
           realisasi={biaya.labaKotor.realisasi}
           catatan={`HPP = ${tampilPersen(biaya.rasioHppTerhadapPendapatan)} dari penjualan`}

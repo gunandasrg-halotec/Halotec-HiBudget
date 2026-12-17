@@ -157,7 +157,7 @@ export function hitungAvr(m: MasukanAvr): LaporanAvr {
   return {
     pendapatan: {
       akun: pend.map((x) => baris(x.akun.code, x.akun.name, x.nilai, true)),
-      total: baris('', 'TOTAL PENJUALAN', totalPend, true),
+      total: baris('', 'TOTAL PENJUALAN (tanpa PPN)', totalPend, true),
     },
     hpp: { kelompok: hpp.kelompok, total: baris('', 'TOTAL HPP', hpp.total, false) },
     opex: {

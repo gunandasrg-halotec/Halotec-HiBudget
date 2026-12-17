@@ -27,6 +27,8 @@ function dasborBerisi(sisa: Partial<api.Dasbor> = {}): api.Dasbor {
       kasLalu: [juta(50), juta(10), juta(0), ...Array(9).fill(null)],
       anggaranPeriode: juta(1200),
       pendapatan: juta(210),
+      pajak: juta(21),
+      pendapatanTanpaPpn: juta(189),
       omzet: juta(130),
       omzetTahunIni: juta(70),
       omzetTahunLalu: juta(60),
@@ -156,7 +158,7 @@ describe('Dasbor — Biaya dan laba (US-54)', () => {
     expect(await screen.findByText(/Biaya dan laba — HPP/)).toBeTruthy();
     expect(screen.getByText('HPP — biaya proyek')).toBeTruthy();
     expect(screen.getByText('Beban operasional')).toBeTruthy();
-    expect(screen.getByText('Laba kotor (invoice − HPP)')).toBeTruthy();
+    expect(screen.getByText('Laba kotor (penjualan tanpa PPN − HPP)')).toBeTruthy();
     expect(screen.getByText('95.000.000')).toBeTruthy();
     // Laba operasional negatif diberi penanda.
     expect(screen.getByText('-5.000.000').className).toContain('text-bahaya');

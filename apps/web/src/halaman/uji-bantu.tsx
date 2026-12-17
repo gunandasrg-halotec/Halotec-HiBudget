@@ -140,6 +140,8 @@ export function dasborKosong(sisa: Partial<api.Dasbor> = {}): api.Dasbor {
       kasLalu: nol.map(() => null),
       anggaranPeriode: '0.00',
       pendapatan: null,
+      pajak: null,
+      pendapatanTanpaPpn: null,
       omzet: null,
       omzetTahunIni: null,
       omzetTahunLalu: null,

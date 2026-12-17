@@ -83,8 +83,26 @@ describe('ekspor laporan (US-60)', () => {
       tahun: 2027,
       dari: 1,
       sampai: 2,
-      kategori: [{ kode: 'contracted', anggaran: seri, invoice: seri, kas: seri, piutang: seri }],
-      total: { anggaran: seri, invoice: seri, kas: seri, piutang: seri },
+      kategori: [
+        {
+          kode: 'contracted',
+          anggaran: seri,
+          invoice: seri,
+          pajak: seri,
+          tanpaPpn: seri,
+          kas: seri,
+          piutang: seri,
+        },
+      ],
+      total: {
+        anggaran: seri,
+        invoice: seri,
+        pajak: seri,
+        tanpaPpn: seri,
+        bulanPpnBelumTerisi: [2],
+        kas: seri,
+        piutang: seri,
+      },
       omzet: { tahunLalu: seri, tahunIni: seri, total: seri, pendapatanDiakui: seri },
       proyek: {
         kosongSebab: null,

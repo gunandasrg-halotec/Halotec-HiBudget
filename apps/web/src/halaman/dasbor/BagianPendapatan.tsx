@@ -97,15 +97,16 @@ export function BagianPendapatan({ d, pergiKe }: { d: Dasbor; pergiKe: (kunci: s
         <Kpi
           label={
             <>
-              <b>Penjualan</b> — akrual tahun berjalan
+              <b>Penjualan</b> — akrual tahun berjalan, termasuk PPN
             </>
           }
           nilai={tampilRp(p.pendapatan)}
           keterangan={
             ada ? (
               <>
-                {tampilPersen(p.rasioPendapatan)} dari target periode · invoice yang terbit pada
-                periode ini
+                {tampilPersen(p.rasioPendapatan)} dari target (penjualan tanpa PPN{' '}
+                {tampilRp(p.pendapatanTanpaPpn)}) · PPN {tampilRp(p.pajak)} · invoice yang terbit
+                pada periode ini, termasuk PPN
                 <Bilah rasio={p.rasioPendapatan} label="Serapan penjualan" />
               </>
             ) : (

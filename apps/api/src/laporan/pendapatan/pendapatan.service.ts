@@ -17,6 +17,7 @@ import { galat } from '../../galat.js';
 import { DataLaporanService, nolBulanLaporan } from '../data-laporan.service.js';
 import {
   blokKategori,
+  bulanPpnBelumTerisi,
   deretNilai,
   jumlahDeret,
   jumlahRentang,
@@ -52,7 +53,14 @@ export interface LaporanPendapatan {
   takTerpetakan: { invoice: DeretNilai; kas: DeretNilai; jumlahInvoice: number };
   total: {
     anggaran: DeretNilai;
+    /** Penjualan menurut invoice, termasuk PPN (K-53). */
     invoice: DeretNilai;
+    /** Porsi PPN dalam penjualan invoice. */
+    pajak: DeretNilai;
+    /** Penjualan tanpa PPN: dasar serapan (K-54). */
+    tanpaPpn: DeretNilai;
+    /** Bulan (1–12) pada rentang yang punya invoice tetapi tanpa nilai PPN. */
+    bulanPpnBelumTerisi: number[];
     /** Seluruh penerimaan kas. */
     kas: DeretNilai;
     kasTahunIni: DeretNilai;
@@ -123,7 +131,13 @@ export class PendapatanService {
       gerbang.akrual.terbuka
         ? this.prisma.realisasiInvoice.findMany({
             where: { issueDate: { gte: awal, lt: akhir } },
-            select: { number: true, issueDate: true, amount: true, projectId: true },
+            select: {
+              number: true,
+              issueDate: true,
+              amount: true,
+              taxAmount: true,
+              projectId: true,
+            },
           })
         : Promise.resolve([]),
       this.prisma.realisasiPenerimaan.findMany({
@@ -150,10 +164,11 @@ export class PendapatanService {
     // Peta nomor invoice terbit tahun ini → proyek (kas atas invoice tahun ini mengikutinya).
     const proyekInvoice = new Map(invoice.map((i) => [i.number, i.projectId]));
 
-    const masuk = new Map<KunciKategori, { anggaran: D[]; invoice: D[]; kas: D[] }>();
+    const masuk = new Map<KunciKategori, { anggaran: D[]; invoice: D[]; pajak: D[]; kas: D[] }>();
     const ambil = (k: KunciKategori) => {
       let m = masuk.get(k);
-      if (!m) masuk.set(k, (m = { anggaran: nol12(), invoice: nol12(), kas: nol12() }));
+      if (!m)
+        masuk.set(k, (m = { anggaran: nol12(), invoice: nol12(), pajak: nol12(), kas: nol12() }));
       return m;
     };
     for (const k of [...KATEGORI_PENDAPATAN, 'tak_terpetakan' as const]) ambil(k);
@@ -169,6 +184,7 @@ export class PendapatanService {
       const m = ambil(k);
       const b = i.issueDate.getUTCMonth();
       m.invoice[b] = m.invoice[b]!.add(i.amount);
+      m.pajak[b] = m.pajak[b]!.add(i.taxAmount);
       if (i.projectId) {
         const p = perProyek.get(i.projectId) ?? { invoice: NOL, kas: NOL };
         p.invoice = p.invoice.add(i.amount);
@@ -213,6 +229,7 @@ export class PendapatanService {
     const tahunLalu = omzet?.tahunLalu ?? nol12();
     const kasTotal = jumlahDeret([tahunIni, tahunLalu]);
     const invoiceTotal = jumlahDeret([...masuk.values()].map((m) => m.invoice));
+    const pajakTotal = jumlahDeret([...masuk.values()].map((m) => m.pajak));
     const anggaranTotal = jumlahDeret([...masuk.values()].map((m) => m.anggaran));
     const awalPiutang = ar.length
       ? ar
@@ -235,6 +252,9 @@ export class PendapatanService {
     const dKas = deretNilai(kasTotal, kasAda, dari, sampai);
     const dIni = deretNilai(tahunIni, kasAda, dari, sampai);
     const dInvoice = deretNilai(invoiceTotal, tersedia.invoice, dari, sampai);
+    const tanpaPpnTotal = invoiceTotal.map((v, i) => v.sub(pajakTotal[i]!));
+    const dPajak = deretNilai(pajakTotal, tersedia.invoice, dari, sampai);
+    const dTanpaPpn = deretNilai(tanpaPpnTotal, tersedia.invoice, dari, sampai);
     const bagi = (a: string | null, b: string | null) =>
       a === null || b === null || Number(b) === 0 ? null : Number(a) / Number(b);
 
@@ -293,6 +313,11 @@ export class PendapatanService {
           sampai,
         ),
         invoice: dInvoice,
+        pajak: dPajak,
+        tanpaPpn: dTanpaPpn,
+        bulanPpnBelumTerisi: bulanPpnBelumTerisi(invoiceTotal, pajakTotal).filter(
+          (b) => b >= dari && b <= sampai && tersedia.invoice[b - 1],
+        ),
         kas: dKas,
         kasTahunIni: dIni,
         kasTahunLalu: deretNilai(tahunLalu, kasAda, dari, sampai),

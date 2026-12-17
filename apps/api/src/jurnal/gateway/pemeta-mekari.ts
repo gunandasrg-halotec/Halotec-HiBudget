@@ -60,6 +60,8 @@ export interface InvoiceMekari {
   deleted_at?: string | null;
   original_amount: string | number;
   remaining: string | number;
+  /** Porsi pajak (PPN) pada total invoice; `original_amount` = subtotal + `tax_amount`. */
+  tax_amount?: string | number | null;
   person?: { display_name?: string | null } | null;
   transaction_lines_attributes?: {
     amount: string | number;
@@ -215,6 +217,8 @@ export function petakanInvoice(
     const bobot = baris.length ? baris.map((b) => uang(b.amount)) : [NOL];
     const bagianJumlah = bagiBerbobot(total, bobot);
     const bagianBayar = bagiBerbobot(terbayar, bobot);
+    const pajak = Uang.min(total, Uang.max(NOL, uang(inv.tax_amount)));
+    const bagianPajak = bagiBerbobot(pajak, bobot);
     bobot.forEach((_, i) => {
       const produk = baris[i]?.product ?? null;
       hasil.push({
@@ -222,6 +226,7 @@ export function petakanInvoice(
         tanggalTerbit: tanggal,
         jumlah: bagianJumlah[i]!,
         terbayar: bagianBayar[i]!,
+        pajak: bagianPajak[i]!,
         pelanggan,
         kodeAkun: produk ? (akunPerProduk.get(produk.id) ?? null) : null,
         produkId: produk ? String(produk.id) : null,

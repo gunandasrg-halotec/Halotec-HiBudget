@@ -14,8 +14,10 @@ export type KunciKategori = KategoriPendapatan | 'tak_terpetakan';
 export interface MasukanKategori {
   /** Anggaran akrual per bulan (12). */
   anggaran: D[];
-  /** Invoice terbit per bulan (12). */
+  /** Invoice terbit per bulan (12), termasuk PPN (K-53). */
   invoice: D[];
+  /** Porsi PPN dalam invoice per bulan (12); serapan memakai invoice − PPN (K-54). */
+  pajak: D[];
   /** Kas atas invoice kategori ini per bulan (12). */
   kas: D[];
 }
@@ -30,11 +32,17 @@ export interface DeretNilai {
 export interface BlokKategori {
   kode: KunciKategori;
   anggaran: DeretNilai;
+  /** Penjualan menurut invoice, termasuk PPN. */
   invoice: DeretNilai;
+  /** Porsi PPN dalam penjualan invoice. */
+  pajak: DeretNilai;
+  /** Penjualan tanpa PPN = invoice − PPN; dasar serapan (K-54). */
+  tanpaPpn: DeretNilai;
   kas: DeretNilai;
   /** RUL-21 per kategori: kumulatif (invoice − kas) dalam rentang. */
   piutang: DeretNilai;
-  /** invoice ÷ anggaran rentang; `null` bila anggaran nol atau realisasi kosong (RUL-22). */
+  /** Penjualan tanpa PPN ÷ target rentang; `null` bila target nol atau realisasi kosong (RUL-22, K-54).
+   *  `rasioKas` memakai kas × (porsi tanpa PPN invoice kategori yang sama). */
   rasioInvoice: number | null;
   rasioKas: number | null;
 }
@@ -64,6 +72,24 @@ function deret(nilai: D[], ada: boolean[], dari: number, sampai: number): DeretN
 const rasio = (a: D | null, b: D): number | null =>
   a === null || b.isZero() ? null : a.div(b).toNumber();
 
+/** Kas dikonversi ke basis tanpa PPN memakai porsi DPP invoice (kas tak memuat rincian pajak). */
+export function kasTanpaPpn(
+  kas: string | null,
+  invoice: string | null,
+  tanpaPpn: string | null,
+): D | null {
+  if (kas === null) return null;
+  if (invoice === null || tanpaPpn === null) return null;
+  const inv = new Prisma.Decimal(invoice);
+  if (inv.isZero()) return new Prisma.Decimal(kas);
+  return new Prisma.Decimal(kas).mul(new Prisma.Decimal(tanpaPpn)).div(inv);
+}
+
+/** Bulan (1–12) yang punya invoice tetapi Σ PPN-nya nol: PPN belum terisi atau memang tanpa PPN. */
+export function bulanPpnBelumTerisi(invoice: D[], pajak: D[]): number[] {
+  return invoice.flatMap((v, i) => (!v.isZero() && (pajak[i] ?? NOL).isZero() ? [i + 1] : []));
+}
+
 export function blokKategori(
   kode: KunciKategori,
   m: MasukanKategori,
@@ -79,9 +105,12 @@ export function blokKategori(
   }
   const adaPiutang = ada.invoice.map((v, i) => v && ada.kas[i]!);
   const anggaranAda = Array.from({ length: 12 }, () => true);
+  const tanpaPpn = m.invoice.map((v, i) => v.sub(m.pajak[i] ?? NOL));
   const d = {
     anggaran: deret(m.anggaran, anggaranAda, dari, sampai),
     invoice: deret(m.invoice, ada.invoice, dari, sampai),
+    pajak: deret(m.pajak, ada.invoice, dari, sampai),
+    tanpaPpn: deret(tanpaPpn, ada.invoice, dari, sampai),
     kas: deret(m.kas, ada.kas, dari, sampai),
     piutang: deret(piutang, adaPiutang, dari, sampai),
   };
@@ -94,8 +123,11 @@ export function blokKategori(
   return {
     kode,
     ...d,
-    rasioInvoice: rasio(d.invoice.total === null ? null : new Prisma.Decimal(d.invoice.total), ang),
-    rasioKas: rasio(d.kas.total === null ? null : new Prisma.Decimal(d.kas.total), ang),
+    rasioInvoice: rasio(
+      d.tanpaPpn.total === null ? null : new Prisma.Decimal(d.tanpaPpn.total),
+      ang,
+    ),
+    rasioKas: rasio(kasTanpaPpn(d.kas.total, d.invoice.total, d.tanpaPpn.total), ang),
   };
 }
 

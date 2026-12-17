@@ -91,11 +91,20 @@ function BlokKategori({
       </tr>
       <tr>
         <td className="pl-5">
-          Realisasi berdasarkan <b>invoice</b>
+          Realisasi berdasarkan <b>invoice</b> (termasuk PPN)
         </td>
         <Sel d={k.invoice} bulan={bulan} />
-        <td className={SEL}>{rasio(k.rasioInvoice)}</td>
+        <td />
       </tr>
+      {k.kode === 'tak_terpetakan' ? null : (
+        <tr>
+          <td className="pl-5">
+            Penjualan <b>tanpa PPN</b> (dasar serapan)
+          </td>
+          <Sel d={k.tanpaPpn} bulan={bulan} />
+          <td className={SEL}>{rasio(k.rasioInvoice)}</td>
+        </tr>
+      )}
       <tr>
         <td className="pl-5">
           Realisasi berdasarkan <b>penerimaan kas</b>
@@ -169,8 +178,8 @@ export function HalamanPendapatan() {
       keterangan={
         <>
           Realisasi penjualan ditampilkan dua basis berdampingan: <b>penjualan</b> (invoice terbit
-          tahun berjalan, akrual) dan <b>penerimaan kas</b> (seluruh kas diterima, termasuk
-          pembayaran invoice tahun lalu).
+          tahun berjalan, akrual, termasuk PPN) dan <b>penerimaan kas</b> (seluruh kas diterima,
+          termasuk pembayaran invoice tahun lalu).
         </>
       }
       aksi={aksi}
@@ -214,6 +223,17 @@ export function HalamanPendapatan() {
     <IsiHalaman>
       {kepala}
       <PenandaSumberData />
+      <Catatan ragam="info">
+        Target Penjualan tanpa PPN. Serapan dihitung dari penjualan tanpa PPN; penjualan dari
+        invoice ditampilkan termasuk PPN dengan baris PPN terpisah.
+      </Catatan>
+      {data.total.bulanPpnBelumTerisi.length > 0 ? (
+        <Catatan ragam="ingat">
+          PPN belum terisi untuk{' '}
+          {data.total.bulanPpnBelumTerisi.map((b) => BULAN_PENDEK[b - 1]).join(', ')}: penjualan
+          bulan itu dianggap tanpa PPN. Tarik ulang invoice dari Jurnal bila seharusnya ada PPN.
+        </Catatan>
+      ) : null}
       {data.catatan.map((c) => (
         <Catatan key={c} ragam={tanpaRealisasi ? 'ingat' : 'info'}>
           {c}
@@ -248,6 +268,8 @@ export function HalamanPendapatan() {
                         kode: 'tak_terpetakan',
                         anggaran: { bulan: Array(12).fill(null), total: null },
                         invoice: data.takTerpetakan.invoice,
+                        pajak: { bulan: Array(12).fill(null), total: null },
+                        tanpaPpn: { bulan: Array(12).fill(null), total: null },
                         kas: data.takTerpetakan.kas,
                         piutang: { bulan: Array(12).fill(null), total: null },
                         rasioInvoice: null,
@@ -287,12 +309,24 @@ export function HalamanPendapatan() {
                     <td className={SEL}>—</td>
                   </tr>
                   <tr className="jumlah">
-                    <td className="pl-5">PENJUALAN DIAKUI (invoice terbit tahun ini)</td>
+                    <td className="pl-5">
+                      PENJUALAN DIAKUI (invoice terbit tahun ini, termasuk PPN)
+                    </td>
                     <Sel d={o.pendapatanDiakui} bulan={bulan} />
+                    <td className={SEL}>—</td>
+                  </tr>
+                  <tr>
+                    <td className="pl-5">PPN atas penjualan</td>
+                    <Sel d={t.pajak} bulan={bulan} />
+                    <td className={SEL}>—</td>
+                  </tr>
+                  <tr className="jumlah">
+                    <td className="pl-5">PENJUALAN TANPA PPN (dasar serapan)</td>
+                    <Sel d={t.tanpaPpn} bulan={bulan} />
                     <td className={SEL}>
                       {rasio(
-                        t.anggaran.total && Number(t.anggaran.total) !== 0 && t.invoice.total
-                          ? Number(t.invoice.total) / Number(t.anggaran.total)
+                        t.anggaran.total && Number(t.anggaran.total) !== 0 && t.tanpaPpn.total
+                          ? Number(t.tanpaPpn.total) / Number(t.anggaran.total)
                           : null,
                       )}
                     </td>
