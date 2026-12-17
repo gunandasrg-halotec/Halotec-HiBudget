@@ -167,13 +167,13 @@ export function BagianBiayaLaba({ d }: { d: Dasbor }) {
           label="Laba kotor (invoice − HPP)"
           anggaran={biaya.labaKotor.anggaran}
           realisasi={biaya.labaKotor.realisasi}
-          catatan={`HPP = ${tampilPersen(biaya.rasioHppTerhadapPendapatan)} dari pendapatan`}
+          catatan={`HPP = ${tampilPersen(biaya.rasioHppTerhadapPendapatan)} dari penjualan`}
         />
         <KpiLaba
           label="Laba operasional (laba kotor − operasional)"
           anggaran={biaya.labaOperasional.anggaran}
           realisasi={biaya.labaOperasional.realisasi}
-          catatan={`beban operasional = ${tampilPersen(biaya.rasioOpexTerhadapPendapatan)} dari pendapatan`}
+          catatan={`beban operasional = ${tampilPersen(biaya.rasioOpexTerhadapPendapatan)} dari penjualan`}
         />
       </Grid>
       <Grid kolom="g2" className="mt-3.5">

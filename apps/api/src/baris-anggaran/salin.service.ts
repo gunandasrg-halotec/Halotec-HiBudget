@@ -7,9 +7,9 @@
  * aktif dan bukan kelompok yang disalin (BR-04); akun lain dilewati dan disebutkan.
  *
  * - `anggaran`: baris dokumen tahun lalu yang dipakai (berlaku, selain itu versi terbaru),
- *   termasuk kategori pendapatan.
+ *   termasuk kategori penjualan.
  * - `realisasi`: salinan realisasi Jurnal per akun × bulan (ENT-27). Realisasi tidak memiliki
- *   kategori pendapatan, sehingga pendapatan ditaruh pada kategori **Berkontrak** — lihat
+ *   kategori penjualan, sehingga pendapatan ditaruh pada kategori **Berkontrak** — lihat
  *   `DOCS/issues/2026-12-13_pertanyaan-po-sprint-3.md`.
  *
  * CAPEX dan nilai proyek tidak disalin: keduanya melekat pada item/proyek tahun berjalan.

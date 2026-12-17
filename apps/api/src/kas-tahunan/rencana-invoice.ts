@@ -6,8 +6,8 @@
  *   `source = manual`, `ref_type = planned_invoice`). Jadwal awalnya: seluruh nilai pada bulan
  *   terbit digeser menurut aturan penagihan kategori (`revenue_collection_rule`, FR-18);
  *   jadwal dapat disunting lewat API-19 seperti baris isian lain.
- * - API-18 menyusun B2 per kategori pendapatan (mockup `kasTahunanTab`) dan membandingkan
- *   Σ nilai invoice dengan anggaran pendapatan kategori (RUL-12).
+ * - API-18 menyusun B2 per kategori penjualan (mockup `kasTahunanTab`) dan membandingkan
+ *   Σ nilai invoice dengan target penjualan kategori (RUL-12).
  */
 import {
   BadRequestException,
@@ -61,10 +61,10 @@ export function jadwalAwal(bulanTerbit: number, nilai: D, waktu: WaktuKas): D[] 
   return bulan;
 }
 
-/** RUL-12 — selisih = Σ nilai invoice direncanakan − anggaran pendapatan kategori. */
+/** RUL-12 — selisih = Σ nilai invoice direncanakan − target penjualan kategori. */
 export function rekonsiliasi(anggaran: D, rencana: D): { selisih: D; keterangan: string } {
   const selisih = rencana.sub(anggaran);
-  const awal = `Anggaran pendapatan ${formatJutaRp(anggaran.toFixed(2))} · nilai invoice direncanakan ${formatJutaRp(rencana.toFixed(2))}`;
+  const awal = `Target penjualan ${formatJutaRp(anggaran.toFixed(2))} · nilai invoice direncanakan ${formatJutaRp(rencana.toFixed(2))}`;
   return {
     selisih,
     keterangan: selisih.isZero()

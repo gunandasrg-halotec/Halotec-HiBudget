@@ -53,7 +53,7 @@ export interface LaporanPendapatan {
   total: {
     anggaran: DeretNilai;
     invoice: DeretNilai;
-    /** Seluruh kas diterima (omzet). */
+    /** Seluruh penerimaan kas. */
     kas: DeretNilai;
     kasTahunIni: DeretNilai;
     kasTahunLalu: DeretNilai;

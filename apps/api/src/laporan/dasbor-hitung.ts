@@ -96,7 +96,7 @@ export function hitungPendapatan(m: MasukanPendapatan): HasilPendapatan {
   };
 }
 
-// ── Kategori pendapatan ───────────────────────────────────────────────────────
+// ── Kategori penjualan ───────────────────────────────────────────────────────
 
 export interface KategoriDasbor {
   kategori: string;
@@ -171,7 +171,7 @@ export interface HasilBiayaLaba {
 export interface MasukanBiayaLaba {
   bulan: readonly number[];
   terealisasi: readonly number[];
-  /** Anggaran pendapatan dan invoice (12 bulan). */
+  /** Target penjualan dan invoice (12 bulan). */
   pendapatanAnggaran: readonly D[];
   invoice: readonly D[];
   hpp: { anggaran: readonly AkunBiaya[]; realisasi: readonly AkunBiaya[] };

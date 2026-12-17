@@ -1,6 +1,6 @@
 /**
  * Rencana invoice tahun berjalan pada tab Kas Tahunan, bagian B2 (US-37, FR-14e, K-19, RUL-12,
- * API-20) — mockup `addInv`: modal tambah rencana invoice per kategori pendapatan, serta
+ * API-20) — mockup `addInv`: modal tambah rencana invoice per kategori penjualan, serta
  * konfirmasi hapus. Jadwal tertagih awal dibuat API dari aturan penagihan kategori (FR-18)
  * dan dapat disunting langsung pada sel bulan baris B2.
  */

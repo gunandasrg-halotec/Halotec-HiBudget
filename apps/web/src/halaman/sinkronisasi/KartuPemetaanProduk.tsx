@@ -138,7 +138,7 @@ export function KartuPemetaanProduk() {
       <IsiKartu>
         <p className="mt-0 text-xs text-redup">
           Proyek di Jurnal adalah produk. Invoice yang produknya belum dipetakan tetap tersimpan dan
-          terdaftar di sini; pendapatannya belum dapat dirinci per proyek dan kategori.
+          terdaftar di sini; penjualannya belum dapat dirinci per proyek dan kategori.
         </p>
         {data.takTerpetakan.length === 0 ? (
           <Catatan ragam="ok">Tidak ada invoice yang menunggu pemetaan.</Catatan>

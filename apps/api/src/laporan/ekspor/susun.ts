@@ -26,10 +26,10 @@ export function lembarAvr(d: HasilAvr): LembarLaporan {
   ];
   const baris: BarisLembar[] = [];
   const judul = (t: string) => baris.push({ jenis: 'bagian', sel: [t, '', '', '', ''] });
-  judul('PENDAPATAN');
+  judul('PENJUALAN');
   for (const a of d.pendapatan.akun)
     baris.push({ jenis: 'baris', sel: sel(a, `  ${a.kode} ${a.nama}`) });
-  baris.push({ jenis: 'jumlah', sel: sel(d.pendapatan.total, 'Total Pendapatan') });
+  baris.push({ jenis: 'jumlah', sel: sel(d.pendapatan.total, 'Total Penjualan') });
   for (const [kunci, nama] of [
     ['hpp', 'HPP — BIAYA PROYEK'],
     ['opex', 'BEBAN OPERASIONAL'],
@@ -45,7 +45,7 @@ export function lembarAvr(d: HasilAvr): LembarLaporan {
   baris.push({ jenis: 'sorot', sel: sel(d.labaOperasional, 'Laba (Rugi) Operasional') });
   const catatan = [
     KETERANGAN,
-    'Varians biaya = anggaran − realisasi; varians pendapatan = realisasi − anggaran.',
+    'Varians biaya = anggaran − realisasi; varians penjualan = realisasi − anggaran.',
   ];
   if (d.sebab) catatan.unshift(d.sebab);
   return {
@@ -59,7 +59,7 @@ export function lembarAvr(d: HasilAvr): LembarLaporan {
   };
 }
 
-// ── Pendapatan: Invoice vs Kas (API-29) ─────────────────────────────────────
+// ── Penjualan: Invoice vs Penerimaan Kas (API-29) ─────────────────────────────────────
 
 export function lembarPendapatan(d: LaporanPendapatan): LembarLaporan {
   const bulan = Array.from({ length: d.sampai - d.dari + 1 }, (_, i) => d.dari + i);
@@ -78,20 +78,20 @@ export function lembarPendapatan(d: LaporanPendapatan): LembarLaporan {
     baris.push({ jenis: 'bagian', sel: [nama, ...bulan.map(() => ''), ''] });
     baris.push(deret('  Anggaran', k.anggaran));
     baris.push(deret('  Invoice terbit', k.invoice));
-    baris.push(deret('  Kas diterima', k.kas));
+    baris.push(deret('  Penerimaan Kas', k.kas));
     baris.push(deret('  Piutang akhir periode', k.piutang));
   }
   baris.push({ jenis: 'bagian', sel: ['TOTAL', ...bulan.map(() => ''), ''] });
-  baris.push(deret('  Anggaran pendapatan', d.total.anggaran, 'jumlah'));
-  baris.push(deret('  Invoice terbit (pendapatan)', d.total.invoice, 'jumlah'));
-  baris.push(deret('  Kas diterima (omzet)', d.total.kas, 'jumlah'));
+  baris.push(deret('  Target penjualan', d.total.anggaran, 'jumlah'));
+  baris.push(deret('  Penjualan (invoice terbit)', d.total.invoice, 'jumlah'));
+  baris.push(deret('  Penerimaan Kas', d.total.kas, 'jumlah'));
   baris.push(deret('  Piutang akhir periode', d.total.piutang, 'jumlah'));
 
-  const omzet: BarisLembar[] = [
+  const kasDiterima: BarisLembar[] = [
     deret('Pembayaran invoice tahun lalu', d.omzet.tahunLalu),
     deret('Pembayaran invoice tahun ini', d.omzet.tahunIni),
-    deret('Total omzet', d.omzet.total, 'jumlah'),
-    deret('Pendapatan diakui (pembanding)', d.omzet.pendapatanDiakui, 'sorot'),
+    deret('Total penerimaan kas', d.omzet.total, 'jumlah'),
+    deret('Penjualan diakui (pembanding)', d.omzet.pendapatanDiakui, 'sorot'),
   ];
   const proyek: BarisLembar[] = d.proyek.baris.map((p) => ({
     jenis: 'baris' as const,
@@ -104,20 +104,20 @@ export function lembarPendapatan(d: LaporanPendapatan): LembarLaporan {
   }));
   const catatan = [
     KETERANGAN,
-    'Pendapatan (invoice terbit) dan omzet (kas diterima) adalah dua ukuran berbeda dan tidak dijumlahkan.',
+    'Penjualan (invoice terbit) dan penerimaan kas (kas diterima) adalah dua ukuran berbeda dan tidak dijumlahkan.',
     ...d.catatan,
   ];
   if (d.proyek.kosongSebab) catatan.push(`Rincian per proyek kosong: ${d.proyek.kosongSebab}`);
   return {
-    judul: `Pendapatan: Invoice vs Kas ${d.tahun}`,
+    judul: `Penjualan: Invoice vs Penerimaan Kas ${d.tahun}`,
     subjudul: `Periode ${PERIODE(d.dari, d.sampai, d.tahun)} · Rupiah juta`,
     bagian: [
-      { judul: 'Per kategori pendapatan', kolom, kolomLabel: 1, baris },
+      { judul: 'Per kategori penjualan', kolom, kolomLabel: 1, baris },
       {
-        judul: 'Omzet — pembayaran menurut tahun terbit invoice',
+        judul: 'Penerimaan Kas — pembayaran menurut tahun terbit invoice',
         kolom,
         kolomLabel: 1,
-        baris: omzet,
+        baris: kasDiterima,
       },
       ...(proyek.length
         ? [
@@ -131,7 +131,7 @@ export function lembarPendapatan(d: LaporanPendapatan): LembarLaporan {
         : []),
     ],
     catatan,
-    namaDasar: `pendapatan-${d.tahun}-${String(d.dari).padStart(2, '0')}-${String(d.sampai).padStart(2, '0')}`,
+    namaDasar: `penjualan-${d.tahun}-${String(d.dari).padStart(2, '0')}-${String(d.sampai).padStart(2, '0')}`,
   };
 }
 

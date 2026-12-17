@@ -104,7 +104,7 @@ async function gambar(p: ProfilSaya, l: LaporanPendapatan) {
       <App />
     </QueryClientProvider>,
   );
-  await screen.findByRole('heading', { name: 'Pendapatan: Invoice vs Penerimaan Kas' });
+  await screen.findByRole('heading', { name: 'Penjualan: Invoice vs Penerimaan Kas' });
   await screen.findByText('Total: anggaran, invoice, kas');
   return spy;
 }
@@ -115,13 +115,13 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('Pendapatan: Invoice vs Kas (US-58)', () => {
-  it('menampilkan kategori, omzet dua komponen, dan bulan tanpa realisasi sebagai "—"', async () => {
+  it('menampilkan kategori, penerimaan kas dua komponen, dan bulan tanpa realisasi sebagai "—"', async () => {
     await gambar(profil('ama'), laporan());
     expect(screen.getByText('Berkontrak (Contracted Work)')).toBeInTheDocument();
-    expect(screen.getByText('TOTAL OMZET (kas diterima)')).toBeInTheDocument();
-    expect(screen.getByText(/PENDAPATAN DIAKUI/)).toBeInTheDocument();
+    expect(screen.getByText('TOTAL PENERIMAAN KAS')).toBeInTheDocument();
+    expect(screen.getByText(/PENJUALAN DIAKUI/)).toBeInTheDocument();
     expect(screen.getByText(/tahun lalu/, { selector: 'b' })).toBeInTheDocument();
-    const baris = screen.getByText('TOTAL OMZET (kas diterima)').closest('tr')!;
+    const baris = screen.getByText('TOTAL PENERIMAAN KAS').closest('tr')!;
     // Jan 55 jt, Feb 10 jt, Mar "—", total 65 jt
     const sel = within(baris)
       .getAllByRole('cell')
@@ -166,7 +166,7 @@ describe('Pendapatan: Invoice vs Kas (US-58)', () => {
       }),
     );
     expect(screen.getAllByText(sebab).length).toBeGreaterThanOrEqual(1);
-    const baris = screen.getByText('TOTAL OMZET (kas diterima)').closest('tr')!;
+    const baris = screen.getByText('TOTAL PENERIMAAN KAS').closest('tr')!;
     expect(within(baris).getAllByRole('cell')[1]!.textContent).toBe('—');
   });
 

@@ -104,7 +104,7 @@ export function GaleriKomponen() {
         <>
           <div className="mb-4 grid gap-3.5 sm:grid-cols-3">
             <Kpi
-              label="Anggaran pendapatan"
+              label="Target penjualan"
               nilai={formatJuta(totalAnggaran)}
               keterangan="Tahun berjalan"
             />
@@ -189,7 +189,7 @@ export function GaleriKomponen() {
 
       {tab === 'tabel' && (
         <Kartu>
-          <KepalaKartu judul="Pendapatan per akun (ilustrasi)" />
+          <KepalaKartu judul="Penjualan per akun (ilustrasi)" />
           <IsiKartu>
             <BungkusTabel>
               <Tabel>
@@ -204,7 +204,7 @@ export function GaleriKomponen() {
                 </thead>
                 <tbody>
                   <Baris ragam="bagian">
-                    <td colSpan={5}>Pendapatan (4-00000)</td>
+                    <td colSpan={5}>Penjualan (4-00000)</td>
                   </Baris>
                   {BARIS_CONTOH.map((b, urutan) => (
                     <Baris key={b.kode} ragam={urutan % 2 === 1 ? 'selang' : 'biasa'}>

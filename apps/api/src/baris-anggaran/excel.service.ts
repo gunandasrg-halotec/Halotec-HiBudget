@@ -2,7 +2,7 @@
  * US-67 — impor/ekspor Excel anggaran tahunan (FR-13, FR-42; backlog US-67).
  *
  * Ekspor: satu lembar per tab isian. Impor: berkas yang sama (disunting) diperiksa baris demi
- * baris — akun dikenal dan sesuai tab, kategori pendapatan, angka, hak menyunting akun (SRS-S05) —
+ * baris — akun dikenal dan sesuai tab, kategori penjualan, angka, hak menyunting akun (SRS-S05) —
  * lalu, bila tanpa galat dan diminta, diterapkan lewat jalur penyuntingan biasa `ubah`
  * (semua atau tidak sama sekali, tercatat di log audit). Keadaan dokumen ditegakkan penjaga.
  */
@@ -107,7 +107,7 @@ export class ExcelAnggaranService {
         lembar: '—',
         baris: null,
         pesan:
-          'Tidak ada lembar anggaran (Pendapatan, HPP, Beban Operasional, Lain-lain) yang terbaca.',
+          'Tidak ada lembar anggaran (Target Penjualan, HPP, Beban Operasional, Lain-lain) yang terbaca.',
       });
     }
 
@@ -158,11 +158,11 @@ export class ExcelAnggaranService {
       if (a.type === 'revenue') {
         kategori = kategoriDariTeks(r.kategoriMentah);
         if (!kategori) {
-          g(`Kategori pendapatan "${r.kategoriMentah}" untuk akun ${r.kode} tidak dikenal.`);
+          g(`Kategori penjualan "${r.kategoriMentah}" untuk akun ${r.kode} tidak dikenal.`);
           continue;
         }
       } else if (r.kategoriMentah !== '') {
-        g(`Akun ${r.kode} bukan akun pendapatan; kolom Kategori harus kosong.`);
+        g(`Akun ${r.kode} bukan akun penjualan; kolom Kategori harus kosong.`);
         continue;
       }
       const kunci = `${a.id}|${kategori ?? ''}`;

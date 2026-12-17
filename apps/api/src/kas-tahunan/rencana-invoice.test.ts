@@ -36,14 +36,14 @@ describe('rekonsiliasi kategori (RUL-12)', () => {
     const r = rekonsiliasi(d('1000000000'), d('850500000'));
     expect(r.selisih.toFixed(2)).toBe('-149500000.00');
     expect(r.keterangan).toBe(
-      'Anggaran pendapatan 1.000,0 · nilai invoice direncanakan 850,5 · selisih -149,5',
+      'Target penjualan 1.000,0 · nilai invoice direncanakan 850,5 · selisih -149,5',
     );
   });
 
   it('selisih nol diberi tanda ✓', () => {
     const r = rekonsiliasi(d('500000000'), d('500000000'));
     expect(r.selisih.isZero()).toBe(true);
-    expect(r.keterangan).toBe('Anggaran pendapatan 500,0 · nilai invoice direncanakan 500,0 ✓');
+    expect(r.keterangan).toBe('Target penjualan 500,0 · nilai invoice direncanakan 500,0 ✓');
   });
 
   it('label, keterangan baris, dan sebutan kategori', () => {

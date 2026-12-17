@@ -43,7 +43,7 @@ export interface InfoPeriode extends DefinisiPeriode {
 
 export interface PendapatanDasbor extends HasilPendapatan {
   kategori: KategoriDasbor[];
-  /** Kas dari pembayaran invoice tahun lalu tidak masuk anggaran pendapatan tahun ini (K-35). */
+  /** Kas dari pembayaran invoice tahun lalu tidak masuk target penjualan tahun ini (K-35). */
   kategoriTakTerpetakan: { invoice: string; kas: string } | null;
 }
 

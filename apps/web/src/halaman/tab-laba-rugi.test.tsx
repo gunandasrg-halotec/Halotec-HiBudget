@@ -66,8 +66,8 @@ describe('Tab Laba Rugi', () => {
     const ambil = await buka();
     expect(ambil).toHaveBeenCalledWith(2027);
     for (const t of [
-      'PENDAPATAN (4-00000)',
-      'TOTAL PENDAPATAN',
+      'PENJUALAN (4-00000)',
+      'TOTAL PENJUALAN',
       'TOTAL HARGA POKOK PENJUALAN',
       'LABA (RUGI) KOTOR',
       'LABA (RUGI) OPERASIONAL',

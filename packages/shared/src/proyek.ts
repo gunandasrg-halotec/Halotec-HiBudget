@@ -1,7 +1,7 @@
-// Master proyek & kategori pendapatan — ENT-07, ENT-08, FR-03, FR-04, K-07, K-26.
+// Master proyek & kategori penjualan — ENT-07, ENT-08, FR-03, FR-04, K-07, K-26.
 import { z } from 'zod';
 
-/** Empat kategori pendapatan, urutan mockup `KATS` (FR-04, K-26). */
+/** Empat kategori penjualan, urutan mockup `KATS` (FR-04, K-26). */
 export const KATEGORI_PENDAPATAN = ['carry_over', 'contracted', 'committed', 'leads'] as const;
 export type KategoriPendapatan = (typeof KATEGORI_PENDAPATAN)[number];
 export const skemaKategoriPendapatan = z.enum(KATEGORI_PENDAPATAN);

@@ -255,7 +255,7 @@ export function TabKasTahunan({ year }: { year: number; dok: RingkasanAnggaranTa
       ) : null}
       <Catatan className="mb-3">
         <b>Anggaran kas tahunan berbeda dari anggaran tahunan akrual.</b> Penerimaan kas {year}{' '}
-        datang dari dua sumber: pembayaran invoice yang terbit <b>sebelum {year}</b> (pendapatannya
+        datang dari dua sumber: pembayaran invoice yang terbit <b>sebelum {year}</b> (penjualannya
         sudah dibukukan {year - 1}) dan pembayaran invoice yang terbit <b>selama {year}</b>.
         Sebaliknya, invoice {year} yang belum tertagih menjadi piutang awal anggaran kas {year + 1}{' '}
         (baris memo). Hal yang sama berlaku pada hutang dan kewajiban akhir {year - 1} yang dibayar

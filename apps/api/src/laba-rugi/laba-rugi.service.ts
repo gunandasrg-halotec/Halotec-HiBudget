@@ -43,7 +43,7 @@ export class LabaRugiService {
         induk: { code: kodeIndukAkun(b.akun.code), name: '' },
         bulan: nolBulan(),
       };
-      // Akun pendapatan dijumlah atas seluruh kategori (RUL-01, BR-11).
+      // Akun penjualan dijumlah atas seluruh kategori (RUL-01, BR-11).
       a.bulan[b.month - 1] = a.bulan[b.month - 1]!.add(b.amount);
       akun.set(b.accountId, a);
     }

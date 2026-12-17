@@ -374,14 +374,14 @@ export class SinkronisasiService {
       {
         kode: 'invoice',
         nama: 'Invoice penjualan',
-        dipakaiUntuk: 'Realisasi pendapatan basis invoice + produk/proyek',
+        dipakaiUntuk: 'Realisasi penjualan basis invoice + produk/proyek',
         jumlah: inv,
         satuan: 'invoice',
       },
       {
         kode: 'penerimaan',
         nama: 'Penerimaan pembayaran',
-        dipakaiUntuk: 'Realisasi pendapatan basis kas',
+        dipakaiUntuk: 'Realisasi penjualan basis kas',
         jumlah: pay,
         satuan: 'penerimaan',
       },

@@ -26,7 +26,7 @@ export class JurnalTidakTersedia extends Error {
 /** Invoice penjualan beserta produk dan saldo terbayarnya (ENT-28). */
 export interface InvoicePenjualan extends InvoiceJurnal {
   pelanggan: string | null;
-  /** Kode akun pendapatan pada invoice. */
+  /** Kode akun penjualan pada invoice. */
   kodeAkun: string | null;
   produkId: string | null;
   produkNama: string | null;

@@ -132,7 +132,7 @@ describe('API-20 rencana invoice (US-37)', () => {
       selisih: '-300000000.00',
     });
     expect(kontrak.keterangan).toBe(
-      'Anggaran pendapatan 300,0 · nilai invoice direncanakan 0,0 · selisih -300,0',
+      'Target penjualan 300,0 · nilai invoice direncanakan 0,0 · selisih -300,0',
     );
     expect(kontrak.pilihanProyek).toEqual([
       { id: ptKontrak, kode: 'P-27-01', nama: 'Autogate Terminal K' },
@@ -165,9 +165,7 @@ describe('API-20 rencana invoice (US-37)', () => {
     });
     expect(kontrak.total).toBe('300000000.00');
     expect(kontrak.rekonsiliasi.selisih).toBe('0.00');
-    expect(kontrak.keterangan).toBe(
-      'Anggaran pendapatan 300,0 · nilai invoice direncanakan 300,0 ✓',
-    );
+    expect(kontrak.keterangan).toBe('Target penjualan 300,0 · nilai invoice direncanakan 300,0 ✓');
     expect(b.total).toBe('300000000.00');
     expect(body.penerimaan.bulan[3]).toBe('300000000.00');
 

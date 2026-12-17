@@ -59,12 +59,12 @@ function dasborBerisi(sisa: Partial<api.Dasbor> = {}): api.Dasbor {
 }
 
 describe('Dasbor — Pendapatan (US-53)', () => {
-  it('menampilkan empat indikator, omzet dua komponen, dan judul periode', async () => {
+  it('menampilkan empat indikator, penerimaan kas dua komponen, dan judul periode', async () => {
     vi.spyOn(api, 'ambilDasbor').mockResolvedValue(dasborBerisi());
     gambarLayar('dasbor', profil({ peran: ['amf'] }), 'berlaku');
-    expect(await screen.findByText(/Pendapatan — anggaran vs realisasi/)).toBeTruthy();
+    expect(await screen.findByText(/Penjualan — anggaran vs realisasi/)).toBeTruthy();
     expect(screen.getAllByText(/Tahun 2027 \(Jan–Des\)/).length).toBeGreaterThan(0);
-    // 210 jt pendapatan; omzet 130 jt = 60 (tahun lalu) + 70 (tahun ini); tidak dijumlah.
+    // 210 jt penjualan; penerimaan kas 130 jt = 60 (tahun lalu) + 70 (tahun ini); tidak dijumlah.
     expect(screen.getByText('210 jt')).toBeTruthy();
     expect(screen.getByText('130 jt')).toBeTruthy();
     expect(screen.getByText(/Pembayaran invoice/, { selector: 'div' }).textContent).toContain(
@@ -105,7 +105,7 @@ describe('Dasbor — Pendapatan (US-53)', () => {
   it('mengganti periode memanggil API dengan periode itu', async () => {
     const spy = vi.spyOn(api, 'ambilDasbor').mockResolvedValue(dasborBerisi());
     gambarLayar('dasbor', profil({ peran: ['amf'] }), 'berlaku');
-    await screen.findByText(/Pendapatan — anggaran vs realisasi/);
+    await screen.findByText(/Penjualan — anggaran vs realisasi/);
     await userEvent.click(screen.getByRole('button', { name: 'Kwartal 2' }));
     await waitFor(() => expect(spy).toHaveBeenCalledWith(2027, 'kw2'));
   });

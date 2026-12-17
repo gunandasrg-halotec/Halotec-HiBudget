@@ -43,7 +43,7 @@ describe('Layar Anggaran Tahunan', () => {
     expect(tab).toEqual([
       'Laba Rugi',
       'Kas Tahunan',
-      'Pendapatan',
+      'Target Penjualan',
       'HPP',
       'Beban Operasional',
       'Lain-lain',

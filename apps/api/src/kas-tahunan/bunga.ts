@@ -10,7 +10,7 @@ import { jumlahDeret, nolBulan } from './hitung.js';
 import type { KonteksTurunan } from './turunan.js';
 import type { BarisKas } from './tipe.js';
 
-/** Awalan kode akun pendapatan bunga (mockup `sumPre(['8-1'])`). */
+/** Awalan kode akun penjualan bunga (mockup `sumPre(['8-1'])`). */
 export const AWALAN_AKUN_BUNGA = '8-1';
 
 export async function barisBungaB3(k: KonteksTurunan): Promise<BarisKas> {

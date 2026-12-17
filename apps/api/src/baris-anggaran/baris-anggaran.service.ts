@@ -1,7 +1,7 @@
 /**
  * Baris anggaran tahunan (US-20, API-12, API-13, API-14, ENT-15, FR-06, FR-06a, FR-08).
  *
- * Satu baris = satu akun × satu bulan, ditambah kategori pendapatan untuk akun pendapatan
+ * Satu baris = satu akun × satu bulan, ditambah kategori penjualan untuk akun penjualan
  * (SRS-S05, K-09). Hak per baris dihitung dari peran dan cakupan (`bolehSuntingBaris`) dan
  * ditegakkan di sini, bukan hanya di layar. Keadaan dokumen diperiksa `PenjagaKeadaanDokumen`.
  */
@@ -90,7 +90,7 @@ export class BarisAnggaranService {
     private readonly anggaran: AnggaranTahunanService,
   ) {}
 
-  /** API-12 — baris satu tab; akun pendapatan selalu tampil dengan empat kategori. */
+  /** API-12 — baris satu tab; akun penjualan selalu tampil dengan empat kategori. */
   async tab(year: number, tab: BagianAkun, penonton: PenyuntingBaris): Promise<TabAnggaran> {
     const { tahun, dok } = await this.anggaran.dokumen(year);
     const baris = await this.prisma.barisAnggaranTahunan.findMany({
@@ -186,12 +186,12 @@ export class BarisAnggaranService {
       const kategori = p.category ?? null;
       if (a.type === 'revenue' && kategori === null) {
         throw new UnprocessableEntityException(
-          galat('ERR-04', `Kategori pendapatan wajib untuk akun ${a.code}.`),
+          galat('ERR-04', `Kategori penjualan wajib untuk akun ${a.code}.`),
         );
       }
       if (a.type !== 'revenue' && kategori !== null) {
         throw new UnprocessableEntityException(
-          galat('ERR-04', `Akun ${a.code} bukan akun pendapatan; kategori harus kosong.`),
+          galat('ERR-04', `Akun ${a.code} bukan akun penjualan; kategori harus kosong.`),
         );
       }
       if (

@@ -255,12 +255,12 @@ export function HalamanAturanKas() {
           </Kartu>
 
           <Kartu>
-            <KepalaKartu judul="Penerimaan (penagihan pendapatan)" />
+            <KepalaKartu judul="Penerimaan (penagihan penjualan)" />
             <BungkusTabel className="max-h-none rounded-none border-0">
               <Tabel>
                 <thead>
                   <tr>
-                    <th>Kategori pendapatan</th>
+                    <th>Kategori penjualan</th>
                     <th>Aturan waktu tagih {tahun}</th>
                     <th className="text-right">Nilai</th>
                   </tr>

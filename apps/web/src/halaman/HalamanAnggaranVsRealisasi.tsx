@@ -159,7 +159,7 @@ export function TabelAvr({ data }: { data: LaporanAvr }) {
           </tr>
         </thead>
         <tbody>
-          {bagian('pend', 'PENDAPATAN (basis akrual / invoice)')}
+          {bagian('pend', 'PENJUALAN (basis akrual / invoice)')}
           {data.pendapatan.akun.map((a) => (
             <BarisAngka key={a.kode} b={a} nama={a.nama} />
           ))}
@@ -262,7 +262,7 @@ export function HalamanAnggaranVsRealisasi() {
     <IsiHalaman>
       <KepalaLayar
         judul="Anggaran vs Realisasi"
-        keterangan="Realisasi akrual per akun, bersumber dari Mekari Jurnal (hanya-baca). Varians biaya = anggaran − realisasi; varians pendapatan = realisasi − anggaran."
+        keterangan="Realisasi akrual per akun, bersumber dari Mekari Jurnal (hanya-baca). Varians biaya = anggaran − realisasi; varians penjualan = realisasi − anggaran."
         aksi={
           <>
             {year !== null ? (

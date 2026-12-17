@@ -46,7 +46,7 @@ const RAGAM_STATUS: Record<StatusTampilTahunan, RagamCip> = {
 export const TAB_TAHUNAN: (ItemTab & { cerita: string })[] = [
   { kunci: 'lr', label: 'Laba Rugi', cerita: 'US-23' },
   { kunci: 'kasy', label: 'Kas Tahunan', cerita: 'US-35' },
-  { kunci: 'pend', label: 'Pendapatan', cerita: 'US-20' },
+  { kunci: 'pend', label: 'Target Penjualan', cerita: 'US-20' },
   { kunci: 'hpp', label: 'HPP', cerita: 'US-21' },
   { kunci: 'opex', label: 'Beban Operasional', cerita: 'US-21' },
   { kunci: 'lain', label: 'Lain-lain', cerita: 'US-21' },

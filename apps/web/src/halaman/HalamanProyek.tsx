@@ -1,5 +1,5 @@
 /**
- * Layar Proyek & Kategori Pendapatan (US-15, FR-03, FR-04, K-07, K-09, K-16, K-26) —
+ * Layar Proyek & Kategori Penjualan (US-15, FR-03, FR-04, K-07, K-09, K-16, K-26) —
  * mengikuti `P.proyek` pada mockup v1.0: catatan Leads/Committed Work, tabel proyek
  * (Kode · Proyek · Mulai · Produk di Jurnal · Akun · Nilai anggaran · Kategori), dan
  * modal "Tambah proyek".
@@ -161,8 +161,8 @@ export function HalamanProyek() {
   return (
     <IsiHalaman>
       <KepalaLayar
-        judul="Proyek & Kategori Pendapatan"
-        keterangan="Di Jurnal, proyek dimasukkan sebagai produk dan dikelompokkan sebagai kategori produk. Empat kategori pendapatan — Carry Over, Berkontrak, Committed Work, dan Leads — ditetapkan di sini per tahun anggaran. Memindahkan proyek antarkategori ikut memindahkan nilai anggarannya."
+        judul="Proyek & Kategori Penjualan"
+        keterangan="Di Jurnal, proyek dimasukkan sebagai produk dan dikelompokkan sebagai kategori produk. Empat kategori penjualan — Carry Over, Berkontrak, Committed Work, dan Leads — ditetapkan di sini per tahun anggaran. Memindahkan proyek antarkategori ikut memindahkan nilai anggarannya."
         aksi={
           bolehUbah ? (
             <Tombol ragam="utama" onClick={bukaTambah}>
@@ -190,7 +190,7 @@ export function HalamanProyek() {
           <Tabel aria-label="Ringkasan per kategori">
             <thead>
               <tr>
-                <th>Kategori pendapatan {tahunIni ?? ''}</th>
+                <th>Kategori penjualan {tahunIni ?? ''}</th>
                 <th className="text-right">Nilai proyek terdaftar</th>
                 <th className="text-right">Belum dirinci per proyek</th>
                 <th className="text-right">Anggaran kategori</th>
@@ -216,7 +216,7 @@ export function HalamanProyek() {
                 </tr>
               ))}
               <tr className="jumlah">
-                <td>TOTAL ANGGARAN PENDAPATAN {tahunIni ?? ''}</td>
+                <td>TOTAL TARGET PENJUALAN {tahunIni ?? ''}</td>
                 <td className="text-right tabular-nums">{juta(jumlah('nilaiProyek'))}</td>
                 <td className="text-right tabular-nums">{juta(jumlah('belumDirinci'))}</td>
                 <td className="text-right tabular-nums">
@@ -238,7 +238,7 @@ export function HalamanProyek() {
               <th>Produk di Jurnal</th>
               <th>Akun</th>
               <th className="text-right">Nilai anggaran {tahunIni ?? ''}</th>
-              <th>Kategori pendapatan {tahunIni ?? ''}</th>
+              <th>Kategori penjualan {tahunIni ?? ''}</th>
             </tr>
           </thead>
           <tbody>
@@ -302,8 +302,8 @@ export function HalamanProyek() {
       </BungkusTabel>
       <p className="mt-2 text-xs text-redup">
         Mengubah kategori memindahkan <b>nilai anggaran proyek</b> dari kategori lama ke kategori
-        baru pada akun yang sama, bulan per bulan. Total anggaran pendapatan tidak berubah.
-        Perubahan tercatat di Log Audit.
+        baru pada akun yang sama, bulan per bulan. Total target penjualan tidak berubah. Perubahan
+        tercatat di Log Audit.
       </p>
 
       <Modal
@@ -388,7 +388,7 @@ export function HalamanProyek() {
                 />
               )}
             </Bidang>
-            <Bidang label={`Kategori pendapatan ${tahunIni ?? ''}`}>
+            <Bidang label={`Kategori penjualan ${tahunIni ?? ''}`}>
               {(prop) => (
                 <Pilihan
                   {...prop}
@@ -406,7 +406,7 @@ export function HalamanProyek() {
                 </Pilihan>
               )}
             </Bidang>
-            <Bidang label="Akun pendapatan">
+            <Bidang label="Akun penjualan">
               {(prop) => (
                 <Pilihan
                   {...prop}

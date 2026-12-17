@@ -3,7 +3,7 @@
  *
  * Nilai anggaran proyek (ENT-09) dipindahkan dari kategori lama ke kategori baru pada akun
  * pendapatan proyek, bulan per bulan, di dokumen anggaran tahunan (ENT-15) — dalam transaksi
- * yang sama dengan perubahan kategori. Total anggaran pendapatan tidak berubah (BR-11).
+ * yang sama dengan perubahan kategori. Total target penjualan tidak berubah (BR-11).
  */
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { NAMA_KATEGORI, type KategoriPendapatan } from '@hibudget/shared';
@@ -75,7 +75,7 @@ export class KategoriProyekService {
             `Memindahkan ${pt.proyek.code} ${pt.proyek.name} ${year}: ` +
             `${NAMA_KATEGORI[pt.category]} → ${NAMA_KATEGORI[kategori]}` +
             (dok
-              ? `; anggaran pendapatan ${dipindah.toFixed(2)} ikut dipindahkan pada akun ${akun}` +
+              ? `; target penjualan ${dipindah.toFixed(2)} ikut dipindahkan pada akun ${akun}` +
                 tandaBerlaku(dok.status)
               : ''),
           before: { year, category: pt.category },

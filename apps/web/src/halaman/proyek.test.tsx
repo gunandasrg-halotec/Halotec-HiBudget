@@ -103,7 +103,7 @@ describe('layar Proyek & Kategori', () => {
       .mockResolvedValue({ ...P1, id: 'pr-2', code: 'P-27-02' });
     await userEvent.click(await screen.findByRole('button', { name: '+ Tambah proyek' }));
     await userEvent.type(screen.getByLabelText('Nama proyek'), 'OOG Patimban');
-    await userEvent.selectOptions(screen.getByLabelText('Kategori pendapatan 2027'), 'committed');
+    await userEvent.selectOptions(screen.getByLabelText('Kategori penjualan 2027'), 'committed');
     await userEvent.click(screen.getByRole('button', { name: 'Simpan' }));
     expect(tambah).toHaveBeenCalledWith({
       name: 'OOG Patimban',
@@ -134,7 +134,7 @@ describe('layar Proyek & Kategori', () => {
     expect(within(leads).getAllByText('400,0')).toHaveLength(2);
     expect(within(leads).getByText('800,0')).toBeInTheDocument();
     const total = within(ringkas)
-      .getByText(/TOTAL ANGGARAN PENDAPATAN/)
+      .getByText(/TOTAL TARGET PENJUALAN/)
       .closest('tr')!;
     expect(within(total).getByText('1.800,0')).toBeInTheDocument();
   });

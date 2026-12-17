@@ -126,9 +126,11 @@ describe('TataLetak', () => {
     await gambar(profil({ peran: ['dir'], super: true }));
     // Layar Pendapatan (US-58) sudah jadi dan diuji di `halaman/pendapatan.test.tsx`; di sini
     // cukup memastikan menu berpindah layar (judul layar memakai nama panjang mockup).
-    await userEvent.click(screen.getByRole('link', { name: 'Pendapatan: Invoice vs Kas' }));
+    await userEvent.click(
+      screen.getByRole('link', { name: 'Penjualan: Invoice vs Penerimaan Kas' }),
+    );
     expect(
-      await screen.findByRole('heading', { name: 'Pendapatan: Invoice vs Penerimaan Kas' }),
+      await screen.findByRole('heading', { name: 'Penjualan: Invoice vs Penerimaan Kas' }),
     ).toBeInTheDocument();
   });
 

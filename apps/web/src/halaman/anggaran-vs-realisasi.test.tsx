@@ -65,7 +65,7 @@ describe('Anggaran vs Realisasi', () => {
     expect(screen.getByText('80%').dataset.warna).toBe('kuning');
     expect(screen.getAllByText('serapan rendah').length).toBeGreaterThan(0);
     expect(screen.getByText('LABA (RUGI) OPERASIONAL')).toBeInTheDocument();
-    expect(screen.getByText('PENDAPATAN (basis akrual / invoice)')).toBeInTheDocument();
+    expect(screen.getByText('PENJUALAN (basis akrual / invoice)')).toBeInTheDocument();
   });
 
   it('kelompok dapat dibuka untuk melihat akun', async () => {

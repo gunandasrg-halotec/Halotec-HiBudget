@@ -62,7 +62,7 @@ async function bukaTab(peran: string[], isi = true, boleh = true) {
   vi.spyOn(api, 'ambilAnggaranTahunan').mockResolvedValue(dok(isi));
   const ambil = vi.spyOn(api, 'ambilBarisAnggaran').mockResolvedValue(tab(boleh));
   gambarLayar('tahunan', profil({ peran: peran as never }));
-  await userEvent.click(await screen.findByRole('tab', { name: 'Pendapatan' }));
+  await userEvent.click(await screen.findByRole('tab', { name: 'Target Penjualan' }));
   await screen.findByText('Autogate System Sales');
   return ambil;
 }
@@ -75,7 +75,7 @@ describe('Tab Pendapatan', () => {
     expect(ambil).toHaveBeenCalledWith(2027, 'pendapatan');
     const kelompok = screen.getByText('Autogate System Sales').closest('tr')!;
     expect(within(kelompok).getAllByText('550,0')).toHaveLength(2); // Jan dan total
-    const total = screen.getByText('TOTAL PENDAPATAN').closest('tr')!;
+    const total = screen.getByText('TOTAL PENJUALAN').closest('tr')!;
     expect(within(total).getAllByText('650,0')).toHaveLength(2);
     const totalBerkontrak = screen
       .getAllByText('Berkontrak (Contracted Work)')
@@ -109,7 +109,7 @@ describe('Tab Pendapatan', () => {
     await bukaTab(['gaf'], false, false);
     expect(screen.getByLabelText('4-10000 Berkontrak (Contracted Work) Jan')).toBeDisabled();
     expect(
-      screen.queryByRole('button', { name: '+ Tambah akun pendapatan' }),
+      screen.queryByRole('button', { name: '+ Tambah akun penjualan' }),
     ).not.toBeInTheDocument();
     expect(screen.getByText(/Hanya Asisten Manajer Finance/)).toBeInTheDocument();
   });
@@ -134,10 +134,10 @@ describe('Tab Pendapatan', () => {
     const tambah = vi
       .spyOn(api, 'tambahAkunAnggaran')
       .mockResolvedValue([baris('4-20000', 'carry_over', '0.00')]);
-    await userEvent.click(screen.getByRole('button', { name: '+ Tambah akun pendapatan' }));
+    await userEvent.click(screen.getByRole('button', { name: '+ Tambah akun penjualan' }));
     const dialog = screen.getByRole('dialog');
     await userEvent.selectOptions(
-      await within(dialog).findByLabelText('Akun pendapatan dari COA Jurnal'),
+      await within(dialog).findByLabelText('Akun penjualan dari COA Jurnal'),
       '4-20000 — BPA Sales',
     );
     await userEvent.click(within(dialog).getByRole('button', { name: 'Tambah' }));

@@ -196,7 +196,7 @@ function RingkasanTahunan({ year }: { year: number }) {
   const laba = Number(data?.labaSebelumPajak.total ?? 0);
   return (
     <div className="grid gap-3 sm:grid-cols-3">
-      <Kpi polos label="Pendapatan" nilai={juta(pendapatan)} />
+      <Kpi polos label="Penjualan" nilai={juta(pendapatan)} />
       <Kpi polos label="HPP + Operasional" nilai={juta(biaya)} />
       <Kpi polos label="Laba sebelum pajak" nilai={juta(laba)} negatif={laba < 0} />
     </div>

@@ -128,9 +128,9 @@ export function TombolImporExcel({ year }: { year: number }) {
               }}
             />
             <div className="mt-1 text-xs text-redup">
-              Gunakan berkas hasil <b>Ekspor Excel</b>: satu lembar per tab (Pendapatan, HPP, Beban
-              Operasional, Lain-lain), nilai rupiah penuh. Hanya sel Januari–Desember yang dibaca;
-              sel kosong tidak mengubah apa pun.
+              Gunakan berkas hasil <b>Ekspor Excel</b>: satu lembar per tab (Target Penjualan, HPP,
+              Beban Operasional, Lain-lain), nilai rupiah penuh. Hanya sel Januari–Desember yang
+              dibaca; sel kosong tidak mengubah apa pun.
             </div>
           </div>
 

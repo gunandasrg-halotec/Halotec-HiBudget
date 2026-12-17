@@ -21,7 +21,7 @@ export const JENIS_LABA_RUGI: readonly JenisAkun[] = Object.values(JENIS_PER_BAG
 
 /** Kolom "Jenis di HiBudget" pada mockup `P.akun`. */
 export const NAMA_JENIS_AKUN: Record<JenisAkun, string> = {
-  revenue: 'Pendapatan',
+  revenue: 'Penjualan',
   cogs: 'HPP',
   opex: 'Beban Operasional',
   other_income: 'Pendapatan Lain',
