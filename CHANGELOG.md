@@ -5,6 +5,13 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-84 — Istilah "Nilai proyek" di halaman Proyek & Kategori (K-51)
+
+- Kolom, judul dialog, `aria-label`, toast, keterangan, dan catatan kaki memakai "nilai proyek"
+  (bukan "nilai anggaran"); ringkasan Log Audit **baru** ikut ("Mengubah nilai proyek …"), catatan
+  lama tidak diubah. Pemilih "Tahun anggaran" tidak berubah. Kolom "Anggaran kategori" tetap sampai
+  US-89 menghapusnya. Uji penjaga teks: "Nilai anggaran" tidak boleh muncul.
+
 ### US-83 — Hapus "Salin dari tahun lalu"
 
 - API-16 `POST /annual/:year/copy-from` dihapus beserta DTO dan layanan salin; rute lama menjawab

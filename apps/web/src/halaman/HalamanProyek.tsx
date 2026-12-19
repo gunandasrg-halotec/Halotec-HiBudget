@@ -1,12 +1,12 @@
 /**
  * Layar Proyek & Kategori Penjualan (US-15, FR-03, FR-04, K-07, K-09, K-16, K-26) —
  * mengikuti `P.proyek` pada mockup v1.0: catatan Leads/Committed Work, tabel proyek
- * (Kode · Proyek · Mulai · Produk di Jurnal · Akun · Nilai anggaran · Kategori), dan
+ * (Kode · Proyek · Mulai · Produk di Jurnal · Akun · Nilai proyek · Kategori), dan
  * modal "Tambah proyek".
  *
  * US-16 (FR-04a): tabel ringkasan per kategori (nilai proyek terdaftar, belum dirinci per
- * proyek, anggaran kategori) dan kolom nilai anggaran proyek. Mockup tidak punya isian nilai
- * proyek; nilai diisi lewat modal "Nilai anggaran" yang dibuka dari angka di kolom itu
+ * proyek, anggaran kategori) dan kolom nilai proyek. Mockup tidak punya isian nilai
+ * proyek; nilai diisi lewat modal "Nilai proyek" yang dibuka dari angka di kolom itu
  * (lihat DOCS/issues/2026-12-12_isian-nilai-anggaran-proyek.md).
  */
 import { useTahunTerpilih } from '../tataletak/tahun-terpilih';
@@ -112,7 +112,7 @@ export function HalamanProyek() {
       void klien.invalidateQueries({ queryKey: ['baris-anggaran'] });
       tampilkan(
         Number(p.nilai) > 0
-          ? `${p.name}: anggaran ${rp(p.nilai)} dipindahkan ke ${NAMA_KATEGORI[p.category].split(' (')[0]}`
+          ? `${p.name}: nilai proyek ${rp(p.nilai)} dipindahkan ke ${NAMA_KATEGORI[p.category].split(' (')[0]}`
           : `${p.code} dipindahkan ke ${NAMA_KATEGORI[p.category]}`,
       );
     },
@@ -126,7 +126,7 @@ export function HalamanProyek() {
       segarkan();
       setNilaiProyek(null);
       setGalatNilai(null);
-      tampilkan(`Nilai anggaran ${p.code} disimpan`);
+      tampilkan(`Nilai proyek ${p.code} disimpan`);
     },
     onError: (e) => setGalatNilai(pesanGalat(e)),
   });
@@ -162,7 +162,7 @@ export function HalamanProyek() {
     <IsiHalaman>
       <KepalaLayar
         judul="Proyek & Kategori Penjualan"
-        keterangan="Di Jurnal, proyek dimasukkan sebagai produk dan dikelompokkan sebagai kategori produk. Empat kategori penjualan — Carry Over, Berkontrak, Committed Work, dan Leads — ditetapkan di sini per tahun anggaran. Memindahkan proyek antarkategori ikut memindahkan nilai anggarannya."
+        keterangan="Di Jurnal, proyek dimasukkan sebagai produk dan dikelompokkan sebagai kategori produk. Empat kategori penjualan — Carry Over, Berkontrak, Committed Work, dan Leads — ditetapkan di sini per tahun anggaran. Memindahkan proyek antarkategori ikut memindahkan nilai proyeknya."
         aksi={
           bolehUbah ? (
             <Tombol ragam="utama" onClick={bukaTambah}>
@@ -237,7 +237,7 @@ export function HalamanProyek() {
               <th>Mulai</th>
               <th>Produk di Jurnal</th>
               <th>Akun</th>
-              <th className="text-right">Nilai anggaran {tahunIni ?? ''}</th>
+              <th className="text-right">Nilai proyek {tahunIni ?? ''}</th>
               <th>Kategori penjualan {tahunIni ?? ''}</th>
             </tr>
           </thead>
@@ -265,7 +265,7 @@ export function HalamanProyek() {
                   <td className="text-right tabular-nums">
                     {bolehUbah ? (
                       <TombolTautan
-                        aria-label={`Nilai anggaran ${p.code}`}
+                        aria-label={`Nilai proyek ${p.code}`}
                         onClick={() => {
                           setGalatNilai(null);
                           setNilaiProyek({ p, bulan: p.bulan.map((v) => isianRupiah(v)) });
@@ -301,14 +301,14 @@ export function HalamanProyek() {
         </Tabel>
       </BungkusTabel>
       <p className="mt-2 text-xs text-redup">
-        Mengubah kategori memindahkan <b>nilai anggaran proyek</b> dari kategori lama ke kategori
-        baru pada akun yang sama, bulan per bulan. Total target penjualan tidak berubah. Perubahan
+        Mengubah kategori memindahkan <b>nilai proyek</b> dari kategori lama ke kategori
+        baru pada akun yang sama, bulan per bulan. Total nilai proyek tidak berubah. Perubahan
         tercatat di Log Audit.
       </p>
 
       <Modal
         terbuka={nilaiProyek !== null}
-        judul={`Nilai anggaran ${nilaiProyek?.p.code ?? ''} ${tahunIni ?? ''} (Rp)`}
+        judul={`Nilai proyek ${nilaiProyek?.p.code ?? ''} ${tahunIni ?? ''} (Rp)`}
         onTutup={() => setNilaiProyek(null)}
         kaki={
           <>
@@ -323,8 +323,8 @@ export function HalamanProyek() {
           <div className="grid gap-3">
             <p className="text-xs text-redup">
               {nilaiProyek.p.name} · akun {nilaiProyek.p.akun.code} ·{' '}
-              {NAMA_KATEGORI[nilaiProyek.p.category]}. Nilai ini rincian anggaran kategori; ikut
-              berpindah bila kategori proyek diubah.
+              {NAMA_KATEGORI[nilaiProyek.p.category]}. Nilai ini ikut berpindah bila
+              kategori proyek diubah.
             </p>
             {galatNilai ? <Catatan ragam="bahaya">{galatNilai}</Catatan> : null}
             <div className="grid grid-cols-3 gap-2">

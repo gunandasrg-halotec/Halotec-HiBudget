@@ -246,7 +246,7 @@ export class ProyekService {
   }
 
   /**
-   * Mengisi nilai anggaran proyek per bulan (ENT-09). Nilai ini rincian dari anggaran
+   * Mengisi nilai proyek per bulan (ENT-09). Nilai ini rincian dari anggaran
    * kategori × akun — tidak mengubah tab Pendapatan; selisihnya tampil sebagai "belum dirinci
    * per proyek" (FR-04a). Hanya selama dokumen tahunan dapat disunting (BR-02).
    */
@@ -284,7 +284,7 @@ export class ProyekService {
           action: 'proyek.nilai_diubah',
           entity: 'project',
           entityId: id,
-          summary: `Mengubah nilai anggaran proyek ${pt.proyek.code} ${year}: ${total(lama)} → ${total(baru)}${dok ? tandaBerlaku(dok.status) : ''}`,
+          summary: `Mengubah nilai proyek ${pt.proyek.code} ${year}: ${total(lama)} → ${total(baru)}${dok ? tandaBerlaku(dok.status) : ''}`,
           before: Object.fromEntries(lama.map((v, i) => [BULAN_PENDEK[i]!, v.toFixed(2)])),
           after: Object.fromEntries(baru.map((v, i) => [BULAN_PENDEK[i]!, v.toFixed(2)])),
         },

@@ -139,10 +139,17 @@ describe('layar Proyek & Kategori', () => {
     expect(within(total).getByText('1.800.000.000')).toBeInTheDocument();
   });
 
-  it('AMF mengisi nilai anggaran proyek per bulan (US-16)', async () => {
+  it('istilah lama "Nilai anggaran" tidak muncul (US-84, K-51)', async () => {
+    gambarLayar('proyek', profil());
+    await screen.findByRole('button', { name: 'Nilai proyek P-27-01' });
+    expect(document.body.textContent).not.toContain('Nilai anggaran');
+    expect(screen.getByText('Nilai proyek 2027')).toBeInTheDocument();
+  });
+
+  it('AMF mengisi nilai proyek per bulan (US-16)', async () => {
     gambarLayar('proyek', profil());
     const isi = vi.spyOn(api, 'isiNilaiProyek').mockResolvedValue({ ...P1, nilai: '450000000.00' });
-    await userEvent.click(await screen.findByRole('button', { name: 'Nilai anggaran P-27-01' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Nilai proyek P-27-01' }));
     const dialog = screen.getByRole('dialog');
     const jan = within(dialog).getByLabelText('Januari');
     await userEvent.clear(jan);
@@ -157,7 +164,7 @@ describe('layar Proyek & Kategori', () => {
   it('nilai bulan yang tidak sah ditolak sebelum memanggil API', async () => {
     gambarLayar('proyek', profil());
     const isi = vi.spyOn(api, 'isiNilaiProyek');
-    await userEvent.click(await screen.findByRole('button', { name: 'Nilai anggaran P-27-01' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Nilai proyek P-27-01' }));
     const dialog = screen.getByRole('dialog');
     const feb = within(dialog).getByLabelText('Februari');
     await userEvent.clear(feb);
