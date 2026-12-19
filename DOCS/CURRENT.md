@@ -14,7 +14,7 @@ sini tidak berlaku untuk implementasi.
 | Backlog Sprint 11 | `planning/Sprint_11_Backlog_HiBudget.md` | 1.0 | SELESAI — US-73 … US-75 tercatat di `CHANGELOG.md` | 2026-12-14 |
 | Backlog Sprint 12 | `planning/Sprint_12_Backlog_HiBudget.md` | 1.0 | SELESAI — US-76 … US-78 digabung ke `main` lewat PR #65 (connector MCP Jurnal mekari-halotec); menunggu *repository secrets* dan sinkron pertama | 2026-12-17 |
 | Backlog Sprint 13 | `planning/Sprint_13_Backlog_HiBudget.md` | 1.0 | SELESAI — US-79 … US-82 digabung ke `main` lewat PR #68 (istilah penjualan, angka utuh, PPN, potret 31 Desember) | 2026-12-18 |
-| Backlog Sprint 14 | `planning/Sprint_14_Backlog_HiBudget.md` | 1.0 | DRAF — US-83 … US-91 (Target Penjualan satu nilai dari Direktur; rencana bulanan dari nilai proyek; pencapaian, serapan, dan tiga angka Penerimaan Kas; hapus salin tahun lalu; impor Excel per proyek); menunggu konfirmasi K1 … K3 | 2026-12-19 |
+| Backlog Sprint 14 | `planning/Sprint_14_Backlog_HiBudget.md` | 1.0 | BERLAKU — US-83 … US-91 (Target Penjualan satu nilai dari Direktur; rencana bulanan dari nilai proyek; pencapaian, serapan, dan tiga angka Penerimaan Kas; hapus salin tahun lalu; impor Excel per proyek) untuk Claude Code | 2026-12-19 |
 | Panduan connector | `guides/Connector_Mekari_Halotec.md` | — | BERLAKU — MCP Jurnal (connector mekari-halotec): endpoint, autentikasi, batas akses | 2026-12-16 |
 | Aturan perintah sprint | `guides/Aturan_Perintah_Claude_Code.md` | — | BERLAKU — aturan dan templat perintah sprint untuk Claude Code (K-45) | 2026-12-14 |
 | Catatan serah terima | `handover/2026-12-13_catatan-arsitek-sprint-1-9.md` | — | Rangkuman pembangunan dan penerapan Sprint 1–9 dari sesi Claude Code | 2026-12-13 |

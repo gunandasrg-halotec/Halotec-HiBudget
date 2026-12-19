@@ -1,7 +1,7 @@
 # Sprint 14 Backlog — HiBudget: Target Penjualan, Nilai Proyek, dan Pencapaian
 
 **Tanggal** : 2026-12-19 (revisi 16:15) · **Pelaksana** : Claude Code · **Kondisi kode acuan** : `main` terbaru (jalankan `git pull` lebih dulu)
-**Status** : **DRAF — menunggu tiga konfirmasi pemilik produk** (K1 … K3 di bagian "Konfirmasi"). Menggantikan versi PR #69 yang memakai model "nilai proyek = sumber target".
+**Status** : **SIAP DIKERJAKAN** — seluruh pertanyaan dan konfirmasi (K1 … K3) terjawab pemilik produk (19 Des 2026). Menggantikan versi PR #69 yang memakai model "nilai proyek = sumber target".
 **Acuan** : PRD v1.0 rev. 18 (FR-04a, FR-08, FR-12, FR-13, BR-11) · SRS v1.0 rev. 19 (API-07, API-16, API-18, ENT-09, ENT-15, RUL-01, RUL-12, RUL-22, RUL-26, RUL-27) · K-26, K-35, K-51, K-53, K-54 · Sprint 13 (US-79)
 **Cara kerja** : mengikuti `Backlog_dan_Sprint_HiBudget_v1.0.md`; K-45 (tiap US satu commit, satu sprint satu PR)
 
@@ -35,12 +35,11 @@ Target Penjualan menjadi satu angka dari Direktur; rencana bulanan Laba Rugi dan
 12. Versi dokumen lama **tetap seperti saat dibuat**; perubahan nilai proyek hanya memperbarui dokumen yang sedang dipakai.
 13. Impor Excel lembar penjualan: baris tidak sah atau kategori berbeda dari kategori proyek menolak **seluruh lembar**.
 14. Pengosongan data penjualan lama hanya untuk dokumen draf (2027), tanpa arsip: sistem belum live dan datanya data uji. Diterapkan sekarang, sekaligus, satu PR.
+15. **Invoice terhadap nilai proyek** dihitung untuk proyek yang tertaut produk Jurnal (Carry Over dan Berkontrak). Committed Work dan Leads tampil "belum tertaut ke Jurnal" karena belum punya invoice.
+16. **Leads tidak masuk** rencana penjualan Laba Rugi dan Anggaran Kas; Carry Over, Berkontrak, dan Committed Work masuk.
+17. Pencapaian tingkat (b) (dengan Committed Work) adalah angka utama; tingkat (c) (dengan Leads) tampil sebagai "potensi" tanpa memengaruhi angka lain.
 
-## Konfirmasi (default dipakai bila tidak dijawab)
-- **K1 — Invoice terhadap nilai proyek, kategori mana?** Permintaan menyebut Committed dan Berkontrak. Committed Work belum ditautkan ke produk Jurnal sehingga belum punya invoice, sedangkan Carry Over tertaut dan punya invoice. **Default:** dihitung untuk proyek yang tertaut produk Jurnal (Carry Over dan Berkontrak); Committed Work tampil "belum tertaut ke Jurnal".
-- **K2 — Leads di Laba Rugi dan Anggaran Kas.** **Default:** Leads **tidak** masuk rencana penjualan Laba Rugi dan Anggaran Kas (konsisten dengan keputusan 5); Carry Over, Berkontrak, Committed Work masuk.
-- **K3 — Tingkat (c) dengan Leads.** **Default:** tingkat (b) adalah angka pencapaian utama; tingkat (c) tampil sebagai "potensi" tanpa memengaruhi angka lain.
-
+## Asumsi
 Nilai proyek dianggap **tanpa PPN** agar dapat dibandingkan langsung dengan target dan dengan penjualan tanpa PPN (K-54).
 
 ## Ringkasan
@@ -111,7 +110,7 @@ Urutan disengaja: US-83 dan US-84 mengganti teks lebih dulu; US-85 dan US-86 men
 
 **Kriteria penerimaan**
 1. Baris penjualan pada dokumen tahunan (akun penjualan × kategori × bulan) menjadi **proyeksi** dari nilai proyek (ENT-09), ditulis ulang **dari awal** (bukan penambahan selisih) dalam transaksi yang sama setiap kali nilai, kategori, atau akun proyek berubah.
-2. Kategori yang diproyeksikan: Carry Over, Berkontrak, Committed Work. **Leads tidak diproyeksikan** (K2).
+2. Kategori yang diproyeksikan: Carry Over, Berkontrak, Committed Work. **Leads tidak diproyeksikan** (keputusan 16).
 3. Tidak ada jalur lain yang menulis baris penjualan: ketik langsung di tab dihapus; impor Excel lewat US-90.
 4. Pembaca baris itu (Laba Rugi, RUL-01/BR-11; Anggaran Kas B2; Anggaran vs Realisasi; Penjualan; Dasbor; ekspor) **tidak berubah perilakunya**; yang berubah hanya sumbernya.
 5. RUL-12 (B2 membandingkan Σ nilai invoice direncanakan dengan "target penjualan kategori") menjadi perbandingan dengan **nilai proyek kategori**; teks layar dan pesan diganti ("nilai proyek kategori", bukan "target penjualan kategori").
@@ -156,7 +155,7 @@ Urutan disengaja: US-83 dan US-84 mengganti teks lebih dulu; US-85 dan US-86 men
 4. Varians bulanan memakai **rencana proyek bulan itu** (proyeksi US-86) sebagai pembanding.
 
 **C. Invoice terhadap nilai proyek** (laporan Penjualan: Invoice vs Penerimaan Kas)
-5. Per proyek yang tertaut ke produk Jurnal (K-16): Σ invoice tanpa PPN ÷ nilai proyek, plus ringkasan per kategori. Berlaku untuk Carry Over dan Berkontrak (K1). Proyek yang belum tertaut, termasuk Committed Work dan Leads, tampil "belum tertaut ke Jurnal".
+5. Per proyek yang tertaut ke produk Jurnal (K-16): Σ invoice tanpa PPN ÷ nilai proyek, plus ringkasan per kategori. Berlaku untuk Carry Over dan Berkontrak (keputusan 15). Proyek yang belum tertaut, termasuk Committed Work dan Leads, tampil "belum tertaut ke Jurnal".
 
 **D. Penerimaan Kas tiga angka** (Dasbor dan laporan Penjualan)
 6. Tiga angka terpisah: **(1)** penerimaan kas dari invoice yang terbit tahun berjalan, **(2)** penerimaan kas dari invoice yang terbit tahun lalu, **(3)** total. Pemisahan tahun ini / tahun lalu sudah ada di perhitungan Dasbor (RUL-27) dan dipakai ulang.
@@ -231,7 +230,6 @@ Urutan disengaja: US-83 dan US-84 mengganti teks lebih dulu; US-85 dan US-86 men
 ## Catatan untuk arsitek
 - **Mockup belum diperbarui** (K-01: mockup acuan utama). Sampai diperbarui, backlog ini menjadi acuan dan perbedaan dicatat di `DOCS/issues/`. Layar yang perlu diubah di mockup: tab Target Penjualan (`revTab`), Proyek & Kategori (`P.proyek`, form Tambah proyek), kartu pencapaian di Dasbor, laporan Penjualan.
 - PRD: FR-04a, FR-08, FR-12, FR-13, BR-11. SRS: API-07, API-16 (dihapus), API-18, ENT-09, ENT-15, RUL-01, RUL-12, RUL-22, RUL-26, RUL-27, hak peran (SRS §6.2: Direktur mengisi target; Asisten Manajer Finance, Manager GAF, Direktur mengubah nilai proyek). Keputusan baru (nomor oleh arsitek) menggantikan K-26 bagian "nilai proyek adalah rincian anggaran kategori", dan menyesuaikan K-54 (serapan terhadap target tahunan).
-- Setelah K1 … K3 terjawab, status backlog dinaikkan menjadi SIAP DIKERJAKAN.
 
 ## Templat perintah (K-45)
 
