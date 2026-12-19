@@ -37,6 +37,10 @@ export interface DataLaporan {
   tahun: number;
   /** Dokumen anggaran yang dipakai (berlaku, selain itu versi terbaru). */
   dokumen: { id: string; version: number; status: string };
+  /** US-88 — Target Penjualan tahunan dokumen itu (tanpa PPN); `null` = belum diisi. */
+  target: D | null;
+  /** Id tahun anggaran (untuk nilai proyek). */
+  fiscalYearId: string;
   gerbang: GerbangRealisasi;
   /** Anggaran akun laba rugi; akun penjualan dijumlah atas seluruh kategori (BR-11). */
   anggaran: AkunBulan[];
@@ -131,6 +135,8 @@ export class DataLaporanService {
     return {
       tahun: tahun.year,
       dokumen: { id: dok.id, version: dok.version, status: dok.status },
+      target: dok.salesTarget,
+      fiscalYearId: tahun.id,
       gerbang,
       anggaran: susun(baris),
       realisasi: susun(real),

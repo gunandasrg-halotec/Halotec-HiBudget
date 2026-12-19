@@ -364,6 +364,8 @@ model AnggaranTahunan {
   closedAt       DateTime?             @map("closed_at") @db.Timestamptz(3)
   closedBy       String?               @map("closed_by") @db.Uuid
   reopenedReason String?               @map("reopened_reason")
+  /// US-85 (K-53, K-55) — Target Penjualan tahun itu: satu nilai tanpa PPN dari Direktur; kosong = belum diisi.
+  salesTarget    Decimal?              @map("sales_target") @db.Decimal(18, 2)
   createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
   createdBy      String?               @map("created_by") @db.Uuid

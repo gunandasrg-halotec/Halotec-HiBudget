@@ -148,6 +148,11 @@ export function minta(l: Lingkungan, kukiSesi: string[]) {
         .patch(JALUR(j))
         .set('Cookie', kukiSesi)
         .send(b ?? {}),
+    put: (j: string, b?: object) =>
+      s()
+        .put(JALUR(j))
+        .set('Cookie', kukiSesi)
+        .send(b ?? {}),
     delete: (j: string) => s().delete(JALUR(j)).set('Cookie', kukiSesi),
   };
 }

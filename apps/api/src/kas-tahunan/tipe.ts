@@ -24,10 +24,10 @@ export interface BarisKas extends DeretKas {
   refId: string | null;
 }
 
-/** RUL-12 — rencana invoice satu kategori dibanding target penjualannya (US-37). */
+/** RUL-12 — rencana invoice satu kategori dibanding nilai proyek kategori itu (US-37). */
 export interface RekonsiliasiKategori {
   kategori: KategoriPendapatan;
-  /** Σ `annual_budget_line.amount` kategori itu, seluruh bulan. */
+  /** Σ nilai proyek (ENT-09) kategori itu, seluruh bulan (US-86). Nama `anggaran` dipertahankan agar bentuk API tetap. */
   anggaran: string;
   /** Σ `planned_invoice.amount` kategori itu. */
   rencana: string;

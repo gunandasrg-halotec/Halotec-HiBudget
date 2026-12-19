@@ -9,8 +9,8 @@ import {
   Cip,
   type RagamBilah,
 } from '../../komponen';
-import { warnaSerapan } from '@hibudget/shared';
-import { BULAN_PENDEK } from '@hibudget/shared';
+import { BULAN_PENDEK, warnaSerapan } from '@hibudget/shared';
+import { BlokPencapaian } from '../BlokPencapaian';
 import { GrafikBatang, Legenda } from './Grafik';
 import { Bagian, Grid, WARNA, angka, tampilPersen, tampilRp } from './pembantu';
 
@@ -35,7 +35,6 @@ function Bilah({ rasio, label }: { rasio: number | null; label: string }) {
 
 function BarisKategori({ k, ada }: { k: KategoriDasbor; ada: boolean }) {
   const meta = NAMA_KATEGORI[k.kategori];
-  const anggaran = Number(k.anggaran);
   return (
     <div className="border-b border-garis2 py-2.25" data-kategori={k.kategori}>
       <div className="flex flex-col gap-0.5">
@@ -46,27 +45,21 @@ function BarisKategori({ k, ada }: { k: KategoriDasbor; ada: boolean }) {
           />
           <b>{meta.nama}</b>
         </span>
-        <span className="text-[11px] text-redup">Anggaran {tampilRp(k.anggaran)}</span>
+        <span className="text-[11px] text-redup">
+          {k.kategori === 'leads'
+            ? 'Nilai proyek Leads tidak masuk rencana'
+            : `Rencana (nilai proyek) ${tampilRp(k.anggaran)}`}
+        </span>
       </div>
-      {ada && anggaran > 0 && k.invoice !== null && k.kas !== null ? (
-        <div className="mt-1.5 grid grid-cols-[62px_1fr_92px] items-center gap-2 text-xs">
+      {ada && k.invoice !== null && k.kas !== null ? (
+        <div className="mt-1.5 grid grid-cols-[62px_1fr] items-center gap-2 text-xs">
           <span>Invoice</span>
-          <BilahKemajuan persen={(k.rasioInvoice ?? 0) * 100} label={`Invoice ${meta.nama}`} />
-          <span className="text-right tabular-nums">
-            {tampilRp(k.invoice)} · {tampilPersen(k.rasioInvoice)}
-          </span>
+          <span className="text-right tabular-nums">{tampilRp(k.invoice)}</span>
           <span>Kas</span>
-          <BilahKemajuan persen={(k.rasioKas ?? 0) * 100} label={`Kas ${meta.nama}`} ragam="ok" />
-          <span className="text-right tabular-nums">
-            {tampilRp(k.kas)} · {tampilPersen(k.rasioKas)}
-          </span>
+          <span className="text-right tabular-nums">{tampilRp(k.kas)}</span>
         </div>
       ) : (
-        <div className="mt-1 text-[11px] text-redup">
-          {anggaran <= 0
-            ? 'Tidak ada anggaran pada periode ini.'
-            : 'Belum ada realisasi pada periode ini.'}
-        </div>
+        <div className="mt-1 text-[11px] text-redup">Belum ada realisasi pada periode ini.</div>
       )}
     </div>
   );
@@ -84,15 +77,15 @@ export function BagianPendapatan({ d, pergiKe }: { d: Dasbor; pergiKe: (kunci: s
     <Bagian
       judul={
         <>
-          Penjualan — anggaran vs realisasi <Cip ragam="info">Sumber: Jurnal</Cip>
+          Penjualan — target, rencana, dan realisasi <Cip ragam="info">Sumber: Jurnal</Cip>
         </>
       }
     >
       <Grid kolom="g4">
         <Kpi
-          label="Target penjualan"
-          nilai={tampilRp(p.anggaranPeriode)}
-          keterangan={`${d.periode.label} · status dokumen ${d.dokumen.status}`}
+          label="Target Penjualan tahunan"
+          nilai={p.target === null ? 'Target belum diisi' : tampilRp(p.target)}
+          keterangan={`Rencana penjualan ${d.periode.label}: ${tampilRp(p.anggaranPeriode)} (nilai proyek) · status dokumen ${d.dokumen.status}`}
         />
         <Kpi
           label={
@@ -104,9 +97,9 @@ export function BagianPendapatan({ d, pergiKe }: { d: Dasbor; pergiKe: (kunci: s
           keterangan={
             ada ? (
               <>
-                {tampilPersen(p.rasioPendapatan)} dari target (penjualan tanpa PPN{' '}
-                {tampilRp(p.pendapatanTanpaPpn)}) · PPN {tampilRp(p.pajak)} · invoice yang terbit
-                pada periode ini, termasuk PPN
+                Serapan tahunan {tampilPersen(p.rasioPendapatan)} dari target (penjualan tanpa PPN
+                year-to-date {tampilRp(p.penjualanTanpaPpnYtd)}) · periode ini tanpa PPN{' '}
+                {tampilRp(p.pendapatanTanpaPpn)} · PPN {tampilRp(p.pajak)}
                 <Bilah rasio={p.rasioPendapatan} label="Serapan penjualan" />
               </>
             ) : (
@@ -124,8 +117,13 @@ export function BagianPendapatan({ d, pergiKe }: { d: Dasbor; pergiKe: (kunci: s
           keterangan={
             ada ? (
               <>
-                Pembayaran invoice <b>tahun lalu</b> {tampilRp(p.omzetTahunLalu)} · invoice{' '}
-                <b>tahun ini</b> {tampilRp(p.omzetTahunIni)}
+                <div>
+                  (1) dari invoice terbit <b>tahun berjalan</b>: {tampilRp(p.omzetTahunIni)}
+                </div>
+                <div>
+                  (2) dari invoice terbit <b>tahun lalu</b>: {tampilRp(p.omzetTahunLalu)}
+                </div>
+                <div>(3) total: {tampilRp(p.omzet)}</div>
                 <div
                   className="mt-1.5 flex h-2 overflow-hidden rounded-[5px] bg-[#e2e9f2]"
                   role="img"
@@ -170,12 +168,18 @@ export function BagianPendapatan({ d, pergiKe }: { d: Dasbor; pergiKe: (kunci: s
         />
       </Grid>
 
+      {d.pencapaian ? (
+        <div className="mt-3.5">
+          <BlokPencapaian data={d.pencapaian} tahun={d.tahun} />
+        </div>
+      ) : null}
+
       <Grid kolom="g21" className="mt-3.5">
         <Kartu className="mb-0">
           <KepalaKartu
             judul={
               <>
-                Penjualan per bulan: anggaran, invoice, kas <Cip>Rp</Cip>
+                Penjualan per bulan: rencana, invoice, kas <Cip>Rp</Cip>
               </>
             }
           />
@@ -184,7 +188,7 @@ export function BagianPendapatan({ d, pergiKe }: { d: Dasbor; pergiKe: (kunci: s
               judul="Penjualan per bulan"
               label={label}
               deret={[
-                { nama: 'Anggaran', warna: WARNA.anggaran, data: nilai(p.anggaran) },
+                { nama: 'Rencana (nilai proyek)', warna: WARNA.anggaran, data: nilai(p.anggaran) },
                 { nama: 'Penjualan (invoice)', warna: WARNA.gelap, data: nilai(p.invoice) },
                 { nama: 'Kas — invoice tahun ini', warna: WARNA.merek, data: nilai(p.kasIni) },
                 { nama: 'Kas — invoice tahun lalu', warna: WARNA.abu, data: nilai(p.kasLalu) },
@@ -192,7 +196,7 @@ export function BagianPendapatan({ d, pergiKe }: { d: Dasbor; pergiKe: (kunci: s
             />
             <Legenda
               item={[
-                { nama: 'Target penjualan', warna: WARNA.anggaran },
+                { nama: 'Rencana penjualan (nilai proyek)', warna: WARNA.anggaran },
                 { nama: 'Penjualan: invoice terbit (akrual)', warna: WARNA.gelap },
                 { nama: 'Kas: pembayaran invoice tahun ini', warna: WARNA.merek },
                 {
@@ -231,8 +235,8 @@ export function BagianPendapatan({ d, pergiKe }: { d: Dasbor; pergiKe: (kunci: s
                 <span className="num tabular-nums">{tampilRp(p.omzetTahunLalu)}</span>
               </div>
               <div className="mt-0.75 text-[11px] text-redup">
-                Penjualannya sudah diakui tahun lalu, jadi tidak masuk target penjualan tahun ini —
-                tetapi termasuk penerimaan kas.
+                Penjualannya sudah diakui tahun lalu, jadi tidak masuk penjualan tahun ini — tetapi
+                termasuk penerimaan kas.
               </div>
             </div>
             <div className="mt-2 text-[11px] text-redup">

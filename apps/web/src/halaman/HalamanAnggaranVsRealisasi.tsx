@@ -152,7 +152,7 @@ export function TabelAvr({ data }: { data: LaporanAvr }) {
           <tr>
             <th>Kode</th>
             <th>Akun</th>
-            <th className="text-right">Anggaran</th>
+            <th className="text-right">Anggaran / rencana</th>
             <th className="text-right">Realisasi</th>
             <th className="text-right">Varians</th>
             <th>Serapan</th>
@@ -169,6 +169,25 @@ export function TabelAvr({ data }: { data: LaporanAvr }) {
             nama={data.pendapatan.total.nama}
             tebal
           />
+          <Baris ragam="jumlah">
+            <td />
+            <td>
+              <b>Serapan penjualan tahunan</b>{' '}
+              <span className="text-xs text-redup">
+                (penjualan tanpa PPN year-to-date ÷ Target Penjualan)
+              </span>
+            </td>
+            <SelNilai nilai={data.serapanPenjualan.target ?? '—'} />
+            <SelNilai nilai={data.serapanPenjualan.realisasiYtd ?? '—'} />
+            <td />
+            <td>
+              {data.serapanPenjualan.target === null ? (
+                <span className="text-redup">Target belum diisi</span>
+              ) : (
+                <Serapan rasio={data.serapanPenjualan.rasio} label="Serapan penjualan tahunan" />
+              )}
+            </td>
+          </Baris>
           {blok('hpp', 'HARGA POKOK PENJUALAN (HPP)')}
           {blok('opex', 'BEBAN OPERASIONAL')}
           <BarisAngka

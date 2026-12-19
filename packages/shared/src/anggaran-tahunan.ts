@@ -34,6 +34,8 @@ export const NAMA_STATUS_TAMPIL: Record<StatusTampilTahunan, string> = {
 /** Hak pengguna atas dokumen anggaran tahunan (API-11 "hak pengguna atasnya"). */
 export interface HakAnggaranTahunan {
   isi: boolean;
+  /** US-85 — mengisi Target Penjualan (Direktur, selama dokumen draf atau berlaku). */
+  isiTarget: boolean;
   ajukan: boolean;
   setujui: boolean;
   tutup: boolean;
@@ -53,6 +55,7 @@ export function hakAnggaranTahunan(
   const boleh = (k: Parameters<typeof bolehKemampuan>[2]) => bolehKemampuan(peran, superUser, k);
   return {
     isi: boleh('isi_anggaran_tahunan') && (status === 'draf' || status === 'berlaku'),
+    isiTarget: boleh('isi_target_penjualan') && (status === 'draf' || status === 'berlaku'),
     ajukan: boleh('ajukan_dokumen') && status === 'draf',
     setujui: bolehMemutuskanTahapTahunan(
       peran,

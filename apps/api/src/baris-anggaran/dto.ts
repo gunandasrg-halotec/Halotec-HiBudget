@@ -25,15 +25,6 @@ export class DtoUbahBaris extends createZodDto(skemaUbahBaris) {}
 export const skemaTambahAkun = z.object({ accountId: z.string().uuid() });
 export class DtoTambahAkun extends createZodDto(skemaTambahAkun) {}
 
-/** API-16 — salin dari anggaran atau realisasi tahun lalu (US-25, FR-12). */
-export const skemaSalin = z.object({
-  sumber: z.enum(['anggaran', 'realisasi']),
-  timpa: z.literal(true, {
-    errorMap: () => ({ message: 'Konfirmasi penimpaan nilai wajib (timpa: true).' }),
-  }),
-});
-export class DtoSalin extends createZodDto(skemaSalin) {}
-
 /** US-67 — impor Excel anggaran tahunan: berkas `.xlsx` dikirim sebagai base64. */
 export const skemaImporExcel = z.object({
   isi: z.string().min(1, 'Berkas kosong.'),

@@ -19,6 +19,8 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { galat } from '../galat.js';
 import { NOL, bulanDari, dokumenTahun } from './nilai-proyek.js';
+import { bangunUlangProyeksi } from './proyeksi.js';
+import { hitungPencapaian, type Pencapaian } from './pencapaian.js';
 import { pastikanDapatDisunting, tandaBerlaku } from '../anggaran-tahunan/penyesuaian.js';
 
 export interface Aktor {
@@ -43,16 +45,16 @@ export interface RingkasanProyek {
 export interface RingkasanKategori {
   category: KategoriPendapatan;
   jumlahProyek: number;
-  /** Jumlah nilai proyek terdaftar. */
+  /** Jumlah nilai proyek terdaftar (bukan target; US-89). */
   nilaiProyek: string;
-  /** Anggaran kategori − nilai proyek terdaftar. */
-  belumDirinci: string;
-  /** Jumlah target penjualan kategori pada dokumen tahunan (ENT-15). */
-  anggaranKategori: string;
 }
 
 export interface DaftarProyek {
   tahun: number | null;
+  /** US-88 — Target Penjualan tahun itu (tanpa PPN); `null` = belum diisi. */
+  target: string | null;
+  /** US-88 A — pencapaian nilai proyek bertingkat terhadap target. */
+  pencapaian: Pencapaian;
   proyek: RingkasanProyek[];
   ringkasan: RingkasanKategori[];
 }
@@ -83,34 +85,44 @@ export class ProyekService {
 
   async daftar(year?: number): Promise<DaftarProyek> {
     const tahun = await this.tahunDari(year);
-    if (!tahun) return { tahun: year ?? null, proyek: [], ringkasan: [] };
+    if (!tahun) {
+      return {
+        tahun: year ?? null,
+        target: null,
+        pencapaian: hitungPencapaian(null, {}),
+        proyek: [],
+        ringkasan: [],
+      };
+    }
     const baris = await this.prisma.proyekTahun.findMany({
       where: { fiscalYearId: tahun.id },
       include: { proyek: { include: { akunPendapatan: true } }, anggaran: true },
       orderBy: { proyek: { code: 'asc' } },
     });
     const dok = await dokumenTahun(this.prisma, tahun.id);
-    const perKategori = dok
-      ? await this.prisma.barisAnggaranTahunan.groupBy({
-          by: ['category'],
-          where: { annualBudgetId: dok.id, category: { not: null } },
-          _sum: { amount: true },
-        })
-      : [];
+    const nilaiKategori = Object.fromEntries(
+      KATEGORI_PENDAPATAN.map((k) => [
+        k,
+        baris
+          .filter((b) => b.category === k)
+          .flatMap((b) => b.anggaran)
+          .reduce((s, a) => s.add(a.amount), NOL),
+      ]),
+    ) as Record<KategoriPendapatan, Prisma.Decimal>;
+    const pencapaian = hitungPencapaian(dok?.salesTarget ?? null, nilaiKategori);
     const ringkasan = KATEGORI_PENDAPATAN.map((k) => {
       const milik = baris.filter((b) => b.category === k);
       const nilaiProyek = milik.flatMap((b) => b.anggaran).reduce((s, a) => s.add(a.amount), NOL);
-      const anggaran = perKategori.find((p) => p.category === k)?._sum.amount ?? NOL;
       return {
         category: k,
         jumlahProyek: milik.length,
         nilaiProyek: nilaiProyek.toFixed(2),
-        belumDirinci: anggaran.sub(nilaiProyek).toFixed(2),
-        anggaranKategori: anggaran.toFixed(2),
       };
     });
     return {
       tahun: tahun.year,
+      target: pencapaian.target,
+      pencapaian,
       ringkasan,
       proyek: baris.map((b) => ({
         id: b.proyek.id,
@@ -152,6 +164,8 @@ export class ProyekService {
       category: KategoriPendapatan;
       revenueAccountId: string;
       jurnalProductName?: string | null;
+      /** US-89 — nilai proyek per bulan; kosong = 0. */
+      bulan?: string[];
     },
     aktor: Aktor,
   ): Promise<RingkasanProyek> {
@@ -174,7 +188,20 @@ export class ProyekService {
             create: { fiscalYearId: tahun.id, category: masukan.category, updatedBy: aktor.id },
           },
         },
+        include: { perTahun: true },
       });
+      const nilaiAwal = (masukan.bulan ?? []).map((v) => new Prisma.Decimal(v));
+      if (nilaiAwal.some((v) => !v.isZero())) {
+        const pt = proyek.perTahun[0]!;
+        await trx.barisAnggaranProyek.createMany({
+          data: nilaiAwal.map((amount, i) => ({
+            projectYearId: pt.id,
+            month: i + 1,
+            amount,
+            updatedBy: aktor.id,
+          })),
+        });
+      }
       await this.audit.catat(
         {
           actorUserId: aktor.id,
@@ -189,10 +216,12 @@ export class ProyekService {
             category: masukan.category,
             year: masukan.year,
             jurnalProductName: proyek.jurnalProductName,
+            nilaiProyek: nilaiAwal.reduce((t, v) => t.add(v), NOL).toFixed(2),
           },
         },
         trx,
       );
+      await bangunUlangProyeksi(trx, tahun.id, aktor.id);
       return proyek.id;
     });
     return this.satu(id, masukan.year);
@@ -241,14 +270,23 @@ export class ProyekService {
         },
         trx,
       );
+      // US-86: akun baru memindahkan nilai proyek ke akun itu; hanya dokumen yang masih dapat
+      // disunting yang ditulis ulang, versi terkunci tetap seperti saat dibuat.
+      if (perubahan.revenueAccountId && perubahan.revenueAccountId !== lama.revenueAccountId) {
+        const tahunProyek = await trx.proyekTahun.findMany({
+          where: { projectId: id },
+          select: { fiscalYearId: true },
+        });
+        for (const t of tahunProyek) await bangunUlangProyeksi(trx, t.fiscalYearId, aktor.id);
+      }
     });
     return this.satu(id);
   }
 
   /**
-   * Mengisi nilai anggaran proyek per bulan (ENT-09). Nilai ini rincian dari anggaran
-   * kategori × akun — tidak mengubah tab Pendapatan; selisihnya tampil sebagai "belum dirinci
-   * per proyek" (FR-04a). Hanya selama dokumen tahunan dapat disunting (BR-02).
+   * Mengisi nilai proyek per bulan (ENT-09). Nilai ini sumber rencana penjualan bulanan
+   * (US-86): proyeksinya ditulis ulang pada transaksi yang sama. Hanya selama dokumen tahunan
+   * dapat disunting (BR-02).
    */
   async isiNilai(
     id: string,
@@ -277,6 +315,8 @@ export class ProyekService {
           update: { amount: baru[i]!, updatedBy: aktor.id },
         });
       }
+      // US-86: rencana penjualan ditulis ulang dari nilai proyek (transaksi yang sama).
+      await bangunUlangProyeksi(trx, tahun.id, aktor.id);
       await this.audit.catat(
         {
           actorUserId: aktor.id,
@@ -284,7 +324,7 @@ export class ProyekService {
           action: 'proyek.nilai_diubah',
           entity: 'project',
           entityId: id,
-          summary: `Mengubah nilai anggaran proyek ${pt.proyek.code} ${year}: ${total(lama)} → ${total(baru)}${dok ? tandaBerlaku(dok.status) : ''}`,
+          summary: `Mengubah nilai proyek ${pt.proyek.code} ${year}: ${total(lama)} → ${total(baru)}${dok ? tandaBerlaku(dok.status) : ''}`,
           before: Object.fromEntries(lama.map((v, i) => [BULAN_PENDEK[i]!, v.toFixed(2)])),
           after: Object.fromEntries(baru.map((v, i) => [BULAN_PENDEK[i]!, v.toFixed(2)])),
         },

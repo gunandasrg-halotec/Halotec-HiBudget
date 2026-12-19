@@ -7,7 +7,7 @@
  * `selaraskanStatusTahun` sudah disiapkan agar status tahun selalu mengikuti dokumennya.
  */
 import { Injectable, NotFoundException } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import {
   hakAnggaranTahunan,
   statusTahunDariDokumen,
@@ -19,6 +19,8 @@ import {
   type StatusTampilTahunan,
 } from '@hibudget/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { AuditService } from '../audit/audit.service.js';
+import { pastikanDapatDisunting, tandaBerlaku } from './penyesuaian.js';
 import { galat } from '../galat.js';
 
 type Klien = Prisma.TransactionClient | PrismaService;
@@ -41,6 +43,8 @@ export interface RingkasanAnggaranTahunan {
   catatanBukaKembali: string | null;
   /** Alasan penolakan terakhir, selama dokumen kembali berstatus draf (US-29, BR-07). */
   catatanTolak: string | null;
+  /** US-85 — Target Penjualan tahun itu (string desimal, tanpa PPN); `null` = belum diisi. */
+  targetPenjualan: string | null;
   hak: HakAnggaranTahunan;
   /** Cakupan pengisian pengguna; baris akun di luar cakupan terkunci (K-15, SRS-S05). */
   cakupan: KodeCakupan;
@@ -71,7 +75,10 @@ export async function selaraskanStatusTahun(
 
 @Injectable()
 export class AnggaranTahunanService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+  ) {}
 
   /** Dokumen yang sedang dipakai: versi berlaku bila ada, selain itu versi terbaru. */
   async dokumen(year: number) {
@@ -113,8 +120,46 @@ export class AnggaranTahunanService {
       ditutup: dok.closedAt?.toISOString() ?? null,
       catatanBukaKembali: dok.reopenedReason,
       catatanTolak: tolak?.reason ?? null,
+      targetPenjualan: dok.salesTarget?.toFixed(2) ?? null,
       hak: hakAnggaranTahunan(penonton.peran, penonton.super, dok.status, gaf),
       cakupan: penonton.cakupan,
     };
+  }
+
+  /**
+   * US-85 — mengisi atau mengubah Target Penjualan (satu nilai per tahun, tanpa PPN, K-53).
+   * Hanya selama dokumen dapat disunting (BR-02); perubahan tercatat di Log Audit dengan
+   * penanda versi berlaku. `null` mengosongkan target ("Target belum diisi").
+   */
+  async ubahTarget(
+    year: number,
+    nilai: string | null,
+    aktor: { id: string; peran: KodePeran | null },
+  ): Promise<string | null> {
+    const { dok } = await this.dokumen(year);
+    pastikanDapatDisunting(dok, year);
+    const baru = nilai === null ? null : new Prisma.Decimal(nilai);
+    const lama = dok.salesTarget;
+    const teks = (d: Prisma.Decimal | null) => d?.toFixed(2) ?? 'belum diisi';
+    await this.prisma.$transaction(async (trx) => {
+      await trx.anggaranTahunan.update({
+        where: { id: dok.id },
+        data: { salesTarget: baru, updatedBy: aktor.id },
+      });
+      await this.audit.catat(
+        {
+          actorUserId: aktor.id,
+          actorRole: aktor.peran,
+          action: 'anggaran_tahunan.target_penjualan_diubah',
+          entity: 'annual_budget',
+          entityId: dok.id,
+          summary: `Mengubah Target Penjualan ${year} versi ${dok.version}: ${teks(lama)} → ${teks(baru)}${tandaBerlaku(dok.status)}`,
+          before: { targetPenjualan: lama?.toFixed(2) ?? null },
+          after: { targetPenjualan: baru?.toFixed(2) ?? null },
+        },
+        trx,
+      );
+    });
+    return baru?.toFixed(2) ?? null;
   }
 }

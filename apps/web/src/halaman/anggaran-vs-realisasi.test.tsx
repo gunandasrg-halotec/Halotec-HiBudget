@@ -28,11 +28,18 @@ function laporan(sisa: Partial<LaporanAvr> = {}): LaporanAvr {
     status: 'sebagian',
     sebab: 'Realisasi baru tersedia sampai Februari.',
     memoPpn: { pajak: '11000000.00', totalInvoice: '111000000.00' },
+    serapanPenjualan: {
+      target: '4000000000.00',
+      realisasiYtd: '400000000.00',
+      rasio: 0.1,
+      warna: 'merah',
+      peringatan: true,
+    },
     pendapatan: {
       akun: [
-        b('4-10000', 'Autogate System Sales', { serapan: 0.8, warna: 'kuning', peringatan: false }),
+        b('4-10000', 'Autogate System Sales', { serapan: null, warna: null, peringatan: false }),
       ],
-      total: b('', 'TOTAL PENDAPATAN'),
+      total: b('', 'TOTAL PENDAPATAN', { serapan: null, warna: null, peringatan: false }),
     },
     hpp: {
       kelompok: [{ ...b('PURCH', 'Purchasing'), akun: [b('5-10100', 'Pembelian Barang')] }],
@@ -63,7 +70,7 @@ describe('Anggaran vs Realisasi', () => {
     await buka();
     expect(screen.getByRole('heading', { name: 'Anggaran vs Realisasi' })).toBeInTheDocument();
     expect(screen.getByText('Realisasi baru tersedia sampai Februari.')).toBeInTheDocument();
-    expect(screen.getByText('80%').dataset.warna).toBe('kuning');
+    expect(screen.getByText('10%').dataset.warna).toBe('merah');
     expect(screen.getAllByText('serapan rendah').length).toBeGreaterThan(0);
     expect(screen.getByText('LABA (RUGI) OPERASIONAL')).toBeInTheDocument();
     expect(screen.getByText('Memo: PPN atas penjualan')).toBeInTheDocument();

@@ -22,12 +22,15 @@ describe('hitungPendapatan (FR-47, RUL-21, RUL-26, RUL-27)', () => {
     kasIni: dua({ 1: 30, 2: 40 }),
     kasLalu: dua({ 1: 50, 2: 10 }),
     piutangAwal: d(200),
+    target: d(1200) as Prisma.Decimal | null,
   };
-  it('anggaran periode penuh, realisasi hanya bulan tersedia', () => {
+  it('rencana periode penuh, realisasi hanya bulan tersedia; serapan year-to-date ÷ target tahunan (US-88 B)', () => {
     const h = hitungPendapatan(dasar);
     expect(h.anggaranPeriode).toBe('600.00');
     expect(h.pendapatan).toBe('140.00');
-    expect(h.rasioPendapatan).toBeCloseTo(140 / 600);
+    expect(h.target).toBe('1200.00');
+    expect(h.penjualanTanpaPpnYtd).toBe('140.00');
+    expect(h.rasioPendapatan).toBeCloseTo(140 / 1200);
     expect(h.invoice).toEqual(['80.00', '60.00', null, null, null, null]);
   });
   it('omzet = dua komponen, tidak dijumlah dengan pendapatan', () => {
@@ -49,9 +52,22 @@ describe('hitungPendapatan (FR-47, RUL-21, RUL-26, RUL-27)', () => {
     });
     expect(h.pendapatan).toBe('60.00');
     expect(h.piutangAkhir).toBe('210.00');
+    // Serapan memakai year-to-date (Jan–Feb), bukan hanya bulan periode.
+    expect(h.penjualanTanpaPpnYtd).toBe('140.00');
+    expect(h.rasioPendapatan).toBeCloseTo(140 / 1200);
+  });
+  it('target kosong atau nol → serapan "—" (null), bukan 0%', () => {
+    expect(hitungPendapatan({ ...dasar, target: null }).rasioPendapatan).toBeNull();
+    expect(hitungPendapatan({ ...dasar, target: d(0) }).rasioPendapatan).toBeNull();
+    expect(hitungPendapatan({ ...dasar, target: null }).target).toBeNull();
   });
   it('periode tanpa realisasi → "—" (null), bukan 0', () => {
-    const h = hitungPendapatan({ ...dasar, bulan: [4, 5, 6], terealisasi: [] });
+    const h = hitungPendapatan({
+      ...dasar,
+      bulan: [4, 5, 6],
+      terealisasi: [],
+      terealisasiSampaiAkhir: [],
+    });
     expect(h.pendapatan).toBeNull();
     expect(h.omzet).toBeNull();
     expect(h.piutangAkhir).toBeNull();
@@ -71,6 +87,7 @@ describe('PPN pada serapan (K-53, K-54)', () => {
     kasIni: dua({}),
     kasLalu: dua({}),
     piutangAwal: d(0),
+    target: d(100_000_000) as Prisma.Decimal | null,
   };
   it('invoice Rp 111 juta termasuk PPN Rp 11 juta terhadap target Rp 100 juta → serapan 100%, bukan 111%', () => {
     const h = hitungPendapatan(dasarPpn);
@@ -78,19 +95,6 @@ describe('PPN pada serapan (K-53, K-54)', () => {
     expect(h.pajak).toBe('11000000.00');
     expect(h.pendapatanTanpaPpn).toBe('100000000.00');
     expect(h.rasioPendapatan).toBeCloseTo(1);
-  });
-  it('kategori: serapan dan kas dibandingkan setelah PPN dikeluarkan', () => {
-    const k = hitungKategori(
-      'contracted',
-      [1],
-      [1],
-      dua({ 1: 100_000_000 }),
-      dua({ 1: 111_000_000 }),
-      dua({ 1: 55_500_000 }),
-      dua({ 1: 11_000_000 }),
-    );
-    expect(k.rasioInvoice).toBeCloseTo(1);
-    expect(k.rasioKas).toBeCloseTo(0.5);
   });
   it('laba kotor memakai penjualan tanpa PPN', () => {
     const b = hitungBiayaLabaPpn({
@@ -107,13 +111,13 @@ describe('PPN pada serapan (K-53, K-54)', () => {
 });
 
 describe('hitungKategori', () => {
-  it('kategori tanpa anggaran pada periode → tanpa persentase', () => {
-    const k = hitungKategori('committed', [1, 2, 3], [1, 2], dua({}), dua({ 1: 5 }), dua({}));
+  it('tanpa realisasi pada periode → invoice dan kas "—" (null)', () => {
+    const k = hitungKategori('committed', [1, 2, 3], [], dua({}), dua({ 1: 5 }), dua({}));
     expect(k.anggaran).toBe('0.00');
     expect(k.invoice).toBeNull();
-    expect(k.rasioInvoice).toBeNull();
+    expect(k.kas).toBeNull();
   });
-  it('invoice dan kas terhadap anggaran periode penuh', () => {
+  it('rencana periode penuh; invoice dan kas hanya bulan terealisasi; tanpa serapan per kategori (US-88 B)', () => {
     const k = hitungKategori(
       'contracted',
       [1, 2, 3],
@@ -122,8 +126,12 @@ describe('hitungKategori', () => {
       dua({ 1: 40 }),
       dua({ 1: 20 }),
     );
-    expect(k.rasioInvoice).toBeCloseTo(0.2);
-    expect(k.rasioKas).toBeCloseTo(0.1);
+    expect(k).toEqual({
+      kategori: 'contracted',
+      anggaran: '200.00',
+      invoice: '40.00',
+      kas: '20.00',
+    });
   });
 });
 

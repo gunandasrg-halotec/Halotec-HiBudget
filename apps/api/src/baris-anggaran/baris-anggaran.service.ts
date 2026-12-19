@@ -184,16 +184,6 @@ export class BarisAnggaranService {
     for (const p of perubahan) {
       const a = this.pastikanAkunAnggaran(peta.get(p.accountId), p.accountId);
       const kategori = p.category ?? null;
-      if (a.type === 'revenue' && kategori === null) {
-        throw new UnprocessableEntityException(
-          galat('ERR-04', `Kategori penjualan wajib untuk akun ${a.code}.`),
-        );
-      }
-      if (a.type !== 'revenue' && kategori !== null) {
-        throw new UnprocessableEntityException(
-          galat('ERR-04', `Akun ${a.code} bukan akun penjualan; kategori harus kosong.`),
-        );
-      }
       if (
         !bolehSuntingBaris(aktor, {
           type: a.type as JenisAkun,
@@ -202,6 +192,20 @@ export class BarisAnggaranService {
       ) {
         throw new ForbiddenException(
           galat('ERR-02', `Anda tidak berwenang mengisi akun ${a.code} ${a.name}.`),
+        );
+      }
+      if (a.type === 'revenue') {
+        // US-86: baris penjualan adalah proyeksi nilai proyek; tidak ada jalur ketik langsung.
+        throw new UnprocessableEntityException(
+          galat(
+            'ERR-04',
+            `Penjualan akun ${a.code} mengikuti nilai proyek; ubah nilainya di Proyek & Kategori.`,
+          ),
+        );
+      }
+      if (kategori !== null) {
+        throw new UnprocessableEntityException(
+          galat('ERR-04', `Akun ${a.code} bukan akun penjualan; kategori harus kosong.`),
         );
       }
     }
@@ -284,6 +288,11 @@ export class BarisAnggaranService {
       await this.prisma.akun.findUnique({ where: { id: accountId } }),
       accountId,
     );
+    if (a.type === 'revenue') {
+      throw new UnprocessableEntityException(
+        galat('ERR-04', 'Akun penjualan mengikuti proyek; tambahkan proyek di Proyek & Kategori.'),
+      );
+    }
     const sudah = await this.prisma.barisAnggaranTahunan.count({
       where: { annualBudgetId: dok.id, accountId },
     });
@@ -292,20 +301,16 @@ export class BarisAnggaranService {
         galat('ERR-03', `Akun ${a.code} sudah ada pada anggaran tahunan ${year}.`),
       );
     }
-    const kategori: (KategoriPendapatan | null)[] =
-      a.type === 'revenue' ? [...KATEGORI_PENDAPATAN] : [null];
     await this.prisma.$transaction(async (trx) => {
       await trx.barisAnggaranTahunan.createMany({
-        data: kategori.flatMap((category) =>
-          Array.from({ length: 12 }, (_, i) => ({
-            annualBudgetId: dok.id,
-            accountId,
-            category,
-            month: i + 1,
-            amount: NOL,
-            updatedBy: aktor.id,
-          })),
-        ),
+        data: Array.from({ length: 12 }, (_, i) => ({
+          annualBudgetId: dok.id,
+          accountId,
+          category: null,
+          month: i + 1,
+          amount: NOL,
+          updatedBy: aktor.id,
+        })),
       });
       await this.audit.catat(
         {

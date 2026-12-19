@@ -9,18 +9,23 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
   KATEGORI_PENDAPATAN,
+  hitungSerapan,
   type GerbangRealisasi,
   type KategoriPendapatan,
+  type WarnaSerapan,
 } from '@hibudget/shared';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { galat } from '../../galat.js';
 import { DataLaporanService, nolBulanLaporan } from '../data-laporan.service.js';
+import { muatPencapaian, type Pencapaian } from '../../proyek/pencapaian.js';
 import {
   blokKategori,
   bulanPpnBelumTerisi,
   deretNilai,
+  invoiceTerhadapProyek,
   jumlahDeret,
   jumlahRentang,
+  rasio,
   type BlokKategori,
   type DeretNilai,
   type KunciKategori,
@@ -34,8 +39,30 @@ export interface BarisProyekPendapatan {
   kode: string;
   nama: string;
   kategori: KategoriPendapatan | null;
+  /** Invoice terbit termasuk PPN (tahun ini). */
   invoice: string | null;
   kas: string | null;
+  /** US-88 C — nilai proyek setahun (ENT-09, tanpa PPN). */
+  nilaiProyek: string;
+  /** Invoice tanpa PPN. */
+  invoiceTanpaPpn: string | null;
+  /**
+   * Proyek tertaut ke produk Jurnal dan berkategori Carry Over/Berkontrak (keputusan 15); bila
+   * `false`, layar menampilkan "belum tertaut ke Jurnal".
+   */
+  tertaut: boolean;
+  /** Invoice tanpa PPN ÷ nilai proyek; `null` bila tidak tertaut, nilai nol, atau realisasi kosong. */
+  rasioInvoice: number | null;
+}
+
+/** US-88 C — ringkasan invoice terhadap nilai proyek per kategori (Carry Over dan Berkontrak). */
+export interface RingkasanInvoiceProyek {
+  kategori: KategoriPendapatan;
+  nilaiProyek: string;
+  invoiceTanpaPpn: string | null;
+  rasio: number | null;
+  /** Jumlah proyek kategori itu yang belum tertaut ke Jurnal. */
+  belumTertaut: number;
 }
 
 export interface LaporanPendapatan {
@@ -48,6 +75,19 @@ export interface LaporanPendapatan {
   tersedia: { invoice: boolean[]; kas: boolean[] };
   /** Pemberitahuan gerbang/ketersediaan untuk layar; kosong bila semua terbuka. */
   catatan: string[];
+  /** US-88 B — Target Penjualan tahunan (tanpa PPN); `null` = belum diisi. */
+  target: string | null;
+  /** US-88 B — serapan tahunan: penjualan tanpa PPN year-to-date (sampai bulan akhir rentang) ÷ target. */
+  serapan: {
+    penjualanTanpaPpnYtd: string | null;
+    rasio: number | null;
+    warna: WarnaSerapan | null;
+    peringatan: boolean;
+  };
+  /** US-88 A — pencapaian nilai proyek bertingkat terhadap target. */
+  pencapaian: Pencapaian;
+  /** US-88 C — invoice terhadap nilai proyek per kategori (Carry Over dan Berkontrak). */
+  invoiceTerhadapProyek: RingkasanInvoiceProyek[];
   kategori: BlokKategori[];
   /** Invoice dan kas yang belum dapat dikaitkan ke kategori (proyek belum terpetakan). */
   takTerpetakan: { invoice: DeretNilai; kas: DeretNilai; jumlahInvoice: number };
@@ -146,7 +186,12 @@ export class PendapatanService {
       }),
       this.prisma.proyekTahun.findMany({
         where: { fiscalYearId: tahun.id },
-        select: { projectId: true, category: true, proyek: { select: { code: true, name: true } } },
+        select: {
+          projectId: true,
+          category: true,
+          proyek: { select: { code: true, name: true, jurnalProductName: true } },
+          anggaran: { select: { amount: true } },
+        },
       }),
       this.prisma.piutangTerbuka.findMany({
         where: { snapshotDate: { lte: awal } },
@@ -176,7 +221,7 @@ export class PendapatanService {
       const m = ambil(b.category as KategoriPendapatan);
       m.anggaran[b.month - 1] = m.anggaran[b.month - 1]!.add(b.amount);
     }
-    const perProyek = new Map<string, { invoice: D; kas: D }>();
+    const perProyek = new Map<string, { invoice: D; pajak: D; kas: D }>();
     let takInvoice = NOL;
     let jumlahTak = 0;
     for (const i of invoice) {
@@ -186,8 +231,9 @@ export class PendapatanService {
       m.invoice[b] = m.invoice[b]!.add(i.amount);
       m.pajak[b] = m.pajak[b]!.add(i.taxAmount);
       if (i.projectId) {
-        const p = perProyek.get(i.projectId) ?? { invoice: NOL, kas: NOL };
+        const p = perProyek.get(i.projectId) ?? { invoice: NOL, pajak: NOL, kas: NOL };
         p.invoice = p.invoice.add(i.amount);
+        p.pajak = p.pajak.add(i.taxAmount);
         perProyek.set(i.projectId, p);
       }
       if (k === 'tak_terpetakan') {
@@ -206,7 +252,7 @@ export class PendapatanService {
       const pid = proyekInvoice.get(p.invoiceNumber) ?? null;
       kasMasuk(kunciInvoice(pid), b, p.amount);
       if (pid) {
-        const pr = perProyek.get(pid) ?? { invoice: NOL, kas: NOL };
+        const pr = perProyek.get(pid) ?? { invoice: NOL, pajak: NOL, kas: NOL };
         pr.kas = pr.kas.add(p.amount);
         perProyek.set(pid, pr);
       }
@@ -263,6 +309,14 @@ export class PendapatanService {
     const baris: BarisProyekPendapatan[] = proyekTahun
       .map((pt) => {
         const v = perProyek.get(pt.projectId);
+        const nilaiProyek = pt.anggaran.reduce((s, a) => s.add(a.amount), NOL);
+        const tanpaPpn = gerbang.akrual.terbuka ? (v ? v.invoice.sub(v.pajak) : NOL) : null;
+        const terhadap = invoiceTerhadapProyek({
+          kategori: pt.category,
+          jurnalProductName: pt.proyek.jurnalProductName,
+          nilaiProyek,
+          invoiceTanpaPpn: tanpaPpn,
+        });
         return {
           id: pt.projectId,
           kode: pt.proyek.code,
@@ -270,6 +324,10 @@ export class PendapatanService {
           kategori: pt.category,
           invoice: gerbang.akrual.terbuka && v ? v.invoice.toFixed(2) : null,
           kas: gerbang.akrual.terbuka && v ? v.kas.toFixed(2) : null,
+          nilaiProyek: nilaiProyek.toFixed(2),
+          invoiceTanpaPpn: tanpaPpn?.toFixed(2) ?? null,
+          tertaut: terhadap.tertaut,
+          rasioInvoice: terhadap.rasio,
         };
       })
       .sort((a, b) => a.kode.localeCompare(b.kode));
@@ -281,6 +339,39 @@ export class PendapatanService {
       kosongSebab =
         'Invoice dari Jurnal belum terpetakan ke proyek (ekspor tanpa kolom produk atau produk belum dipetakan). Petakan produk pada layar Sinkronisasi Jurnal; invoice tetap tersimpan dan terhitung pada total.';
     }
+
+    // US-88 C — ringkasan per kategori (Carry Over dan Berkontrak).
+    const invoiceProyek: RingkasanInvoiceProyek[] = (['carry_over', 'contracted'] as const).map(
+      (kategoriProyekRingkas) => {
+        const milik = baris.filter((b) => b.kategori === kategoriProyekRingkas);
+        const tertaut = milik.filter((b) => b.tertaut);
+        const nilai = tertaut.reduce((s, b) => s.add(b.nilaiProyek), NOL);
+        const inv = gerbang.akrual.terbuka
+          ? tertaut.reduce((s, b) => s.add(b.invoiceTanpaPpn ?? '0'), NOL)
+          : null;
+        return {
+          kategori: kategoriProyekRingkas,
+          nilaiProyek: nilai.toFixed(2),
+          invoiceTanpaPpn: inv?.toFixed(2) ?? null,
+          rasio: rasio(inv, nilai),
+          belumTertaut: milik.length - tertaut.length,
+        };
+      },
+    );
+
+    // US-88 B — serapan tahunan: penjualan tanpa PPN year-to-date ÷ target tahunan.
+    const targetPenjualan = dasar.target;
+    const bulanYtd = Array.from({ length: sampai }, (_, i) => i + 1).filter(
+      (b) => tersedia.invoice[b - 1],
+    );
+    const ytd = bulanYtd.length
+      ? bulanYtd.reduce((s, b) => s.add(tanpaPpnTotal[b - 1]!), NOL)
+      : null;
+    const hasilSerapan = hitungSerapan(
+      ytd?.toNumber() ?? null,
+      targetPenjualan?.toNumber() ?? null,
+    );
+    const pencapaian = await muatPencapaian(this.prisma, tahun.id, targetPenjualan);
 
     const catatan: string[] = [];
     if (!gerbang.akrual.terbuka && gerbang.akrual.sebab) catatan.push(gerbang.akrual.sebab);
@@ -303,6 +394,15 @@ export class PendapatanService {
       gerbang,
       tersedia,
       catatan,
+      target: targetPenjualan?.toFixed(2) ?? null,
+      serapan: {
+        penjualanTanpaPpnYtd: ytd?.toFixed(2) ?? null,
+        rasio: hasilSerapan.rasio,
+        warna: hasilSerapan.warna,
+        peringatan: hasilSerapan.peringatan,
+      },
+      pencapaian,
+      invoiceTerhadapProyek: invoiceProyek,
       kategori,
       takTerpetakan: { invoice: tak.invoice, kas: tak.kas, jumlahInvoice: jumlahTak },
       total: {

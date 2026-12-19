@@ -5,6 +5,109 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-91 — Pengosongan data penjualan lama (draf)
+
+- Skrip satu kali `pnpm -F api db:kosongkan-penjualan` (`prisma/kosongkan-penjualan-lama.ts`,
+  logika di `src/proyek/kosongkan-penjualan.ts`): menghapus baris penjualan lama pada dokumen
+  **draf** yang dipakai (cakupan awal 2027; `--tahun` untuk tahun lain) lalu membangun ulang proyeksi
+  dari nilai proyek (US-86). Tanpa `--tulis` hanya menampilkan ringkasan (baris dihapus/dibuat, total
+  sebelum → sesudah); dengan `--tulis` ringkasan ditampilkan lalu disimpan.
+- Dokumen berlaku, diajukan, ditutup, atau draf yang bukan dokumen yang dipakai tidak disentuh dan
+  dilaporkan sebagai temuan. Target Penjualan tidak berubah. Idempoten: dokumen yang sudah sama
+  tidak diubah dan tidak dicatat. Tiap dokumen yang berubah dicatat di Log Audit
+  (`anggaran_tahunan.penjualan_dikosongkan`).
+
+### US-90 — Impor/ekspor Excel lembar penjualan per proyek
+
+- Lembar penjualan berkas Excel kini per **proyek**: kolom **Kode Proyek** · Kode Akun · Nama Akun ·
+  Kategori · Nama Proyek · Januari–Desember · Total (konstanta `KOLOM_PENJUALAN`). Nilai bulan =
+  **nilai proyek** (ENT-09), termasuk Leads; impor menulisnya lalu membangun ulang proyeksi (US-86)
+  dalam satu transaksi dan mencatat Log Audit per proyek. Lembar HPP, Beban Operasional, dan
+  Lain-lain tidak berubah. Target Penjualan tidak ada di berkas.
+- Baris tanpa Kode Proyek, dengan kode tak dikenal, akun atau kategori berbeda dari proyek, kode
+  ganda, atau lembar tanpa kolom Kode Proyek menolak **seluruh** lembar penjualan; semua baris
+  bermasalah dilaporkan sekaligus (lembar, nomor baris, sebab) dan tidak ada yang tersimpan sebagian.
+- Hak mengimpor nilai penjualan mengikuti `ubah_nilai_proyek` (Asisten Manajer Finance, GAF Manajer,
+  Direktur). Modul `impor/` (Jurnal) tidak memakai format ini dan tidak berubah.
+
+### US-89 — Form Tambah proyek dengan nilai, dan ringkasan kategori
+
+- Form **Tambah proyek** punya bagian opsional **Nilai proyek per bulan** (dua belas isian yang sama
+  dengan dialog nilai; hanya untuk peran yang berhak mengubah nilai proyek). Kosong = nilai 0.
+  `POST /projects` menerima `bulan`; nilai dan proyeksi ditulis dalam transaksi yang sama.
+- Angka di kolom "Nilai proyek" bertanda pensil (✎) bagi yang berhak.
+- Tabel ringkasan kategori menjadi Kategori · Jumlah proyek · Nilai proyek dengan baris "Total nilai
+  proyek"; kolom "Anggaran kategori" dan "Belum dirinci per proyek" dihapus (juga dari API).
+- Halaman memuat Target Penjualan dan blok pencapaian bertingkat serta catatan bahwa nilai proyek
+  bukan target.
+
+### US-88 — Pencapaian terhadap target, serapan tahunan, dan tiga angka Penerimaan Kas
+
+- **Blok pencapaian bertingkat** (`BlokPencapaian`): (a) Carry Over + Berkontrak, (b) + Committed
+  Work sebagai angka utama, (c) + Leads sebagai potensi; tiap tingkat menampilkan jumlah, persen, dan
+  sisa terhadap Target Penjualan ("Target belum diisi" bila kosong). Tampil di tab Target Penjualan
+  dan Dasbor; API `GET projects` dan Dasbor mengembalikan `pencapaian`.
+- **Serapan penjualan** kini = penjualan tanpa PPN tahun berjalan s.d. bulan terakhir realisasi ÷
+  Target Penjualan (Dasbor, Penjualan, Anggaran vs Realisasi). Rasio invoice/kas terhadap anggaran
+  per kategori dihapus; diganti perbandingan **invoice terhadap nilai proyek** (hanya proyek yang
+  tertaut ke Jurnal).
+- **Penerimaan Kas tiga angka**: (1) dari invoice terbit tahun berjalan, (2) dari invoice tahun
+  lalu, (3) total. Ekspor PDF/Excel mengikuti; label "Rencana penjualan (nilai proyek)".
+
+### US-87 — Tab Target Penjualan baru
+
+- Tab Target Penjualan (Anggaran Tahunan): kartu **Target Penjualan {tahun}** (satu nilai, tanpa PPN;
+  "Target belum diisi" bila kosong; tombol Isi/Ubah hanya Direktur, terkunci saat diajukan atau
+  ditutup) dan **rincian rencana penjualan** per kategori lalu per proyek (kode, nama, akun, bulan,
+  total), hanya-baca, terlipat lebih dulu (`aria-expanded`). Leads ditandai di luar rencana.
+- "+ Tambah akun penjualan" dan semua isian sel penjualan dihapus; kategori tanpa proyek tampil 0
+  dengan tautan "+ Tambah proyek". Blok pencapaian bertingkat menyusul di US-88.
+
+### US-86 — Rencana penjualan bulanan bersumber dari nilai proyek
+
+- Baris penjualan dokumen tahunan (ENT-15) kini **proyeksi** nilai proyek (ENT-09): ditulis ulang
+  dari awal (`apps/api/src/proyek/proyeksi.ts`) dalam transaksi yang sama setiap kali nilai,
+  kategori, atau akun proyek berubah, atau proyek ditambah. Carry Over, Berkontrak, dan Committed
+  Work diproyeksikan; **Leads tidak**. Mengganti akun memindahkan nilainya ke akun baru.
+- Alasan memakai `annual_budget_line` sebagai proyeksi (keputusan teknis Claude Code): Laba Rugi,
+  Anggaran Kas B2, Anggaran vs Realisasi, Penjualan, Dasbor, dan ekspor membaca tabel itu dan tidak
+  berubah; dokumen versi lama/terkunci tetap seperti saat dibuat karena hanya dokumen yang sedang
+  dipakai (`dokumenTahun`: berlaku, selain itu terbaru) dan masih draf/berlaku yang ditulis ulang.
+  Dokumen diajukan/ditutup menolak (ERR-03).
+- Jalur lain yang menulis baris penjualan dihapus: `PATCH /annual/:year/lines` dan
+  `POST …/lines/add-account` menolak akun penjualan (ERR-04, 422). Impor Excel lembar penjualan
+  menyusul di US-90.
+- RUL-12 (Anggaran Kas B2) membandingkan Σ nilai invoice direncanakan dengan **nilai proyek
+  kategori**; keterangan layar kini "Nilai proyek kategori …".
+- Kemampuan baru `ubah_nilai_proyek` (Asisten Manajer Finance, GAF Manajer, Direktur) untuk
+  `PATCH /projects/:id/budget`; menambah proyek dan mengubah kategori tetap `kelola_master`.
+- Kode lama `tambahNilaiPendapatan` (penambahan selisih) dihapus.
+
+### US-85 — Target Penjualan satu nilai per tahun (Direktur)
+
+- Migrasi `20261219100000_us_85_target_penjualan` menambah `annual_budget.sales_target`
+  (DECIMAL(18,2), boleh kosong; `down.sql` tersedia). Target mengikuti dokumen anggaran tahunan
+  (status, pengajuan, persetujuan, penguncian) dan tanpa PPN (K-53).
+- API `PUT /annual/:year/sales-target` (`{ nilai }`, `null` mengosongkan) dan `targetPenjualan`
+  pada API-11. Kemampuan baru `isi_target_penjualan` hanya untuk Direktur; hak dokumen `isiTarget`
+  hanya saat draf atau berlaku. Dokumen diajukan/ditutup menolak (ERR-03). Tiap perubahan tercatat
+  di Log Audit (`anggaran_tahunan.target_penjualan_diubah`, nilai lama → baru, penanda Berlaku).
+- Catatan: kode belum memiliki alur "versi baru" dokumen (hanya versi 1 yang dibuat); kolom
+  menempel pada baris dokumen sehingga ikut versi bila alur itu kelak menyalinnya.
+
+### US-84 — Istilah "Nilai proyek" di halaman Proyek & Kategori (K-51)
+
+- Kolom, judul dialog, `aria-label`, toast, keterangan, dan catatan kaki memakai "nilai proyek"
+  (bukan "nilai anggaran"); ringkasan Log Audit **baru** ikut ("Mengubah nilai proyek …"), catatan
+  lama tidak diubah. Pemilih "Tahun anggaran" tidak berubah. Kolom "Anggaran kategori" tetap sampai
+  US-89 menghapusnya. Uji penjaga teks: "Nilai anggaran" tidak boleh muncul.
+
+### US-83 — Hapus "Salin dari tahun lalu"
+
+- API-16 `POST /annual/:year/copy-from` dihapus beserta DTO dan layanan salin; rute lama menjawab 404. Catatan Log Audit lama (`anggaran_tahunan.disalin`) tidak diubah.
+- Web: tombol dan modal "Salin dari tahun lalu" (anggaran maupun realisasi, termasuk baris HPP dan
+  beban) dihapus; teks bantuan pengisian tidak lagi menyebutnya.
+
 ### US-82 — Potret piutang dan hutang per 31 Desember dengan peringatan (K-52, FR-35a)
 
 - API-21 menjawab `peringatan: ['potret_belum_31_desember']` pada bagian piutang/hutang bila

@@ -43,6 +43,17 @@ export function lembarAvr(d: HasilAvr): LembarLaporan {
     baris.push({ jenis: 'jumlah', sel: sel(d[kunci].total, `Total ${nama.split(' ')[0]}`) });
   }
   baris.push({ jenis: 'sorot', sel: sel(d.labaOperasional, 'Laba (Rugi) Operasional') });
+  const sp = d.serapanPenjualan;
+  baris.push({
+    jenis: 'sorot',
+    sel: [
+      'Serapan penjualan tahunan (penjualan tanpa PPN year-to-date ÷ Target Penjualan)',
+      rp(sp.target),
+      rp(sp.realisasiYtd),
+      '',
+      pct(sp.rasio),
+    ],
+  });
   if (d.memoPpn) {
     baris.push({
       jenis: 'baris',
@@ -55,6 +66,7 @@ export function lembarAvr(d: HasilAvr): LembarLaporan {
   }
   const catatan = [
     'Penjualan pada laporan ini tanpa PPN; serapan dan laba dihitung dari penjualan tanpa PPN.',
+    'Anggaran penjualan adalah rencana dari nilai proyek; varians penjualan dibandingkan dengan rencana itu. Serapan penjualan hanya tahunan, terhadap Target Penjualan.',
     KETERANGAN,
     'Varians biaya = anggaran − realisasi; varians penjualan = realisasi − anggaran.',
   ];
@@ -87,14 +99,14 @@ export function lembarPendapatan(d: LaporanPendapatan): LembarLaporan {
   for (const k of d.kategori) {
     const nama = k.kode === 'tak_terpetakan' ? 'Belum terpetakan ke proyek' : NAMA_KATEGORI[k.kode];
     baris.push({ jenis: 'bagian', sel: [nama, ...bulan.map(() => ''), ''] });
-    baris.push(deret('  Anggaran', k.anggaran));
+    baris.push(deret('  Rencana penjualan (nilai proyek)', k.anggaran));
     baris.push(deret('  Invoice terbit (termasuk PPN)', k.invoice));
     baris.push(deret('  Penjualan tanpa PPN (dasar serapan)', k.tanpaPpn));
     baris.push(deret('  Penerimaan Kas', k.kas));
     baris.push(deret('  Piutang akhir periode', k.piutang));
   }
   baris.push({ jenis: 'bagian', sel: ['TOTAL', ...bulan.map(() => ''), ''] });
-  baris.push(deret('  Target penjualan', d.total.anggaran, 'jumlah'));
+  baris.push(deret('  Rencana penjualan (nilai proyek)', d.total.anggaran, 'jumlah'));
   baris.push(deret('  Penjualan (invoice terbit, termasuk PPN)', d.total.invoice, 'jumlah'));
   baris.push(deret('  PPN atas penjualan', d.total.pajak));
   baris.push(deret('  Penjualan tanpa PPN (dasar serapan)', d.total.tanpaPpn, 'jumlah'));
@@ -102,9 +114,9 @@ export function lembarPendapatan(d: LaporanPendapatan): LembarLaporan {
   baris.push(deret('  Piutang akhir periode', d.total.piutang, 'jumlah'));
 
   const kasDiterima: BarisLembar[] = [
-    deret('Pembayaran invoice tahun lalu', d.omzet.tahunLalu),
-    deret('Pembayaran invoice tahun ini', d.omzet.tahunIni),
-    deret('Total penerimaan kas', d.omzet.total, 'jumlah'),
+    deret('(1) Penerimaan Kas dari invoice terbit tahun berjalan', d.omzet.tahunIni),
+    deret('(2) Penerimaan Kas dari invoice terbit tahun lalu', d.omzet.tahunLalu),
+    deret('(3) Total Penerimaan Kas', d.omzet.total, 'jumlah'),
     deret('Penjualan diakui (pembanding)', d.omzet.pendapatanDiakui, 'sorot'),
   ];
   const proyek: BarisLembar[] = d.proyek.baris.map((p) => ({
@@ -114,11 +126,43 @@ export function lembarPendapatan(d: LaporanPendapatan): LembarLaporan {
       p.kategori ? NAMA_KATEGORI[p.kategori] : '—',
       rp(p.invoice),
       rp(p.kas),
+      rp(p.nilaiProyek),
+      rp(p.invoiceTanpaPpn),
+      p.tertaut ? pct(p.rasioInvoice) : 'belum tertaut ke Jurnal',
+    ],
+  }));
+  const pencapaian: BarisLembar[] = [
+    {
+      jenis: 'baris',
+      sel: ['Target Penjualan (tanpa PPN)', rp(d.pencapaian.target), '', ''],
+    },
+    ...d.pencapaian.tingkat.map((t) => ({
+      jenis: (t.utama ? 'sorot' : 'baris') as BarisLembar['jenis'],
+      sel: [t.label, rp(t.jumlah), pct(t.persen), rp(t.sisa)],
+    })),
+    {
+      jenis: 'sorot',
+      sel: [
+        'Serapan tahunan (penjualan tanpa PPN year-to-date ÷ target)',
+        rp(d.serapan.penjualanTanpaPpnYtd),
+        pct(d.serapan.rasio),
+        '',
+      ],
+    },
+  ];
+  const invoiceProyek: BarisLembar[] = d.invoiceTerhadapProyek.map((r) => ({
+    jenis: 'baris' as const,
+    sel: [
+      NAMA_KATEGORI[r.kategori],
+      rp(r.nilaiProyek),
+      rp(r.invoiceTanpaPpn),
+      pct(r.rasio),
+      r.belumTertaut ? `${r.belumTertaut} proyek belum tertaut ke Jurnal` : '',
     ],
   }));
   const catatan = [
     KETERANGAN,
-    'Target Penjualan tanpa PPN; serapan dihitung dari penjualan tanpa PPN.',
+    'Target Penjualan tanpa PPN; serapan dihitung dari penjualan tanpa PPN year-to-date terhadap target tahunan. Nilai proyek dianggap tanpa PPN.',
     ...(d.total.bulanPpnBelumTerisi.length
       ? [
           `PPN belum terisi untuk ${d.total.bulanPpnBelumTerisi.map((b) => BULAN_PANJANG[b - 1]).join(', ')}; penjualan bulan itu dianggap tanpa PPN. Tarik ulang dari Jurnal bila perlu.`,
@@ -132,6 +176,12 @@ export function lembarPendapatan(d: LaporanPendapatan): LembarLaporan {
     judul: `Penjualan: Invoice vs Penerimaan Kas ${d.tahun}`,
     subjudul: `Periode ${PERIODE(d.dari, d.sampai, d.tahun)} · Rupiah`,
     bagian: [
+      {
+        judul: 'Pencapaian nilai proyek terhadap Target Penjualan',
+        kolom: ['Uraian', 'Jumlah', 'Persen', 'Sisa'],
+        kolomLabel: 1,
+        baris: pencapaian,
+      },
       { judul: 'Per kategori penjualan', kolom, kolomLabel: 1, baris },
       {
         judul: 'Penerimaan Kas — pembayaran menurut tahun terbit invoice',
@@ -139,11 +189,25 @@ export function lembarPendapatan(d: LaporanPendapatan): LembarLaporan {
         kolomLabel: 1,
         baris: kasDiterima,
       },
+      {
+        judul: 'Invoice terhadap nilai proyek (proyek tertaut ke Jurnal)',
+        kolom: ['Kategori', 'Nilai proyek', 'Invoice tanpa PPN', 'Persen', 'Keterangan'],
+        kolomLabel: 1,
+        baris: invoiceProyek,
+      },
       ...(proyek.length
         ? [
             {
               judul: 'Rincian per proyek',
-              kolom: ['Proyek', 'Kategori', 'Invoice', 'Kas'],
+              kolom: [
+                'Proyek',
+                'Kategori',
+                'Invoice',
+                'Kas',
+                'Nilai proyek',
+                'Invoice tanpa PPN',
+                'Invoice ÷ nilai proyek',
+              ],
               kolomLabel: 2,
               baris: proyek,
             },

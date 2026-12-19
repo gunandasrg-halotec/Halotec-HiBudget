@@ -75,7 +75,6 @@ beforeAll(async () => {
   await buatTahun(2027);
   await buatTahun(2028);
   const api = minta(l, amf.kuki);
-  await api.post('annual/2027/lines/add-account', { accountId: autogate });
   idProyek = (
     await api.post('projects', {
       year: 2027,
@@ -153,6 +152,7 @@ describe('US-31 tutup anggaran tahunan (API-17)', () => {
     expect(res.body.ditutup).not.toBeNull();
     expect(res.body.hak).toEqual({
       isi: false,
+      isiTarget: false,
       ajukan: false,
       setujui: false,
       tutup: false,
@@ -206,7 +206,7 @@ describe('US-31 tutup anggaran tahunan (API-17)', () => {
         perubahan: [{ accountId: listrik, category: null, month: 5, amount: '1' }],
       }),
       await api.post('annual/2027/lines/add-account', { accountId: sewa }),
-      await api.post('annual/2027/copy-from', { sumber: 'anggaran', timpa: true }),
+      await minta(l, dir.kuki).put('annual/2027/sales-target', { nilai: '1' }),
       await api.patch('annual/2027/capex', {
         perubahan: [{ capexItemId: idItem, month: 5, amount: '1' }],
       }),

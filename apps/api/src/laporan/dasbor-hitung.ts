@@ -46,6 +46,8 @@ export interface MasukanPendapatan {
   kasLalu: readonly D[];
   /** Piutang awal tahun (`ar_open`), 0 bila belum ada potret. */
   piutangAwal: D;
+  /** US-88 — Target Penjualan tahunan (tanpa PPN); `null` = belum diisi. */
+  target: D | null;
 }
 
 export interface HasilPendapatan {
@@ -67,7 +69,14 @@ export interface HasilPendapatan {
   /** RUL-21 — piutang terbuka akhir periode. */
   piutangAkhir: string | null;
   piutangAwal: string;
-  /** Penjualan tanpa PPN ÷ target periode penuh (RUL-22, RUL-26, K-54); `null` bila tak dapat dihitung. */
+  /** US-88 — Target Penjualan tahunan (tanpa PPN); `null` = belum diisi. */
+  target: string | null;
+  /** US-88 B — penjualan tanpa PPN year-to-date (sampai akhir periode terpilih, bulan terealisasi). */
+  penjualanTanpaPpnYtd: string | null;
+  /**
+   * US-88 B — serapan = penjualan tanpa PPN year-to-date ÷ Target Penjualan tahunan (RUL-22, K-54);
+   * `null` bila target kosong/nol atau belum ada realisasi. Tidak ada serapan per bulan atau kategori.
+   */
   rasioPendapatan: number | null;
   /** Kas tahun ini ÷ invoice periode ini. */
   rasioTertagih: number | null;
@@ -81,6 +90,11 @@ export function hitungPendapatan(m: MasukanPendapatan): HasilPendapatan {
   const inv = jumlahAtas(m.invoice, m.terealisasi);
   const ppn = jumlahAtas(m.pajak, m.terealisasi);
   const dpp = inv.sub(ppn);
+  // US-88 B: year-to-date = seluruh bulan terealisasi sampai akhir periode terpilih.
+  const dppYtd = jumlahAtas(m.invoice, m.terealisasiSampaiAkhir).sub(
+    jumlahAtas(m.pajak, m.terealisasiSampaiAkhir),
+  );
+  const adaYtd = m.terealisasiSampaiAkhir.length > 0;
   const ini = jumlahAtas(m.kasIni, m.terealisasi);
   const lalu = jumlahAtas(m.kasLalu, m.terealisasi);
   // RUL-21 — seluruh bulan terealisasi sampai akhir periode, termasuk yang sebelum periode.
@@ -102,7 +116,9 @@ export function hitungPendapatan(m: MasukanPendapatan): HasilPendapatan {
     omzetTahunLalu: ada ? uang(lalu) : null,
     piutangAkhir: ada ? uang(piutang) : null,
     piutangAwal: uang(m.piutangAwal),
-    rasioPendapatan: ada ? rasio(dpp, anggaranPeriode) : null,
+    target: m.target?.toFixed(2) ?? null,
+    penjualanTanpaPpnYtd: adaYtd ? uang(dppYtd) : null,
+    rasioPendapatan: adaYtd && m.target ? rasio(dppYtd, m.target) : null,
     rasioTertagih: ada ? rasio(ini, inv) : null,
   };
 }
@@ -114,10 +130,12 @@ export interface KategoriDasbor {
   anggaran: string;
   invoice: string | null;
   kas: string | null;
-  rasioInvoice: number | null;
-  rasioKas: number | null;
 }
 
+/**
+ * Per kategori hanya rencana (proyeksi nilai proyek), invoice, dan kas: tidak ada serapan per
+ * kategori terhadap target (US-88 B).
+ */
 export function hitungKategori(
   kategori: string,
   bulan: readonly number[],
@@ -125,23 +143,14 @@ export function hitungKategori(
   anggaran: readonly D[],
   invoice: readonly D[],
   kas: readonly D[],
-  pajak: readonly D[] = [],
 ): KategoriDasbor {
   const a = jumlahAtas(anggaran, bulan);
-  const ada = terealisasi.length > 0 && !a.isZero();
-  const i = jumlahAtas(invoice, terealisasi);
-  const k = jumlahAtas(kas, terealisasi);
-  // K-54: serapan dari penjualan tanpa PPN; kas dibandingkan setelah dikalikan porsi tanpa PPN
-  // invoice kategori yang sama (kas tidak memuat rincian pajak).
-  const dpp = i.sub(jumlahAtas(pajak, terealisasi));
-  const faktor = i.isZero() ? null : dpp.div(i);
+  const ada = terealisasi.length > 0;
   return {
     kategori,
     anggaran: uang(a),
-    invoice: ada ? uang(i) : null,
-    kas: ada ? uang(k) : null,
-    rasioInvoice: ada ? rasio(dpp, a) : null,
-    rasioKas: ada && faktor !== null ? rasio(k.mul(faktor), a) : null,
+    invoice: ada ? uang(jumlahAtas(invoice, terealisasi)) : null,
+    kas: ada ? uang(jumlahAtas(kas, terealisasi)) : null,
   };
 }
 

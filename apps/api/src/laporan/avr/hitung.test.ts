@@ -35,13 +35,43 @@ const realisasi = [
 ];
 
 describe('hitungAvr', () => {
-  const r = hitungAvr({ anggaran, realisasi, bulan: [1, 2, 3], terealisasi: [1, 2] });
+  const r = hitungAvr({
+    anggaran,
+    realisasi,
+    bulan: [1, 2, 3],
+    terealisasi: [1, 2],
+    target: d(1000),
+    terealisasiYtd: [1, 2],
+  });
 
   it('anggaran seluruh rentang, realisasi hanya bulan terealisasi (RUL-26)', () => {
     expect(r.pendapatan.total.anggaran).toBe('300.00');
     expect(r.pendapatan.total.realisasi).toBe('210.00');
-    expect(r.pendapatan.total.serapan).toBeCloseTo(0.7);
-    expect(r.pendapatan.total.warna).toBe('kuning');
+  });
+
+  it('penjualan tanpa serapan per baris; serapan tahunan = realisasi year-to-date ÷ target (US-88 B)', () => {
+    expect(r.pendapatan.total.serapan).toBeNull();
+    expect(r.pendapatan.total.warna).toBeNull();
+    expect(r.pendapatan.akun[0]!.serapan).toBeNull();
+    expect(r.serapanPenjualan.target).toBe('1000.00');
+    expect(r.serapanPenjualan.realisasiYtd).toBe('210.00');
+    expect(r.serapanPenjualan.rasio).toBeCloseTo(0.21);
+    expect(r.serapanPenjualan.warna).toBe('merah');
+    expect(r.serapanPenjualan.peringatan).toBe(true);
+  });
+
+  it('target kosong: serapan tahunan "—"', () => {
+    const k = hitungAvr({
+      anggaran,
+      realisasi,
+      bulan: [1, 2, 3],
+      terealisasi: [1, 2],
+      target: null,
+      terealisasiYtd: [1, 2],
+    });
+    expect(k.serapanPenjualan.rasio).toBeNull();
+    expect(k.serapanPenjualan.target).toBeNull();
+    expect(k.serapanPenjualan.realisasiYtd).toBe('210.00');
   });
 
   it('varians pendapatan = realisasi − anggaran; biaya = anggaran − realisasi (RUL-23)', () => {
@@ -70,10 +100,19 @@ describe('hitungAvr', () => {
   });
 
   it('tanpa bulan terealisasi: realisasi, varians, serapan "—"', () => {
-    const k = hitungAvr({ anggaran, realisasi: [], bulan: [1, 2, 3], terealisasi: [] });
+    const k = hitungAvr({
+      anggaran,
+      realisasi: [],
+      bulan: [1, 2, 3],
+      terealisasi: [],
+      target: d(1000),
+      terealisasiYtd: [],
+    });
     expect(k.pendapatan.total.realisasi).toBeNull();
     expect(k.pendapatan.total.varians).toBeNull();
     expect(k.pendapatan.total.serapan).toBeNull();
+    expect(k.serapanPenjualan.rasio).toBeNull();
+    expect(k.serapanPenjualan.realisasiYtd).toBeNull();
     expect(k.labaOperasional.realisasi).toBeNull();
     expect(k.labaOperasional.anggaran).toBe('120.00');
   });
@@ -84,6 +123,8 @@ describe('hitungAvr', () => {
       realisasi: [akun('6-20000', 'opex', { 1: 5 })],
       bulan: [1],
       terealisasi: [1],
+      target: null,
+      terealisasiYtd: [1],
     });
     expect(k.opex.total.serapan).toBeNull();
     expect(k.opex.total.realisasi).toBe('5.00');

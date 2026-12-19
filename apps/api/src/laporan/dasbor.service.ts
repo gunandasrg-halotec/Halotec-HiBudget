@@ -14,6 +14,7 @@ import {
   type KodePeriode,
 } from '@hibudget/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { muatPencapaian, type Pencapaian } from '../proyek/pencapaian.js';
 import { KasTahunanService } from '../kas-tahunan/kas-tahunan.service.js';
 import { rantaiSaldo } from '../anggaran-kas/baris-kas.js';
 import { DataLaporanService, nolBulanLaporan } from './data-laporan.service.js';
@@ -43,7 +44,7 @@ export interface InfoPeriode extends DefinisiPeriode {
 
 export interface PendapatanDasbor extends HasilPendapatan {
   kategori: KategoriDasbor[];
-  /** Kas dari pembayaran invoice tahun lalu tidak masuk target penjualan tahun ini (K-35). */
+  /** Kas dari pembayaran invoice tahun lalu tidak masuk rencana penjualan tahun ini (K-35). */
   kategoriTakTerpetakan: { invoice: string; kas: string } | null;
 }
 
@@ -54,6 +55,8 @@ export interface Dasbor {
   /** Gerbang akrual RUL-25; `sebab` menjelaskan "—" (FR-53). */
   realisasi: { tersedia: boolean; sebab: string | null; bulanTerakhir: number | null };
   pendapatan: PendapatanDasbor;
+  /** US-88 A — pencapaian nilai proyek bertingkat terhadap Target Penjualan (tidak tergantung periode). */
+  pencapaian: Pencapaian;
   biaya: HasilBiayaLaba;
   kas: HasilKasCapex;
   /** Status dokumen tidak terpengaruh filter periode (FR-51). Kas: indeks 0 = Januari, `null` = belum dibuat. */
@@ -104,7 +107,6 @@ export class DasborService {
     // Pendapatan = Σ invoice menurut bulan terbit (RUL-20); total dan per kategori.
     const invoice = nolBulanLaporan();
     const pajak = nolBulanLaporan();
-    const pajakKat = new Map<string, D[]>();
     const invoiceKat = new Map<string, D[]>();
     const nomorKategori = new Map<string, string>();
     const invoiceTakTerpetakan = nolBulanLaporan();
@@ -117,9 +119,6 @@ export class DasborService {
         const arr = invoiceKat.get(kat) ?? nolBulanLaporan();
         arr[b] = arr[b]!.add(i.amount);
         invoiceKat.set(kat, arr);
-        const arrP = pajakKat.get(kat) ?? nolBulanLaporan();
-        arrP[b] = arrP[b]!.add(i.taxAmount);
-        pajakKat.set(kat, arrP);
         nomorKategori.set(i.number, kat);
       } else {
         invoiceTakTerpetakan[b] = invoiceTakTerpetakan[b]!.add(i.amount);
@@ -183,6 +182,7 @@ export class DasborService {
       kasIni: omzet?.tahunIni ?? nol,
       kasLalu: omzet?.tahunLalu ?? nol,
       piutangAwal,
+      target: data.target,
     });
     const kategori = URUTAN_KATEGORI.map((k) =>
       hitungKategori(
@@ -192,7 +192,6 @@ export class DasborService {
         anggaranKat.get(k) ?? nol,
         invoiceKat.get(k) ?? nol,
         kasKat.get(k) ?? nol,
-        pajakKat.get(k) ?? nol,
       ),
     );
     const biayaAkun = (daftar: typeof data.anggaran, jenis: 'cogs' | 'opex'): AkunBiaya[] =>
@@ -235,6 +234,7 @@ export class DasborService {
       biaya,
       kas: kas.hasil,
       statusDokumen: { tahunan: data.dokumen.status, kas: kas.statusKas },
+      pencapaian: await muatPencapaian(this.prisma, data.fiscalYearId, data.target),
       pendapatan: {
         ...pendapatan,
         kategori,

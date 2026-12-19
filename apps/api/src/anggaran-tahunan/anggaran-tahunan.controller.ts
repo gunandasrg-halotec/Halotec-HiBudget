@@ -6,7 +6,7 @@
  * API-17 `POST /annual/:year/reopen` — membuka kembali dokumen ditutup, khusus Direktur,
  * alasan wajib (US-32, FR-14j, K-24).
  */
-import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, Post, Put } from '@nestjs/common';
 import { peranAktor, type KodeCakupan, type KodePeran } from '@hibudget/shared';
 import { Butuh, ButuhKeadaan } from '../akses/dekorator.js';
 import { PenggunaSaatIni } from '../auth/publik.decorator.js';
@@ -21,7 +21,7 @@ import {
   type AktorTransisi,
   type PemutusTransisi,
 } from './transisi.service.js';
-import { DtoBukaKembali, DtoTolak, DtoTutup } from './dto.js';
+import { DtoBukaKembali, DtoTargetPenjualan, DtoTolak, DtoTutup } from './dto.js';
 
 function penonton(p: MuatanAkses): Penonton {
   return { peran: p.peran as KodePeran[], super: p.super, cakupan: p.cakupan as KodeCakupan };
@@ -55,6 +55,22 @@ export class AnggaranTahunanController {
     @Param('year', ParseIntPipe) year: number,
     @PenggunaSaatIni() p: MuatanAkses,
   ): Promise<RingkasanAnggaranTahunan> {
+    return this.anggaran.ringkas(year, penonton(p));
+  }
+
+  /** US-85 — Target Penjualan satu nilai per tahun; hanya Direktur (Sprint 14, keputusan 1). */
+  @Put(':year/sales-target')
+  @Butuh('isi_target_penjualan')
+  @ButuhKeadaan({
+    dokumen: 'anggaran_tahunan',
+    sumber: { dari: 'param', kunci: 'year' },
+  })
+  async ubahTarget(
+    @Param('year', ParseIntPipe) year: number,
+    @Body() dto: DtoTargetPenjualan,
+    @PenggunaSaatIni() p: MuatanAkses,
+  ): Promise<RingkasanAnggaranTahunan> {
+    await this.anggaran.ubahTarget(year, dto.nilai, aktor(p));
     return this.anggaran.ringkas(year, penonton(p));
   }
 

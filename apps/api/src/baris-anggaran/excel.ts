@@ -27,9 +27,21 @@ const NAMA_LEMBAR_LAMA: Record<string, BagianAkun> = {
   pendapatan: 'pendapatan', // legacy-istilah-ok
 };
 
+/** Lembar HPP, Beban Operasional, dan Lain-lain: Kode Akun · Nama · Kategori · Lokasi · bulan. */
 export const KOLOM_KODE = 1;
 export const KOLOM_KATEGORI = 3;
 export const KOLOM_BULAN_PERTAMA = 5;
+/**
+ * US-90 — lembar penjualan per proyek: Kode Proyek · Kode Akun · Nama Akun · Kategori · Lokasi ·
+ * Januari…Desember · Total. Nilai bulan = nilai proyek (ENT-09), bukan baris akun.
+ */
+export const KOLOM_PENJUALAN = {
+  proyek: 1,
+  kode: 2,
+  nama: 3,
+  kategori: 4,
+  bulanPertama: 6,
+} as const;
 const BARIS_KEPALA = 4;
 const MEREK = 'FFD52B39';
 const FORMAT_RUPIAH = '#,##0.00;[Red]-#,##0.00';
@@ -37,15 +49,30 @@ const FORMAT_RUPIAH = '#,##0.00;[Red]-#,##0.00';
 /** Pendapatan terdiri atas kategori; akun lain memakai sel kosong. */
 const NAMA_KATEGORI_BERKAS: Record<KategoriPendapatan, string> = NAMA_KATEGORI;
 
+/** Satu proyek pada lembar penjualan (nilai proyek per bulan, ENT-09). */
+export interface ProyekExcel {
+  kode: string;
+  nama: string;
+  akunKode: string;
+  akunNama: string;
+  kategori: KategoriPendapatan;
+  bulan: string[];
+}
+
 export async function anggaranXlsx(
   tahun: number,
   versi: number,
   status: string,
   tab: TabAnggaran[],
+  proyek: ProyekExcel[] = [],
 ): Promise<Buffer> {
   const buku = new ExcelJS.Workbook();
   buku.creator = 'HiBudget';
   for (const { bagian, nama } of LEMBAR_ANGGARAN) {
+    if (bagian === 'pendapatan') {
+      tulisLembarPenjualan(buku, nama, tahun, versi, status, proyek);
+      continue;
+    }
     const data = tab.find((t) => t.tab === bagian);
     const s = buku.addWorksheet(nama, {
       views: [{ state: 'frozen', xSplit: 4, ySplit: BARIS_KEPALA }],
@@ -93,6 +120,62 @@ export async function anggaranXlsx(
   return Buffer.from(await buku.xlsx.writeBuffer());
 }
 
+function tulisLembarPenjualan(
+  buku: ExcelJS.Workbook,
+  nama: string,
+  tahun: number,
+  versi: number,
+  status: string,
+  proyek: ProyekExcel[],
+): void {
+  const K = KOLOM_PENJUALAN;
+  const s = buku.addWorksheet(nama, {
+    views: [{ state: 'frozen', xSplit: 5, ySplit: BARIS_KEPALA }],
+  });
+  s.addRow([`Anggaran Tahunan ${tahun} — ${nama}`]).font = { bold: true, size: 14 };
+  s.addRow([
+    `Versi ${versi} (${status}). Nilai dalam rupiah penuh = nilai proyek per bulan. Hanya sel Januari–Desember yang dibaca saat impor; jangan ubah kode proyek, kode akun, atau kategori (kategori diubah di Proyek & Kategori). Target Penjualan diisi Direktur di aplikasi, bukan di berkas ini.`,
+  ]).font = { color: { argb: 'FF666666' } };
+  s.addRow([]);
+  const kepala = s.addRow([
+    'Kode Proyek',
+    'Kode Akun',
+    'Nama Akun',
+    'Kategori',
+    'Nama Proyek',
+    ...BULAN_PANJANG,
+    'Total',
+  ]);
+  kepala.eachCell((c, i) => {
+    c.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: MEREK } };
+    c.alignment = { horizontal: i >= K.bulanPertama ? 'right' : 'left' };
+  });
+  const total = K.bulanPertama + 12;
+  for (const p of proyek) {
+    const r = s.addRow([
+      p.kode,
+      p.akunKode,
+      p.akunNama,
+      NAMA_KATEGORI_BERKAS[p.kategori],
+      p.nama,
+      ...p.bulan.map((v) => Number(v)),
+      null,
+    ]);
+    r.getCell(total).value = {
+      formula: `SUM(${colHuruf(K.bulanPertama)}${r.number}:${colHuruf(total - 1)}${r.number})`,
+      result: p.bulan.reduce((t, v) => t + Number(v), 0),
+    };
+    for (let c = K.bulanPertama; c <= total; c++) r.getCell(c).numFmt = FORMAT_RUPIAH;
+  }
+  s.getColumn(1).width = 12;
+  s.getColumn(2).width = 12;
+  s.getColumn(3).width = 34;
+  s.getColumn(4).width = 26;
+  s.getColumn(5).width = 30;
+  for (let c = K.bulanPertama; c <= total; c++) s.getColumn(c).width = 16;
+}
+
 function colHuruf(n: number): string {
   let s = '';
   for (let x = n; x > 0; x = Math.floor((x - 1) / 26))
@@ -106,6 +189,8 @@ export interface BarisExcel {
   /** Nomor baris pada lembar (mulai 1). */
   baris: number;
   kode: string;
+  /** US-90 — Kode Proyek (hanya lembar penjualan). */
+  kodeProyek?: string;
   kategoriMentah: string;
   /** 12 nilai bulan; `null` = sel kosong (tidak diubah); `'galat'` ditandai lewat `galatSel`. */
   bulan: (Prisma.Decimal | null)[];
@@ -116,6 +201,8 @@ export interface HasilBaca {
   baris: BarisExcel[];
   lembarTakDikenal: string[];
   lembarTanpaKepala: string[];
+  /** US-90 — lembar penjualan tanpa kolom "Kode Proyek" (format lama). */
+  lembarTanpaKolomProyek: string[];
 }
 
 function teksSel(v: ExcelJS.CellValue): string {
@@ -148,7 +235,12 @@ function nilaiSel(v: ExcelJS.CellValue): { nilai: Prisma.Decimal | null; galat?:
 export async function bacaAnggaranXlsx(isi: Buffer): Promise<HasilBaca> {
   const buku = new ExcelJS.Workbook();
   await buku.xlsx.load(isi as unknown as ArrayBuffer);
-  const hasil: HasilBaca = { baris: [], lembarTakDikenal: [], lembarTanpaKepala: [] };
+  const hasil: HasilBaca = {
+    baris: [],
+    lembarTakDikenal: [],
+    lembarTanpaKepala: [],
+    lembarTanpaKolomProyek: [],
+  };
   buku.eachSheet((s) => {
     const nama = s.name.trim().toLowerCase();
     const lama = NAMA_LEMBAR_LAMA[nama];
@@ -160,10 +252,14 @@ export async function bacaAnggaranXlsx(isi: Buffer): Promise<HasilBaca> {
       return;
     }
     // Baris kepala dicari (bukan diasumsikan) agar berkas yang digeser tetap terbaca.
+    const penjualan = def.bagian === 'pendapatan';
     let kepala = 0;
+    let kolomProyek = false;
     for (let r = 1; r <= Math.min(s.rowCount, 15); r++) {
-      if (teksSel(s.getRow(r).getCell(KOLOM_KODE).value).toLowerCase() === 'kode akun') {
+      const sel = teksSel(s.getRow(r).getCell(KOLOM_KODE).value).toLowerCase();
+      if (sel === 'kode akun' || (penjualan && sel === 'kode proyek')) {
         kepala = r;
+        kolomProyek = sel === 'kode proyek';
         break;
       }
     }
@@ -171,14 +267,26 @@ export async function bacaAnggaranXlsx(isi: Buffer): Promise<HasilBaca> {
       hasil.lembarTanpaKepala.push(s.name);
       return;
     }
+    if (penjualan && !kolomProyek) {
+      hasil.lembarTanpaKolomProyek.push(s.name);
+      return;
+    }
+    const kol = penjualan
+      ? {
+          kode: KOLOM_PENJUALAN.kode,
+          kategori: KOLOM_PENJUALAN.kategori,
+          bulan: KOLOM_PENJUALAN.bulanPertama,
+        }
+      : { kode: KOLOM_KODE, kategori: KOLOM_KATEGORI, bulan: KOLOM_BULAN_PERTAMA };
     for (let r = kepala + 1; r <= s.rowCount; r++) {
       const row = s.getRow(r);
-      const kode = teksSel(row.getCell(KOLOM_KODE).value);
-      if (kode === '') continue;
+      const kode = teksSel(row.getCell(kol.kode).value);
+      const kodeProyek = penjualan ? teksSel(row.getCell(KOLOM_PENJUALAN.proyek).value) : '';
+      if (kode === '' && kodeProyek === '') continue;
       const bulan: (Prisma.Decimal | null)[] = [];
       const galatSel: string[] = [];
       for (let m = 0; m < 12; m++) {
-        const h = nilaiSel(row.getCell(KOLOM_BULAN_PERTAMA + m).value);
+        const h = nilaiSel(row.getCell(kol.bulan + m).value);
         bulan.push(h.nilai);
         if (h.galat) galatSel.push(`${BULAN_PANJANG[m]}: ${h.galat}`);
       }
@@ -187,7 +295,8 @@ export async function bacaAnggaranXlsx(isi: Buffer): Promise<HasilBaca> {
         bagian: def.bagian,
         baris: r,
         kode,
-        kategoriMentah: teksSel(row.getCell(KOLOM_KATEGORI).value),
+        ...(penjualan ? { kodeProyek } : {}),
+        kategoriMentah: teksSel(row.getCell(kol.kategori).value),
         bulan,
         galatSel,
       });

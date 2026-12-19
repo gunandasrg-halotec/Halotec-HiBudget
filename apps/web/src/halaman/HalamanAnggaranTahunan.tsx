@@ -10,12 +10,7 @@
 import { useTahunTerpilih } from '../tataletak/tahun-terpilih';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import {
-  NAMA_STATUS_TAMPIL,
-  penyusunUtama,
-  type KodePeran,
-  type StatusTampilTahunan,
-} from '@hibudget/shared';
+import { NAMA_STATUS_TAMPIL, type StatusTampilTahunan } from '@hibudget/shared';
 import {
   GalatApi,
   ambilAnggaranTahunan,
@@ -24,8 +19,6 @@ import {
 } from '../api';
 import { Catatan, Cip, Tab, Tombol, type ItemTab, type RagamCip } from '../komponen';
 import { IsiHalaman, KepalaLayar } from './KepalaLayar';
-import { usePenggunaMasuk } from '../tataletak/sesi';
-import { TombolSalin } from './anggaran-tahunan/TombolSalin';
 import { TombolEkspor, TombolImporExcel } from './anggaran-tahunan/TombolExcel';
 import { TombolTransisi } from './anggaran-tahunan/TombolTransisi';
 import { TabLabaRugi } from './anggaran-tahunan/TabLabaRugi';
@@ -75,7 +68,6 @@ function pesanGalat(e: unknown): string {
 }
 
 export function HalamanAnggaranTahunan() {
-  const saya = usePenggunaMasuk();
   const { data: tahun } = useQuery({ queryKey: ['tahun-anggaran'], queryFn: ambilTahunAnggaran });
   const { year } = useTahunTerpilih();
   const { data: dok, error } = useQuery({
@@ -123,19 +115,16 @@ export function HalamanAnggaranTahunan() {
         Dokumen terkunci setelah <b>Ditutup</b> oleh GAF Manajer atau Direktur.
       </Catatan>
     );
-  } else if (dok?.hak.isi && tab !== 'lr' && tab !== 'kasy') {
+  } else if (dok?.hak.isi && tab !== 'lr' && tab !== 'kasy' && tab !== 'pend') {
     catatan = (
       <Catatan ragam="ok">
         <b>Pengisian anggaran.</b> Ketik nilai langsung pada sel bulan Januari–Desember; subtotal,
-        total tahun, dan tab Laba Rugi dihitung otomatis. Nilai awal juga dapat diambil lewat{' '}
-        <b>Salin dari tahun lalu</b>, lalu disesuaikan per sel.
+        total tahun, dan tab Laba Rugi dihitung otomatis.
       </Catatan>
     );
   }
 
   const staf = dok && dok.cakupan !== 'all' && dok.hak.isi;
-  // US-25: hanya penyusun utama yang menyalin nilai awal (API-16).
-  const bolehSalin = !!dok?.hak.isi && penyusunUtama(saya.peran as KodePeran[], saya.super);
 
   const isiTab =
     Isi && year !== null && dok ? (
@@ -175,7 +164,6 @@ export function HalamanAnggaranTahunan() {
           dok ? (
             <div className="flex flex-wrap gap-2">
               <Tombol onClick={presentasi.masuk}>⛶ Mode presentasi</Tombol>
-              {bolehSalin && year !== null ? <TombolSalin year={year} dok={dok} /> : null}
               {dok.hak.isi && year !== null ? <TombolImporExcel year={year} /> : null}
               {year !== null ? <TombolEkspor year={year} /> : null}
               {year !== null ? <TombolTransisi year={year} dok={dok} /> : null}

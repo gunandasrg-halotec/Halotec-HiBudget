@@ -12,6 +12,7 @@ import {
   BULAN_PANJANG,
   JENIS_PER_BAGIAN,
   NAMA_KATEGORI,
+  bolehKemampuan,
   bolehSuntingBaris,
   penyusunUtama,
   type JenisAkun,
@@ -19,6 +20,9 @@ import {
   type KodeLokasiAkun,
 } from '@hibudget/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { AuditService } from '../audit/audit.service.js';
+import { bangunUlangProyeksi } from '../proyek/proyeksi.js';
+import { NOL, bulanDari } from '../proyek/nilai-proyek.js';
 import { galat } from '../galat.js';
 import {
   BarisAnggaranService,
@@ -26,7 +30,13 @@ import {
   type PerubahanSel,
   type TabAnggaran,
 } from './baris-anggaran.service.js';
-import { LEMBAR_ANGGARAN, anggaranXlsx, bacaAnggaranXlsx, kategoriDariTeks } from './excel.js';
+import {
+  LEMBAR_ANGGARAN,
+  anggaranXlsx,
+  bacaAnggaranXlsx,
+  kategoriDariTeks,
+  type ProyekExcel,
+} from './excel.js';
 
 export interface GalatExcel {
   lembar: string;
@@ -61,14 +71,34 @@ export class ExcelAnggaranService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly baris: BarisAnggaranService,
+    private readonly audit: AuditService,
   ) {}
+
+  /** Proyek tahun itu beserta nilai proyek per bulan (ENT-09), urut kode. */
+  private async proyekTahun(year: number) {
+    const tahun = await this.prisma.tahunAnggaran.findUnique({ where: { year } });
+    if (!tahun) return [];
+    return this.prisma.proyekTahun.findMany({
+      where: { fiscalYearId: tahun.id },
+      include: { proyek: { include: { akunPendapatan: true } }, anggaran: true },
+      orderBy: { proyek: { code: 'asc' } },
+    });
+  }
 
   async ekspor(year: number, aktor: Aktor): Promise<{ isi: Buffer; nama: string }> {
     const tab: TabAnggaran[] = [];
     for (const { bagian } of LEMBAR_ANGGARAN) tab.push(await this.baris.tab(year, bagian, aktor));
     const dok = tab[0]!.dokumen;
+    const proyek: ProyekExcel[] = (await this.proyekTahun(year)).map((p) => ({
+      kode: p.proyek.code,
+      nama: p.proyek.name,
+      akunKode: p.proyek.akunPendapatan.code,
+      akunNama: p.proyek.akunPendapatan.name,
+      kategori: p.category,
+      bulan: bulanDari(p.anggaran).map((v) => v.toFixed(2)),
+    }));
     return {
-      isi: await anggaranXlsx(year, dok.version, dok.status, tab),
+      isi: await anggaranXlsx(year, dok.version, dok.status, tab, proyek),
       nama: `Anggaran-Tahunan-${year}-v${dok.version}.xlsx`,
     };
   }
@@ -97,6 +127,14 @@ export class ExcelAnggaranService {
         lembar: l,
         baris: null,
         pesan: 'Baris kepala (kolom "Kode Akun") tidak ditemukan.',
+      });
+    }
+    for (const l of bacaan.lembarTanpaKolomProyek) {
+      galatDaftar.push({
+        lembar: l,
+        baris: null,
+        pesan:
+          'Lembar penjualan tidak memiliki kolom "Kode Proyek". Unduh berkas ekspor terbaru dan isi nilai di sana; seluruh lembar penjualan ditolak.',
       });
     }
     for (const l of bacaan.lembarTakDikenal) {
@@ -130,6 +168,18 @@ export class ExcelAnggaranService {
       ).map((a) => [a.code, a]),
     );
 
+    // US-90: lembar penjualan = nilai proyek per bulan (ENT-09), bukan baris akun.
+    const proyekPerKode = new Map((await this.proyekTahun(year)).map((p) => [p.proyek.code, p]));
+    const bolehNilai = bolehKemampuan(aktor.peran, aktor.super, 'ubah_nilai_proyek');
+    const nilaiBaru: {
+      pt: string;
+      id: string;
+      kode: string;
+      bulan: number;
+      baru: Prisma.Decimal;
+    }[] = [];
+    const proyekTerlihat = new Set<string>();
+
     const perubahan: PerubahanSel[] = [];
     const contoh: ContohPerubahan[] = [];
     const ringkas = new Map<string, { baris: number; selBerubah: number }>();
@@ -140,6 +190,66 @@ export class ExcelAnggaranService {
       rl.baris++;
       ringkas.set(r.lembar, rl);
       const g = (pesan: string) => galatDaftar.push({ lembar: r.lembar, baris: r.baris, pesan });
+
+      if (r.bagian === 'pendapatan') {
+        const kodeProyek = r.kodeProyek ?? '';
+        if (kodeProyek === '') {
+          g(
+            `Kode Proyek kosong (akun ${r.kode || '—'}); setiap baris penjualan harus punya proyek.`,
+          );
+          continue;
+        }
+        const p = proyekPerKode.get(kodeProyek);
+        if (!p) {
+          g(`Kode Proyek ${kodeProyek} tidak dikenal pada tahun ${year}.`);
+          continue;
+        }
+        if (proyekTerlihat.has(kodeProyek)) {
+          g(`Kode Proyek ${kodeProyek} muncul lebih dari sekali.`);
+          continue;
+        }
+        proyekTerlihat.add(kodeProyek);
+        const kategori = kategoriDariTeks(r.kategoriMentah);
+        if (kategori !== p.category) {
+          g(
+            `Kategori "${r.kategoriMentah}" untuk ${kodeProyek} berbeda dari kategori proyek (${NAMA_KATEGORI[p.category]}); kategori hanya diubah di Proyek & Kategori.`,
+          );
+          continue;
+        }
+        if (r.kode !== p.proyek.akunPendapatan.code) {
+          g(
+            `Akun ${r.kode || '—'} untuk ${kodeProyek} berbeda dari akun proyek (${p.proyek.akunPendapatan.code}).`,
+          );
+          continue;
+        }
+        if (r.galatSel.length > 0) {
+          g(`Nilai tidak sah — ${r.galatSel.join('; ')}.`);
+          continue;
+        }
+        const lamaProyek = bulanDari(p.anggaran);
+        let ada = false;
+        r.bulan.forEach((v, i) => {
+          if (v === null || lamaProyek[i]!.equals(v)) return;
+          ada = true;
+          nilaiBaru.push({ pt: p.id, id: p.proyek.id, kode: kodeProyek, bulan: i + 1, baru: v });
+          rl.selBerubah++;
+          if (contoh.length < MAKS_CONTOH) {
+            contoh.push({
+              lembar: r.lembar,
+              akun: kodeProyek,
+              nama: p.proyek.name,
+              kategori: NAMA_KATEGORI[p.category],
+              bulan: BULAN_PANJANG[i]!,
+              lama: lamaProyek[i]!.toFixed(2),
+              baru: v.toFixed(2),
+            });
+          }
+        });
+        if (ada && !bolehNilai) {
+          g(`Anda tidak berwenang mengubah nilai proyek ${kodeProyek}.`);
+        }
+        continue;
+      }
 
       const a = akunPerKode.get(r.kode);
       if (!a) {
@@ -220,12 +330,12 @@ export class ExcelAnggaranService {
     const hasil: HasilImporExcel = {
       diterapkan: false,
       lembar: [...ringkas.entries()].map(([nama, v]) => ({ nama, ...v })),
-      totalSelBerubah: perubahan.length,
+      totalSelBerubah: perubahan.length + nilaiBaru.length,
       galat: galatDaftar,
       peringatan,
       contoh,
     };
-    if (perubahan.length === 0 && galatDaftar.length === 0) {
+    if (perubahan.length === 0 && nilaiBaru.length === 0 && galatDaftar.length === 0) {
       hasil.peringatan.push('Tidak ada nilai yang berbeda dari anggaran saat ini.');
     }
 
@@ -239,8 +349,55 @@ export class ExcelAnggaranService {
         );
       }
       if (perubahan.length > 0) await this.baris.ubah(year, perubahan, aktor, 'excel');
+      if (nilaiBaru.length > 0) await this.terapkanNilaiProyek(year, nilaiBaru, aktor);
       hasil.diterapkan = true;
     }
     return hasil;
+  }
+
+  /**
+   * US-90 — menulis nilai proyek dari lembar penjualan lalu membangun ulang proyeksi (US-86)
+   * dalam satu transaksi; tiap proyek yang berubah dicatat di Log Audit.
+   */
+  private async terapkanNilaiProyek(
+    year: number,
+    nilai: { pt: string; id: string; kode: string; bulan: number; baru: Prisma.Decimal }[],
+    aktor: Aktor,
+  ): Promise<void> {
+    const tahun = await this.prisma.tahunAnggaran.findUniqueOrThrow({ where: { year } });
+    await this.prisma.$transaction(async (trx) => {
+      const perProyek = new Map<string, typeof nilai>();
+      for (const n of nilai) perProyek.set(n.id, [...(perProyek.get(n.id) ?? []), n]);
+      for (const [id, daftar] of perProyek) {
+        const pt = daftar[0]!.pt;
+        const lama = bulanDari(
+          await trx.barisAnggaranProyek.findMany({ where: { projectYearId: pt } }),
+        );
+        const baru = lama.slice();
+        for (const n of daftar) {
+          baru[n.bulan - 1] = n.baru;
+          await trx.barisAnggaranProyek.upsert({
+            where: { projectYearId_month: { projectYearId: pt, month: n.bulan } },
+            create: { projectYearId: pt, month: n.bulan, amount: n.baru, updatedBy: aktor.id },
+            update: { amount: n.baru, updatedBy: aktor.id },
+          });
+        }
+        const jumlah = (d: Prisma.Decimal[]) => d.reduce((t, v) => t.add(v), NOL).toFixed(2);
+        await this.audit.catat(
+          {
+            actorUserId: aktor.id,
+            actorRole: aktor.peranAktor,
+            action: 'proyek.nilai_diubah',
+            entity: 'project',
+            entityId: id,
+            summary: `Mengubah nilai proyek ${daftar[0]!.kode} ${year} lewat impor Excel: ${jumlah(lama)} → ${jumlah(baru)}`,
+            before: Object.fromEntries(lama.map((v, i) => [BULAN_PANJANG[i]!, v.toFixed(2)])),
+            after: Object.fromEntries(baru.map((v, i) => [BULAN_PANJANG[i]!, v.toFixed(2)])),
+          },
+          trx,
+        );
+      }
+      await bangunUlangProyeksi(trx, tahun.id, aktor.id);
+    });
   }
 }

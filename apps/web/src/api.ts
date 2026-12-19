@@ -424,12 +424,30 @@ export interface RingkasanKategori {
   category: KategoriPendapatan;
   jumlahProyek: number;
   nilaiProyek: string;
-  belumDirinci: string;
-  anggaranKategori: string;
+}
+
+/** US-88 A — pencapaian nilai proyek bertingkat terhadap Target Penjualan. */
+export interface TingkatPencapaian {
+  kode: 'a' | 'b' | 'c';
+  label: string;
+  utama: boolean;
+  potensi: boolean;
+  jumlah: string;
+  /** Rasio (0,72 = 72%); `null` bila target kosong atau nol ("—"). */
+  persen: number | null;
+  sisa: string | null;
+}
+
+export interface Pencapaian {
+  target: string | null;
+  tingkat: TingkatPencapaian[];
 }
 
 export interface DaftarProyek {
   tahun: number | null;
+  /** US-88 — Target Penjualan tahun itu (tanpa PPN); `null` = belum diisi. */
+  target?: string | null;
+  pencapaian?: Pencapaian;
   proyek: RingkasanProyek[];
   ringkasan: RingkasanKategori[];
 }
@@ -456,6 +474,8 @@ export function tambahProyek(badan: {
   category: KategoriPendapatan;
   revenueAccountId: string;
   jurnalProductName: string;
+  /** US-89 — nilai proyek per bulan (opsional; kosong = 0). */
+  bulan?: string[];
 }): Promise<RingkasanProyek> {
   return panggil<RingkasanProyek>('/projects', { method: 'POST', body: JSON.stringify(badan) });
 }
@@ -571,8 +591,28 @@ export interface RingkasanAnggaranTahunan {
   catatanBukaKembali: string | null;
   /** Alasan penolakan terakhir selama dokumen kembali draf (US-29, BR-07). */
   catatanTolak: string | null;
-  hak: { isi: boolean; ajukan: boolean; setujui: boolean; tutup: boolean; bukaKembali: boolean };
+  /** US-85 — Target Penjualan tahun itu (tanpa PPN); `null` = belum diisi. */
+  targetPenjualan?: string | null;
+  hak: {
+    isi: boolean;
+    isiTarget?: boolean;
+    ajukan: boolean;
+    setujui: boolean;
+    tutup: boolean;
+    bukaKembali: boolean;
+  };
   cakupan: 'all' | 'medan' | 'jakarta';
+}
+
+/** US-85 — mengisi (atau mengosongkan dengan `null`) Target Penjualan; hanya Direktur. */
+export function ubahTargetPenjualan(
+  year: number,
+  nilai: string | null,
+): Promise<RingkasanAnggaranTahunan> {
+  return panggil<RingkasanAnggaranTahunan>(`/annual/${year}/sales-target`, {
+    method: 'PUT',
+    body: JSON.stringify({ nilai }),
+  });
 }
 
 export function ambilAnggaranTahunan(year: number): Promise<RingkasanAnggaranTahunan> {
@@ -723,26 +763,6 @@ export interface LabaRugi {
 
 export function ambilLabaRugi(year: number): Promise<LabaRugi> {
   return panggil<LabaRugi>(`/annual/${year}/income-statement`);
-}
-
-/** API-16 — salin dari anggaran atau realisasi tahun lalu (US-25, FR-12). */
-export interface HasilSalin {
-  sumber: 'anggaran' | 'realisasi';
-  dariTahun: number;
-  akun: number;
-  baris: number;
-  total: string;
-  dilewati: string[];
-}
-
-export function salinTahunLalu(
-  year: number,
-  sumber: 'anggaran' | 'realisasi',
-): Promise<HasilSalin> {
-  return panggil<HasilSalin>(`/annual/${year}/copy-from`, {
-    method: 'POST',
-    body: JSON.stringify({ sumber, timpa: true }),
-  });
 }
 
 // ───────────────────────────────────────────────────────────────────────────────
@@ -1326,6 +1346,14 @@ export interface LaporanAvr {
   sebab: string | null;
   /** Memo PPN (K-53/K-54): penjualan pada laporan ini tanpa PPN. */
   memoPpn: { pajak: string; totalInvoice: string } | null;
+  /** US-88 B — serapan penjualan tahunan terhadap Target Penjualan (satu-satunya serapan penjualan). */
+  serapanPenjualan: {
+    target: string | null;
+    realisasiYtd: string | null;
+    rasio: number | null;
+    warna: 'merah' | 'kuning' | 'hijau' | null;
+    peringatan: boolean;
+  };
   pendapatan: { akun: BarisAvr[]; total: BarisAvr };
   hpp: { kelompok: KelompokAvr[]; total: BarisAvr };
   opex: { kelompok: KelompokAvr[]; total: BarisAvr };
@@ -1360,8 +1388,6 @@ export interface BlokKategoriPendapatan {
   tanpaPpn: DeretPendapatan;
   kas: DeretPendapatan;
   piutang: DeretPendapatan;
-  rasioInvoice: number | null;
-  rasioKas: number | null;
 }
 
 export interface BarisProyekPendapatan {
@@ -1371,6 +1397,19 @@ export interface BarisProyekPendapatan {
   kategori: BlokKategoriPendapatan['kode'] | null;
   invoice: string | null;
   kas: string | null;
+  /** US-88 C — nilai proyek setahun, invoice tanpa PPN, dan rasio; `tertaut: false` = belum tertaut ke Jurnal. */
+  nilaiProyek: string;
+  invoiceTanpaPpn: string | null;
+  tertaut: boolean;
+  rasioInvoice: number | null;
+}
+
+export interface RingkasanInvoiceProyek {
+  kategori: 'carry_over' | 'contracted';
+  nilaiProyek: string;
+  invoiceTanpaPpn: string | null;
+  rasio: number | null;
+  belumTertaut: number;
 }
 
 export interface LaporanPendapatan {
@@ -1380,6 +1419,16 @@ export interface LaporanPendapatan {
   dokumen: { id: string; version: number; status: string };
   tersedia: { invoice: boolean[]; kas: boolean[] };
   catatan: string[];
+  /** US-88 B — Target Penjualan tahunan (tanpa PPN); serapan tahunan terhadapnya. */
+  target: string | null;
+  serapan: {
+    penjualanTanpaPpnYtd: string | null;
+    rasio: number | null;
+    warna: 'merah' | 'kuning' | 'hijau' | null;
+    peringatan: boolean;
+  };
+  pencapaian: Pencapaian;
+  invoiceTerhadapProyek: RingkasanInvoiceProyek[];
   kategori: BlokKategoriPendapatan[];
   takTerpetakan: { invoice: DeretPendapatan; kas: DeretPendapatan; jumlahInvoice: number };
   total: {
@@ -1483,8 +1532,6 @@ export interface KategoriDasbor {
   anggaran: string;
   invoice: string | null;
   kas: string | null;
-  rasioInvoice: number | null;
-  rasioKas: number | null;
 }
 
 /** Nilai uang = string rupiah penuh; `null` = belum ada realisasi (tampil "—"). */
@@ -1502,6 +1549,9 @@ export interface PendapatanDasbor {
   omzetTahunLalu: string | null;
   piutangAkhir: string | null;
   piutangAwal: string;
+  /** US-88 B — Target Penjualan tahunan dan serapan year-to-date terhadapnya. */
+  target: string | null;
+  penjualanTanpaPpnYtd: string | null;
   rasioPendapatan: number | null;
   rasioTertagih: number | null;
   kategori: KategoriDasbor[];
@@ -1547,6 +1597,8 @@ export interface Dasbor {
   dokumen: { status: string };
   realisasi: { tersedia: boolean; sebab: string | null; bulanTerakhir: number | null };
   pendapatan: PendapatanDasbor;
+  /** US-88 A — pencapaian nilai proyek bertingkat. */
+  pencapaian?: Pencapaian;
   biaya: BiayaLabaDasbor;
   kas: KasCapexDasbor;
   /** Kas: indeks 0 = Januari, `null` = dokumen belum dibuat (FR-51). */
