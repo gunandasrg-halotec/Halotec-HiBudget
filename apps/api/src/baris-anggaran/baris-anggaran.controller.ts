@@ -27,8 +27,7 @@ import { Butuh, ButuhKeadaan } from '../akses/dekorator.js';
 import { PenggunaSaatIni } from '../auth/publik.decorator.js';
 import type { MuatanAkses } from '../auth/auth.service.js';
 import { ExcelAnggaranService, type HasilImporExcel } from './excel.service.js';
-import { DtoImporExcel, DtoSalin, DtoSaringanBaris, DtoTambahAkun, DtoUbahBaris } from './dto.js';
-import { SalinAnggaranService, type HasilSalin } from './salin.service.js';
+import { DtoImporExcel, DtoSaringanBaris, DtoTambahAkun, DtoUbahBaris } from './dto.js';
 import {
   BarisAnggaranService,
   type Aktor,
@@ -56,7 +55,6 @@ const KEADAAN_TAHUN = {
 export class BarisAnggaranController {
   constructor(
     private readonly baris: BarisAnggaranService,
-    private readonly salinan: SalinAnggaranService,
     private readonly excel: ExcelAnggaranService,
   ) {}
 
@@ -94,18 +92,6 @@ export class BarisAnggaranController {
     @PenggunaSaatIni() p: MuatanAkses,
   ): Promise<BarisTab[]> {
     return this.baris.tambahAkun(year, b.accountId, aktorDari(p));
-  }
-
-  /** API-16 — salin dari anggaran atau realisasi tahun lalu (US-25, FR-12). */
-  @Post(':year/copy-from')
-  @Butuh('isi_anggaran_tahunan')
-  @ButuhKeadaan(KEADAAN_TAHUN)
-  salin(
-    @Param('year', ParseIntPipe) year: number,
-    @Body() b: DtoSalin,
-    @PenggunaSaatIni() p: MuatanAkses,
-  ): Promise<HasilSalin> {
-    return this.salinan.salin(year, b.sumber, aktorDari(p));
   }
 
   /** US-67 — ekspor anggaran tahunan ke Excel (satu lembar per tab isian, FR-13). */

@@ -5,6 +5,13 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-83 — Hapus "Salin dari tahun lalu"
+
+- API-16 `POST /annual/:year/copy-from` dihapus beserta DTO dan layanan salin; rute lama menjawab
+  404. Catatan Log Audit lama (`anggaran_tahunan.disalin`) tidak diubah.
+- Web: tombol dan modal "Salin dari tahun lalu" (anggaran maupun realisasi, termasuk baris HPP dan
+  beban) dihapus; teks bantuan pengisian tidak lagi menyebutnya.
+
 ### US-82 — Potret piutang dan hutang per 31 Desember dengan peringatan (K-52, FR-35a)
 
 - API-21 menjawab `peringatan: ['potret_belum_31_desember']` pada bagian piutang/hutang bila

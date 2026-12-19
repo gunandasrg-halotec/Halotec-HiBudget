@@ -725,26 +725,6 @@ export function ambilLabaRugi(year: number): Promise<LabaRugi> {
   return panggil<LabaRugi>(`/annual/${year}/income-statement`);
 }
 
-/** API-16 — salin dari anggaran atau realisasi tahun lalu (US-25, FR-12). */
-export interface HasilSalin {
-  sumber: 'anggaran' | 'realisasi';
-  dariTahun: number;
-  akun: number;
-  baris: number;
-  total: string;
-  dilewati: string[];
-}
-
-export function salinTahunLalu(
-  year: number,
-  sumber: 'anggaran' | 'realisasi',
-): Promise<HasilSalin> {
-  return panggil<HasilSalin>(`/annual/${year}/copy-from`, {
-    method: 'POST',
-    body: JSON.stringify({ sumber, timpa: true }),
-  });
-}
-
 // ───────────────────────────────────────────────────────────────────────────────
 // Sprint 4 — transisi status anggaran tahunan (API-17, FR-14j, FR-24…FR-27).
 // ───────────────────────────────────────────────────────────────────────────────
