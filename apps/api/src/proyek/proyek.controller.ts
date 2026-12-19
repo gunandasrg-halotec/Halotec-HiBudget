@@ -81,11 +81,11 @@ export class ProyekController {
   }
 
   /**
-   * Nilai anggaran proyek per bulan (US-16, ENT-09, FR-04a). Rincian anggaran kategori;
-   * nilainya yang ikut berpindah saat kategori proyek diubah.
+   * Nilai proyek per bulan (US-16, ENT-09, FR-04a). Sumber rencana penjualan bulanan (US-86);
+   * hak: Asisten Manajer Finance, GAF Manajer, Direktur.
    */
   @Patch(':id/budget')
-  @Butuh('kelola_master')
+  @Butuh('ubah_nilai_proyek')
   @ButuhKeadaan({ dokumen: 'tahun_anggaran', sumber: { dari: 'body', kunci: 'year' } })
   isiNilai(
     @Param('id', new ParseUUIDPipe()) id: string,

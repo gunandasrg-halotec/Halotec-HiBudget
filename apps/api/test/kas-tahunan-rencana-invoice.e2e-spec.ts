@@ -54,32 +54,6 @@ beforeAll(async () => {
       data: { fiscalYearId: t27.id, version: 1, status: 'draf' },
     })
   ).id;
-  // Anggaran pendapatan: Berkontrak 300 jt (Jan 100 + Feb 200), Leads 50 jt.
-  await l.prisma.barisAnggaranTahunan.createMany({
-    data: [
-      {
-        annualBudgetId: dokId,
-        accountId: akun.id,
-        category: 'contracted',
-        month: 1,
-        amount: '100000000',
-      },
-      {
-        annualBudgetId: dokId,
-        accountId: akun.id,
-        category: 'contracted',
-        month: 2,
-        amount: '200000000',
-      },
-      {
-        annualBudgetId: dokId,
-        accountId: akun.id,
-        category: 'leads',
-        month: 3,
-        amount: '50000000',
-      },
-    ],
-  });
   // Aturan tagih Leads diubah ke bulan berjalan; Berkontrak memakai bawaan (nxt_w3).
   await l.prisma.aturanTagih.create({
     data: { fiscalYearId: t27.id, category: 'leads', timing: 'ini_w2' },
@@ -105,6 +79,14 @@ beforeAll(async () => {
       data: { projectId: p2.id, fiscalYearId: t28.id, category: 'contracted' },
     })
   ).id;
+  // Nilai proyek (US-86): Berkontrak 300 jt (Jan 100 + Feb 200), Leads 50 jt.
+  await l.prisma.barisAnggaranProyek.createMany({
+    data: [
+      { projectYearId: ptKontrak, month: 1, amount: '100000000' },
+      { projectYearId: ptKontrak, month: 2, amount: '200000000' },
+      { projectYearId: ptLeads, month: 3, amount: '50000000' },
+    ],
+  });
 }, 300_000);
 
 afterAll(async () => {
@@ -132,7 +114,7 @@ describe('API-20 rencana invoice (US-37)', () => {
       selisih: '-300000000.00',
     });
     expect(kontrak.keterangan).toBe(
-      'Target penjualan 300.000.000 · nilai invoice direncanakan 0 · selisih -300.000.000',
+      'Nilai proyek kategori 300.000.000 · nilai invoice direncanakan 0 · selisih -300.000.000',
     );
     expect(kontrak.pilihanProyek).toEqual([
       { id: ptKontrak, kode: 'P-27-01', nama: 'Autogate Terminal K' },
@@ -166,7 +148,7 @@ describe('API-20 rencana invoice (US-37)', () => {
     expect(kontrak.total).toBe('300000000.00');
     expect(kontrak.rekonsiliasi.selisih).toBe('0.00');
     expect(kontrak.keterangan).toBe(
-      'Target penjualan 300.000.000 · nilai invoice direncanakan 300.000.000 ✓',
+      'Nilai proyek kategori 300.000.000 · nilai invoice direncanakan 300.000.000 ✓',
     );
     expect(b.total).toBe('300000000.00');
     expect(body.penerimaan.bulan[3]).toBe('300000000.00');

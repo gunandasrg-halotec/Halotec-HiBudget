@@ -16,6 +16,7 @@ export const KEMAMPUAN = [
   'lihat_anggaran',
   'isi_anggaran_tahunan',
   'isi_target_penjualan',
+  'ubah_nilai_proyek',
   'isi_anggaran_kas_tahunan',
   'isi_anggaran_kas',
   'ajukan_dokumen',
@@ -49,6 +50,9 @@ export const PERAN_BERKEMAMPUAN: Record<Kemampuan, readonly KodePeran[]> = {
   isi_anggaran_tahunan: ['amf', 'staff_mdn', 'staff_jkt'],
   // US-85 — Target Penjualan satu nilai per tahun diisi Direktur saja (Sprint 14, keputusan 1 dan 9).
   isi_target_penjualan: ['dir'],
+  // US-86 — nilai proyek (sumber rencana penjualan bulanan): AMF, GAF Manajer, Direktur. Menambah
+  // proyek dan mengubah kategori tetap `kelola_master` (Sprint 14, keputusan 9).
+  ubah_nilai_proyek: ['amf', 'gaf', 'dir'],
   isi_anggaran_kas_tahunan: ['amf'],
   // US-42…US-45 — anggaran kas mingguan disusun dan disunting Asisten Manajer Finance (K-21).
   // SRS §6.2 hanya menyebut kas tahunan; perluasan ini dicatat di DOCS/issues.

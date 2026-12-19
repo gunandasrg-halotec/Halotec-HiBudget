@@ -19,6 +19,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { galat } from '../galat.js';
 import { NOL, bulanDari, dokumenTahun } from './nilai-proyek.js';
+import { bangunUlangProyeksi } from './proyeksi.js';
 import { pastikanDapatDisunting, tandaBerlaku } from '../anggaran-tahunan/penyesuaian.js';
 
 export interface Aktor {
@@ -193,6 +194,7 @@ export class ProyekService {
         },
         trx,
       );
+      await bangunUlangProyeksi(trx, tahun.id, aktor.id);
       return proyek.id;
     });
     return this.satu(id, masukan.year);
@@ -241,14 +243,23 @@ export class ProyekService {
         },
         trx,
       );
+      // US-86: akun baru memindahkan nilai proyek ke akun itu; hanya dokumen yang masih dapat
+      // disunting yang ditulis ulang, versi terkunci tetap seperti saat dibuat.
+      if (perubahan.revenueAccountId && perubahan.revenueAccountId !== lama.revenueAccountId) {
+        const tahunProyek = await trx.proyekTahun.findMany({
+          where: { projectId: id },
+          select: { fiscalYearId: true },
+        });
+        for (const t of tahunProyek) await bangunUlangProyeksi(trx, t.fiscalYearId, aktor.id);
+      }
     });
     return this.satu(id);
   }
 
   /**
-   * Mengisi nilai proyek per bulan (ENT-09). Nilai ini rincian dari anggaran
-   * kategori × akun — tidak mengubah tab Pendapatan; selisihnya tampil sebagai "belum dirinci
-   * per proyek" (FR-04a). Hanya selama dokumen tahunan dapat disunting (BR-02).
+   * Mengisi nilai proyek per bulan (ENT-09). Nilai ini sumber rencana penjualan bulanan
+   * (US-86): proyeksinya ditulis ulang pada transaksi yang sama. Hanya selama dokumen tahunan
+   * dapat disunting (BR-02).
    */
   async isiNilai(
     id: string,
@@ -277,6 +288,8 @@ export class ProyekService {
           update: { amount: baru[i]!, updatedBy: aktor.id },
         });
       }
+      // US-86: rencana penjualan ditulis ulang dari nilai proyek (transaksi yang sama).
+      await bangunUlangProyeksi(trx, tahun.id, aktor.id);
       await this.audit.catat(
         {
           actorUserId: aktor.id,

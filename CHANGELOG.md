@@ -5,6 +5,26 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-86 — Rencana penjualan bulanan bersumber dari nilai proyek
+
+- Baris penjualan dokumen tahunan (ENT-15) kini **proyeksi** nilai proyek (ENT-09): ditulis ulang
+  dari awal (`apps/api/src/proyek/proyeksi.ts`) dalam transaksi yang sama setiap kali nilai,
+  kategori, atau akun proyek berubah, atau proyek ditambah. Carry Over, Berkontrak, dan Committed
+  Work diproyeksikan; **Leads tidak**. Mengganti akun memindahkan nilainya ke akun baru.
+- Alasan memakai `annual_budget_line` sebagai proyeksi (keputusan teknis Claude Code): Laba Rugi,
+  Anggaran Kas B2, Anggaran vs Realisasi, Penjualan, Dasbor, dan ekspor membaca tabel itu dan tidak
+  berubah; dokumen versi lama/terkunci tetap seperti saat dibuat karena hanya dokumen yang sedang
+  dipakai (`dokumenTahun`: berlaku, selain itu terbaru) dan masih draf/berlaku yang ditulis ulang.
+  Dokumen diajukan/ditutup menolak (ERR-03).
+- Jalur lain yang menulis baris penjualan dihapus: `PATCH /annual/:year/lines` dan
+  `POST …/lines/add-account` menolak akun penjualan (ERR-04, 422). Impor Excel lembar penjualan
+  menyusul di US-90.
+- RUL-12 (Anggaran Kas B2) membandingkan Σ nilai invoice direncanakan dengan **nilai proyek
+  kategori**; keterangan layar kini "Nilai proyek kategori …".
+- Kemampuan baru `ubah_nilai_proyek` (Asisten Manajer Finance, GAF Manajer, Direktur) untuk
+  `PATCH /projects/:id/budget`; menambah proyek dan mengubah kategori tetap `kelola_master`.
+- Kode lama `tambahNilaiPendapatan` (penambahan selisih) dihapus.
+
 ### US-85 — Target Penjualan satu nilai per tahun (Direktur)
 
 - Migrasi `20261219100000_us_85_target_penjualan` menambah `annual_budget.sales_target`

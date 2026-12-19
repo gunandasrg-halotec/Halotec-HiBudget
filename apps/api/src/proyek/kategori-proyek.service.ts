@@ -1,16 +1,17 @@
 /**
  * Perpindahan kategori proyek (US-15, US-16, FR-04, FR-04a, BR-10, K-26).
  *
- * Nilai anggaran proyek (ENT-09) dipindahkan dari kategori lama ke kategori baru pada akun
- * pendapatan proyek, bulan per bulan, di dokumen anggaran tahunan (ENT-15) — dalam transaksi
- * yang sama dengan perubahan kategori. Total target penjualan tidak berubah (BR-11).
+ * Nilai proyek (ENT-09) ikut berpindah kategori; rencana penjualan dokumen tahunan (ENT-15)
+ * ditulis ulang dari nilai proyek dalam transaksi yang sama (US-86). Perpindahan ke atau dari
+ * Leads menambah atau menghapus nilainya dari proyeksi.
  */
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { NAMA_KATEGORI, type KategoriPendapatan } from '@hibudget/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { galat } from '../galat.js';
-import { NOL, bulanDari, dokumenTahun, tambahNilaiPendapatan } from './nilai-proyek.js';
+import { NOL, bulanDari, dokumenTahun } from './nilai-proyek.js';
+import { bangunUlangProyeksi } from './proyeksi.js';
 import { ProyekService, type Aktor, type RingkasanProyek } from './proyek.service.js';
 import { pastikanDapatDisunting, tandaBerlaku } from '../anggaran-tahunan/penyesuaian.js';
 
@@ -49,20 +50,9 @@ export class KategoriProyekService {
 
       const bulan = bulanDari(pt.anggaran);
       const dipindah = bulan.reduce((s, v) => s.add(v), NOL);
-      const dok = dipindah.isZero() ? null : dokTahun;
-      if (dok) {
-        for (const [i, nilai] of bulan.entries()) {
-          if (nilai.isZero()) continue;
-          const dasar = { annualBudgetId: dok.id, accountId: pt.proyek.revenueAccountId };
-          const umum = { ...dasar, month: i + 1, oleh: aktor.id };
-          await tambahNilaiPendapatan(trx, {
-            ...umum,
-            category: pt.category,
-            selisih: nilai.neg(),
-          });
-          await tambahNilaiPendapatan(trx, { ...umum, category: kategori, selisih: nilai });
-        }
-      }
+      // US-86: rencana penjualan ditulis ulang dari nilai proyek (ke atau dari Leads termasuk).
+      const proyeksi = await bangunUlangProyeksi(trx, pt.fiscalYearId, aktor.id);
+      const dok = proyeksi.dokumenId && !dipindah.isZero() ? dokTahun : null;
       const akun = pt.proyek.akunPendapatan.code;
       await this.audit.catat(
         {
@@ -75,7 +65,7 @@ export class KategoriProyekService {
             `Memindahkan ${pt.proyek.code} ${pt.proyek.name} ${year}: ` +
             `${NAMA_KATEGORI[pt.category]} → ${NAMA_KATEGORI[kategori]}` +
             (dok
-              ? `; target penjualan ${dipindah.toFixed(2)} ikut dipindahkan pada akun ${akun}` +
+              ? `; nilai proyek ${dipindah.toFixed(2)} ikut berpindah (rencana penjualan akun ${akun} diproyeksikan ulang)` +
                 tandaBerlaku(dok.status)
               : ''),
           before: { year, category: pt.category },

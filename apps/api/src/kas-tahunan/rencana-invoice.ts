@@ -7,7 +7,7 @@
  *   terbit digeser menurut aturan penagihan kategori (`revenue_collection_rule`, FR-18);
  *   jadwal dapat disunting lewat API-19 seperti baris isian lain.
  * - API-18 menyusun B2 per kategori penjualan (mockup `kasTahunanTab`) dan membandingkan
- *   Σ nilai invoice dengan target penjualan kategori (RUL-12).
+ *   Σ nilai invoice dengan nilai proyek kategori (RUL-12).
  */
 import {
   BadRequestException,
@@ -61,10 +61,10 @@ export function jadwalAwal(bulanTerbit: number, nilai: D, waktu: WaktuKas): D[] 
   return bulan;
 }
 
-/** RUL-12 — selisih = Σ nilai invoice direncanakan − target penjualan kategori. */
+/** RUL-12 — selisih = Σ nilai invoice direncanakan − nilai proyek kategori. */
 export function rekonsiliasi(anggaran: D, rencana: D): { selisih: D; keterangan: string } {
   const selisih = rencana.sub(anggaran);
-  const awal = `Target penjualan ${formatUang(anggaran.toFixed(2))} · nilai invoice direncanakan ${formatUang(rencana.toFixed(2))}`;
+  const awal = `Nilai proyek kategori ${formatUang(anggaran.toFixed(2))} · nilai invoice direncanakan ${formatUang(rencana.toFixed(2))}`;
   return {
     selisih,
     keterangan: selisih.isZero()
@@ -97,16 +97,11 @@ export interface KonteksB2 {
  * tidak ada). Jumlah bagian tidak berubah.
  */
 export async function susunKelompokB2(b2: BagianKas, k: KonteksB2): Promise<void> {
-  const [invoice, anggaran, proyek] = await Promise.all([
+  const [invoice, proyek] = await Promise.all([
     k.prisma.rencanaInvoice.findMany({ where: { annualBudgetId: k.annualBudgetId } }),
-    k.prisma.barisAnggaranTahunan.groupBy({
-      by: ['category'],
-      where: { annualBudgetId: k.annualBudgetId, category: { not: null } },
-      _sum: { amount: true },
-    }),
     k.prisma.proyekTahun.findMany({
       where: { fiscalYearId: k.fiscalYearId },
-      include: { proyek: true },
+      include: { proyek: true, anggaran: true },
       orderBy: { proyek: { code: 'asc' } },
     }),
   ]);
@@ -139,7 +134,11 @@ export async function susunKelompokB2(b2: BagianKas, k: KonteksB2): Promise<void
         ),
       nolBulan(),
     );
-    const ang = anggaran.find((a) => a.category === kat)?._sum.amount ?? NOL;
+    // US-86: pembanding adalah nilai proyek kategori (ENT-09), bukan target penjualan.
+    const ang = proyek
+      .filter((p) => p.category === kat)
+      .flatMap((p) => p.anggaran)
+      .reduce((s, a) => s.add(a.amount), NOL);
     const ren = invoice.filter((i) => i.category === kat).reduce((s, i) => s.add(i.amount), NOL);
     const r = rekonsiliasi(ang, ren);
     const pilihanProyek: PilihanProyekKas[] = proyek

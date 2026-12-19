@@ -10,7 +10,6 @@ import {
 
 let l: Lingkungan;
 let autogate: string;
-let maintenance: string;
 let listrikMedan: string;
 let pembelian: string;
 let kelompok: string;
@@ -21,7 +20,7 @@ beforeAll(async () => {
   const buat = (code: string, name: string, type: string, sisa: object = {}) =>
     l.prisma.akun.create({ data: { code, name, type: type as never, ...sisa } }).then((a) => a.id);
   autogate = await buat('4-10000', 'Autogate System Sales', 'revenue');
-  maintenance = await buat('4-30000', 'Maintenance Sales', 'revenue');
+  await buat('4-30000', 'Maintenance Sales', 'revenue');
   listrikMedan = await buat('6-60101', 'Listrik Kantor Medan', 'opex', { location: 'medan' });
   pembelian = await buat('5-12000', 'Hardware', 'cogs', { location: 'bersama' });
   kelompok = await buat('4-00000', 'Pendapatan', 'revenue', { isGroup: true });
@@ -41,27 +40,24 @@ afterAll(async () => {
 });
 
 describe('API-14 menambah baris akun (FR-06a)', () => {
-  it('AMF menambah akun pendapatan: empat kategori × 12 bulan bernilai nol', async () => {
+  it('akun penjualan tidak dapat ditambah lewat tab; mengikuti proyek (US-86)', async () => {
     const amf = await masukSebagai(l, 'amf');
     const res = await minta(l, amf.kuki).post('annual/2027/lines/add-account', {
       accountId: autogate,
     });
-    expect(res.status).toBe(201);
-    expect(res.body.map((b: { category: string }) => b.category)).toEqual([
-      'carry_over',
-      'contracted',
-      'committed',
-      'leads',
-    ]);
-    expect(res.body[0].bulan).toHaveLength(12);
-    expect(res.body[0].total).toBe('0.00');
-    expect(await l.prisma.barisAnggaranTahunan.count({ where: { accountId: autogate } })).toBe(48);
+    expect(res.status).toBe(422);
+    expect(res.body.kode).toBe('ERR-04');
+    expect(await l.prisma.barisAnggaranTahunan.count({ where: { accountId: autogate } })).toBe(0);
   });
 
   it('akun yang sudah ada, kelompok, dan akun neraca ditolak', async () => {
     const amf = await masukSebagai(l, 'amf');
+    const awal = await minta(l, amf.kuki).post('annual/2027/lines/add-account', {
+      accountId: pembelian,
+    });
+    expect(awal.status).toBe(201);
     const ulang = await minta(l, amf.kuki).post('annual/2027/lines/add-account', {
-      accountId: autogate,
+      accountId: pembelian,
     });
     expect(ulang.status).toBe(409);
     for (const id of [kelompok, kas]) {
@@ -84,79 +80,49 @@ describe('API-14 menambah baris akun (FR-06a)', () => {
   it('daftar akun menandai akun yang belum dianggarkan', async () => {
     const amf = await masukSebagai(l, 'amf');
     const res = await minta(l, amf.kuki).get('accounts?section=pendapatan&unbudgeted=true');
-    expect(res.body.akun.map((a: { code: string }) => a.code)).toEqual(['4-30000']);
+    expect(res.body.akun.map((a: { code: string }) => a.code)).toEqual(['4-10000', '4-30000']);
   });
 });
 
-describe('API-12/API-13 tab Pendapatan (FR-08)', () => {
-  it('AMF mengisi nilai per kategori × bulan; diaudit', async () => {
-    const amf = await masukSebagai(l, 'amf');
-    await minta(l, amf.kuki).post('annual/2027/lines/add-account', { accountId: maintenance });
-    const res = await minta(l, amf.kuki).patch('annual/2027/lines', {
-      perubahan: [
-        { accountId: autogate, category: 'contracted', month: 1, amount: '550000000' },
-        { accountId: autogate, category: 'leads', month: 7, amount: 200000000.5 },
-        { accountId: maintenance, category: 'carry_over', month: 1, amount: '141666666.67' },
-      ],
-    });
-    expect(res.status).toBe(200);
-    expect(res.body.diubah).toBe(3);
-    const audit = await l.prisma.logAudit.findFirst({
-      where: { action: 'anggaran_tahunan.nilai_diubah' },
-    });
-    expect(audit?.summary).toContain('3 sel');
-    expect(audit?.after).toMatchObject({
-      sel: expect.arrayContaining([
-        { akun: '4-10000', kategori: 'contracted', bulan: 'Januari', nilai: '550000000.00' },
-      ]),
-    });
-  });
-
-  it('nilai yang sama tidak dihitung sebagai perubahan', async () => {
+describe('API-12/API-13 tab Pendapatan (FR-08, US-86)', () => {
+  it('baris penjualan tidak dapat diketik langsung: mengikuti nilai proyek (ERR-04)', async () => {
     const amf = await masukSebagai(l, 'amf');
     const res = await minta(l, amf.kuki).patch('annual/2027/lines', {
       perubahan: [{ accountId: autogate, category: 'contracted', month: 1, amount: '550000000' }],
     });
-    expect(res.body.diubah).toBe(0);
+    expect(res.status).toBe(422);
+    expect(res.body.kode).toBe('ERR-04');
+    expect(res.body.pesan).toContain('nilai proyek');
   });
 
-  it('tab Pendapatan mengembalikan baris per akun × kategori dengan total', async () => {
+  it('tab Pendapatan membaca proyeksi nilai proyek; tidak dapat disunting siapa pun', async () => {
+    const amf = await masukSebagai(l, 'amf');
+    const proyek = await minta(l, amf.kuki).post('projects', {
+      year: 2027,
+      name: 'Autogate Terminal K',
+      category: 'contracted',
+      revenueAccountId: autogate,
+    });
+    expect(proyek.status).toBe(201);
+    const isi = await minta(l, amf.kuki).patch(`projects/${proyek.body.id}/budget`, {
+      year: 2027,
+      bulan: ['550000000', ...Array.from({ length: 11 }, () => '0')],
+    });
+    expect(isi.status).toBe(200);
     const gaf = await masukSebagai(l, 'gaf');
     const res = await minta(l, gaf.kuki).get('annual/2027/lines?tab=pendapatan');
     expect(res.status).toBe(200);
     expect(res.body.dokumen).toMatchObject({ version: 1, status: 'draf' });
-    expect(res.body.baris).toHaveLength(8);
     const kontrak = res.body.baris.find(
       (b: { code: string; category: string }) =>
         b.code === '4-10000' && b.category === 'contracted',
     );
     expect(kontrak.bulan[0]).toBe('550000000.00');
     expect(kontrak.total).toBe('550000000.00');
-    expect(kontrak.bolehSunting).toBe(false); // GAF hanya melihat
+    expect(kontrak.bolehSunting).toBe(false);
   });
 
-  it('kategori wajib untuk akun pendapatan dan kosong untuk akun lain (ERR-04)', async () => {
-    const amf = await masukSebagai(l, 'amf');
-    const tanpa = await minta(l, amf.kuki).patch('annual/2027/lines', {
-      perubahan: [{ accountId: autogate, month: 2, amount: '1' }],
-    });
-    expect(tanpa.status).toBe(422);
-    expect(tanpa.body.kode).toBe('ERR-04');
-    const salah = await minta(l, amf.kuki).patch('annual/2027/lines', {
-      perubahan: [{ accountId: pembelian, category: 'leads', month: 2, amount: '1' }],
-    });
-    expect(salah.status).toBe(422);
-  });
-
-  it('bulan di luar 1–12 ditolak', async () => {
-    const amf = await masukSebagai(l, 'amf');
-    const res = await minta(l, amf.kuki).patch('annual/2027/lines', {
-      perubahan: [{ accountId: autogate, category: 'leads', month: 13, amount: '1' }],
-    });
-    expect(res.status).toBe(400);
-  });
-
-  it('staf tidak dapat mengisi pendapatan (ERR-02); semua atau tidak sama sekali', async () => {
+  it('staf tidak dapat mengisi penjualan (ERR-02); semua atau tidak sama sekali', async () => {
     const staf = await masukSebagai(l, 'staff_mdn', 'medan');
     const res = await minta(l, staf.kuki).patch('annual/2027/lines', {
       perubahan: [
@@ -196,14 +162,6 @@ describe('API-12/API-13 tab Pendapatan (FR-08)', () => {
       });
       expect(res.status, peran).toBe(403);
     }
-  });
-
-  it('Direktur sebagai Super User mengisi pendapatan', async () => {
-    const dir = await masukSebagai(l, 'dir');
-    const res = await minta(l, dir.kuki).patch('annual/2027/lines', {
-      perubahan: [{ accountId: maintenance, category: 'committed', month: 6, amount: '10' }],
-    });
-    expect(res.status).toBe(200);
   });
 
   it('dokumen yang ditutup menolak penyuntingan (ERR-03, BR-02)', async () => {

@@ -83,6 +83,9 @@ export function HalamanProyek() {
   const terkunci = statusTahun === 'diajukan' || statusTahun === 'ditutup';
   const bolehUbah =
     bolehKemampuan(saya.peran as KodePeran[], saya.super, 'kelola_master') && !terkunci;
+  // US-86: nilai proyek dapat diubah Asisten Manajer Finance, GAF Manajer, dan Direktur.
+  const bolehNilai =
+    bolehKemampuan(saya.peran as KodePeran[], saya.super, 'ubah_nilai_proyek') && !terkunci;
 
   const [isian, setIsian] = useState<IsianProyek | null>(null);
   const [nilaiProyek, setNilaiProyek] = useState<{ p: RingkasanProyek; bulan: string[] } | null>(
@@ -263,7 +266,7 @@ export function HalamanProyek() {
                     {p.akun.code}
                   </td>
                   <td className="text-right tabular-nums">
-                    {bolehUbah ? (
+                    {bolehNilai ? (
                       <TombolTautan
                         aria-label={`Nilai proyek ${p.code}`}
                         onClick={() => {
@@ -301,9 +304,9 @@ export function HalamanProyek() {
         </Tabel>
       </BungkusTabel>
       <p className="mt-2 text-xs text-redup">
-        Mengubah kategori memindahkan <b>nilai proyek</b> dari kategori lama ke kategori
-        baru pada akun yang sama, bulan per bulan. Total nilai proyek tidak berubah. Perubahan
-        tercatat di Log Audit.
+        Mengubah kategori memindahkan <b>nilai proyek</b> dari kategori lama ke kategori baru pada
+        akun yang sama, bulan per bulan. Total nilai proyek tidak berubah. Perubahan tercatat di Log
+        Audit.
       </p>
 
       <Modal
@@ -323,8 +326,8 @@ export function HalamanProyek() {
           <div className="grid gap-3">
             <p className="text-xs text-redup">
               {nilaiProyek.p.name} · akun {nilaiProyek.p.akun.code} ·{' '}
-              {NAMA_KATEGORI[nilaiProyek.p.category]}. Nilai ini ikut berpindah bila
-              kategori proyek diubah.
+              {NAMA_KATEGORI[nilaiProyek.p.category]}. Nilai ini ikut berpindah bila kategori proyek
+              diubah.
             </p>
             {galatNilai ? <Catatan ragam="bahaya">{galatNilai}</Catatan> : null}
             <div className="grid grid-cols-3 gap-2">

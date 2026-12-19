@@ -121,6 +121,18 @@ describe('layar Proyek & Kategori', () => {
     expect(screen.getByText(/hanya oleh Asisten Manajer Finance/)).toBeInTheDocument();
   });
 
+  it('GAF Manajer dapat mengubah nilai proyek tetapi tidak kategori (US-86)', async () => {
+    gambarLayar('proyek', profil({ peran: ['gaf'] }));
+    expect(await screen.findByRole('button', { name: 'Nilai proyek P-27-01' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Kategori P-27-01' })).toBeDisabled();
+  });
+
+  it('peran tanpa hak nilai proyek hanya melihat angkanya (US-86)', async () => {
+    gambarLayar('proyek', profil({ peran: ['ama'] }));
+    await screen.findByRole('combobox', { name: 'Kategori P-27-01' });
+    expect(screen.queryByRole('button', { name: 'Nilai proyek P-27-01' })).not.toBeInTheDocument();
+  });
+
   it('terkunci bila tahun anggaran sedang diajukan', async () => {
     gambarLayar('proyek', profil(), 'diajukan');
     expect(await screen.findByRole('combobox', { name: 'Kategori P-27-01' })).toBeDisabled();
