@@ -15,6 +15,7 @@ import { cakupanMencakupAkun } from './peran.js';
 export const KEMAMPUAN = [
   'lihat_anggaran',
   'isi_anggaran_tahunan',
+  'isi_target_penjualan',
   'isi_anggaran_kas_tahunan',
   'isi_anggaran_kas',
   'ajukan_dokumen',
@@ -46,6 +47,8 @@ export type Kemampuan = (typeof KEMAMPUAN)[number];
 export const PERAN_BERKEMAMPUAN: Record<Kemampuan, readonly KodePeran[]> = {
   lihat_anggaran: ['dir', 'gaf', 'amf', 'ama', 'staff_mdn', 'staff_jkt', 'admin'],
   isi_anggaran_tahunan: ['amf', 'staff_mdn', 'staff_jkt'],
+  // US-85 — Target Penjualan satu nilai per tahun diisi Direktur saja (Sprint 14, keputusan 1 dan 9).
+  isi_target_penjualan: ['dir'],
   isi_anggaran_kas_tahunan: ['amf'],
   // US-42…US-45 — anggaran kas mingguan disusun dan disunting Asisten Manajer Finance (K-21).
   // SRS §6.2 hanya menyebut kas tahunan; perluasan ini dicatat di DOCS/issues.

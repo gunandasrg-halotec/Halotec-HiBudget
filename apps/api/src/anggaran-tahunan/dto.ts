@@ -15,6 +15,22 @@ export const skemaTolak = z.object({
 });
 export class DtoTolak extends createZodDto(skemaTolak) {}
 
+/**
+ * US-85 — Target Penjualan: satu nilai Rupiah utuh per tahun (K-50), tanpa PPN (K-53); `null`
+ * mengosongkan target.
+ */
+export const skemaTargetPenjualan = z.object({
+  nilai: z
+    .union([z.string(), z.number()])
+    .transform((v) => String(v).trim())
+    .refine(
+      (v) => /^\d{1,16}(\.\d{1,2})?$/.test(v),
+      'Target Penjualan harus berupa Rupiah, tidak negatif.',
+    )
+    .nullable(),
+});
+export class DtoTargetPenjualan extends createZodDto(skemaTargetPenjualan) {}
+
 /** Panjang catatan penutupan paling banyak (FR-23c). */
 export const CATATAN_TUTUP_MAKSIMUM = 500;
 

@@ -571,8 +571,21 @@ export interface RingkasanAnggaranTahunan {
   catatanBukaKembali: string | null;
   /** Alasan penolakan terakhir selama dokumen kembali draf (US-29, BR-07). */
   catatanTolak: string | null;
-  hak: { isi: boolean; ajukan: boolean; setujui: boolean; tutup: boolean; bukaKembali: boolean };
+  /** US-85 — Target Penjualan tahun itu (tanpa PPN); `null` = belum diisi. */
+  targetPenjualan?: string | null;
+  hak: { isi: boolean; isiTarget?: boolean; ajukan: boolean; setujui: boolean; tutup: boolean; bukaKembali: boolean };
   cakupan: 'all' | 'medan' | 'jakarta';
+}
+
+/** US-85 — mengisi (atau mengosongkan dengan `null`) Target Penjualan; hanya Direktur. */
+export function ubahTargetPenjualan(
+  year: number,
+  nilai: string | null,
+): Promise<RingkasanAnggaranTahunan> {
+  return panggil<RingkasanAnggaranTahunan>(`/annual/${year}/sales-target`, {
+    method: 'PUT',
+    body: JSON.stringify({ nilai }),
+  });
 }
 
 export function ambilAnggaranTahunan(year: number): Promise<RingkasanAnggaranTahunan> {

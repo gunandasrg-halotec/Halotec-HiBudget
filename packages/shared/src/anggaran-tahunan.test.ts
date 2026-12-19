@@ -22,6 +22,7 @@ describe('dokumen anggaran tahunan (US-19, FR-14j, K-24)', () => {
   it('AMF mengisi dan mengajukan saat draf; terkunci saat diajukan (BR-02)', () => {
     expect(hakAnggaranTahunan(['amf'], false, 'draf', false)).toEqual({
       isi: true,
+      isiTarget: false,
       ajukan: true,
       setujui: false,
       tutup: false,
@@ -29,6 +30,16 @@ describe('dokumen anggaran tahunan (US-19, FR-14j, K-24)', () => {
     });
     expect(hakAnggaranTahunan(['amf'], false, 'diajukan', false).isi).toBe(false);
     expect(hakAnggaranTahunan(['staff_mdn'], false, 'berlaku', false).isi).toBe(true);
+  });
+
+  it('Target Penjualan hanya diisi Direktur, saat draf atau berlaku (US-85)', () => {
+    expect(hakAnggaranTahunan(['dir'], true, 'draf', false).isiTarget).toBe(true);
+    expect(hakAnggaranTahunan(['dir'], true, 'berlaku', false).isiTarget).toBe(true);
+    expect(hakAnggaranTahunan(['dir'], true, 'diajukan', false).isiTarget).toBe(false);
+    expect(hakAnggaranTahunan(['dir'], true, 'ditutup', false).isiTarget).toBe(false);
+    for (const p of ['amf', 'gaf', 'ama', 'staff_mdn', 'admin'] as const) {
+      expect(hakAnggaranTahunan([p], false, 'draf', false).isiTarget).toBe(false);
+    }
   });
 
   it('Direktur tidak memutuskan tahap GAF Manajer (SRS-S08)', () => {

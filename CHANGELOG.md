@@ -5,6 +5,18 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-85 — Target Penjualan satu nilai per tahun (Direktur)
+
+- Migrasi `20261219100000_us_85_target_penjualan` menambah `annual_budget.sales_target`
+  (DECIMAL(18,2), boleh kosong; `down.sql` tersedia). Target mengikuti dokumen anggaran tahunan
+  (status, pengajuan, persetujuan, penguncian) dan tanpa PPN (K-53).
+- API `PUT /annual/:year/sales-target` (`{ nilai }`, `null` mengosongkan) dan `targetPenjualan`
+  pada API-11. Kemampuan baru `isi_target_penjualan` hanya untuk Direktur; hak dokumen `isiTarget`
+  hanya saat draf atau berlaku. Dokumen diajukan/ditutup menolak (ERR-03). Tiap perubahan tercatat
+  di Log Audit (`anggaran_tahunan.target_penjualan_diubah`, nilai lama → baru, penanda Berlaku).
+- Catatan: kode belum memiliki alur "versi baru" dokumen (hanya versi 1 yang dibuat); kolom
+  menempel pada baris dokumen sehingga ikut versi bila alur itu kelak menyalinnya.
+
 ### US-84 — Istilah "Nilai proyek" di halaman Proyek & Kategori (K-51)
 
 - Kolom, judul dialog, `aria-label`, toast, keterangan, dan catatan kaki memakai "nilai proyek"
