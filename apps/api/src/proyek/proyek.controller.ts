@@ -48,6 +48,7 @@ export class ProyekController {
   tambah(@Body() b: DtoTambahProyek, @PenggunaSaatIni() a: MuatanAkses): Promise<RingkasanProyek> {
     return this.proyek.tambah(
       {
+        bulan: b.bulan,
         year: b.year,
         name: b.name,
         category: b.category as KategoriPendapatan,

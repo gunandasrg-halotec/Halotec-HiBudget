@@ -45,12 +45,8 @@ export interface RingkasanProyek {
 export interface RingkasanKategori {
   category: KategoriPendapatan;
   jumlahProyek: number;
-  /** Jumlah nilai proyek terdaftar. */
+  /** Jumlah nilai proyek terdaftar (bukan target; US-89). */
   nilaiProyek: string;
-  /** Anggaran kategori − nilai proyek terdaftar. */
-  belumDirinci: string;
-  /** Jumlah target penjualan kategori pada dokumen tahunan (ENT-15). */
-  anggaranKategori: string;
 }
 
 export interface DaftarProyek {
@@ -104,13 +100,6 @@ export class ProyekService {
       orderBy: { proyek: { code: 'asc' } },
     });
     const dok = await dokumenTahun(this.prisma, tahun.id);
-    const perKategori = dok
-      ? await this.prisma.barisAnggaranTahunan.groupBy({
-          by: ['category'],
-          where: { annualBudgetId: dok.id, category: { not: null } },
-          _sum: { amount: true },
-        })
-      : [];
     const nilaiKategori = Object.fromEntries(
       KATEGORI_PENDAPATAN.map((k) => [
         k,
@@ -124,13 +113,10 @@ export class ProyekService {
     const ringkasan = KATEGORI_PENDAPATAN.map((k) => {
       const milik = baris.filter((b) => b.category === k);
       const nilaiProyek = milik.flatMap((b) => b.anggaran).reduce((s, a) => s.add(a.amount), NOL);
-      const anggaran = perKategori.find((p) => p.category === k)?._sum.amount ?? NOL;
       return {
         category: k,
         jumlahProyek: milik.length,
         nilaiProyek: nilaiProyek.toFixed(2),
-        belumDirinci: anggaran.sub(nilaiProyek).toFixed(2),
-        anggaranKategori: anggaran.toFixed(2),
       };
     });
     return {
@@ -178,6 +164,8 @@ export class ProyekService {
       category: KategoriPendapatan;
       revenueAccountId: string;
       jurnalProductName?: string | null;
+      /** US-89 — nilai proyek per bulan; kosong = 0. */
+      bulan?: string[];
     },
     aktor: Aktor,
   ): Promise<RingkasanProyek> {
@@ -200,7 +188,20 @@ export class ProyekService {
             create: { fiscalYearId: tahun.id, category: masukan.category, updatedBy: aktor.id },
           },
         },
+        include: { perTahun: true },
       });
+      const nilaiAwal = (masukan.bulan ?? []).map((v) => new Prisma.Decimal(v));
+      if (nilaiAwal.some((v) => !v.isZero())) {
+        const pt = proyek.perTahun[0]!;
+        await trx.barisAnggaranProyek.createMany({
+          data: nilaiAwal.map((amount, i) => ({
+            projectYearId: pt.id,
+            month: i + 1,
+            amount,
+            updatedBy: aktor.id,
+          })),
+        });
+      }
       await this.audit.catat(
         {
           actorUserId: aktor.id,
@@ -215,6 +216,7 @@ export class ProyekService {
             category: masukan.category,
             year: masukan.year,
             jurnalProductName: proyek.jurnalProductName,
+            nilaiProyek: nilaiAwal.reduce((t, v) => t.add(v), NOL).toFixed(2),
           },
         },
         trx,

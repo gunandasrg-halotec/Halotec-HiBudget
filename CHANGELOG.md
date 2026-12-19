@@ -5,6 +5,17 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-89 — Form Tambah proyek dengan nilai, dan ringkasan kategori
+
+- Form **Tambah proyek** punya bagian opsional **Nilai proyek per bulan** (dua belas isian yang sama
+  dengan dialog nilai; hanya untuk peran yang berhak mengubah nilai proyek). Kosong = nilai 0.
+  `POST /projects` menerima `bulan`; nilai dan proyeksi ditulis dalam transaksi yang sama.
+- Angka di kolom "Nilai proyek" bertanda pensil (✎) bagi yang berhak.
+- Tabel ringkasan kategori menjadi Kategori · Jumlah proyek · Nilai proyek dengan baris "Total nilai
+  proyek"; kolom "Anggaran kategori" dan "Belum dirinci per proyek" dihapus (juga dari API).
+- Halaman memuat Target Penjualan dan blok pencapaian bertingkat serta catatan bahwa nilai proyek
+  bukan target.
+
 ### US-88 — Pencapaian terhadap target, serapan tahunan, dan tiga angka Penerimaan Kas
 
 - **Blok pencapaian bertingkat** (`BlokPencapaian`): (a) Carry Over + Berkontrak, (b) + Committed

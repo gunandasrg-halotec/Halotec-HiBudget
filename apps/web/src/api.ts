@@ -424,8 +424,6 @@ export interface RingkasanKategori {
   category: KategoriPendapatan;
   jumlahProyek: number;
   nilaiProyek: string;
-  belumDirinci: string;
-  anggaranKategori: string;
 }
 
 /** US-88 A — pencapaian nilai proyek bertingkat terhadap Target Penjualan. */
@@ -476,6 +474,8 @@ export function tambahProyek(badan: {
   category: KategoriPendapatan;
   revenueAccountId: string;
   jurnalProductName: string;
+  /** US-89 — nilai proyek per bulan (opsional; kosong = 0). */
+  bulan?: string[];
 }): Promise<RingkasanProyek> {
   return panggil<RingkasanProyek>('/projects', { method: 'POST', body: JSON.stringify(badan) });
 }

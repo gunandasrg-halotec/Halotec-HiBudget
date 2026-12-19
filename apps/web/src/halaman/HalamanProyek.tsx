@@ -4,8 +4,8 @@
  * (Kode · Proyek · Mulai · Produk di Jurnal · Akun · Nilai proyek · Kategori), dan
  * modal "Tambah proyek".
  *
- * US-16 (FR-04a): tabel ringkasan per kategori (nilai proyek terdaftar, belum dirinci per
- * proyek, anggaran kategori) dan kolom nilai proyek. Mockup tidak punya isian nilai
+ * US-16 (FR-04a): kolom nilai proyek; US-89 (Sprint 14): ringkasan per kategori hanya
+ * jumlah proyek dan nilai proyek, di atas Target Penjualan dan blok pencapaian bertingkat. Mockup tidak punya isian nilai
  * proyek; nilai diisi lewat modal "Nilai proyek" yang dibuka dari angka di kolom itu
  * (lihat DOCS/issues/2026-12-12_isian-nilai-anggaran-proyek.md).
  */
@@ -49,6 +49,7 @@ import {
 import { usePenggunaMasuk } from '../tataletak/sesi';
 import { IsiHalaman, KepalaLayar } from './KepalaLayar';
 import { rp } from './anggaran-tahunan/sel';
+import { BlokPencapaian } from './BlokPencapaian';
 
 function pesanGalat(e: unknown): string {
   return e instanceof GalatApi ? e.message : 'Permintaan gagal. Coba lagi.';
@@ -59,6 +60,34 @@ interface IsianProyek {
   category: KategoriPendapatan;
   revenueAccountId: string;
   jurnalProductName: string;
+  /** US-89 — dua belas isian bulan; kosong semua = nilai 0. */
+  bulan: string[];
+}
+
+const BULAN_KOSONG = () => Array.from({ length: 12 }, () => '');
+
+function GridBulan({ bulan, ubah }: { bulan: string[]; ubah: (b: string[]) => void }) {
+  return (
+    <div className="grid grid-cols-3 gap-2">
+      {BULAN_PANJANG.map((b, i) => (
+        <Bidang key={b} label={b}>
+          {(prop) => (
+            <Isian
+              {...prop}
+              inputMode="decimal"
+              value={bulan[i]}
+              onChange={(e) => {
+                const v = e.currentTarget.value;
+                const baru = bulan.slice();
+                baru[i] = v;
+                ubah(baru);
+              }}
+            />
+          )}
+        </Bidang>
+      ))}
+    </div>
+  );
 }
 
 export function HalamanProyek() {
@@ -97,7 +126,14 @@ export function HalamanProyek() {
   const segarkan = () => void klien.invalidateQueries({ queryKey: ['proyek'] });
 
   const mutasiTambah = useMutation({
-    mutationFn: (i: IsianProyek) => tambahProyek({ ...i, year: tahunIni ?? 0 }),
+    mutationFn: (v: { i: IsianProyek; bulan?: string[] }) => {
+      const { bulan: _abaikan, ...dasar } = v.i;
+      return tambahProyek({
+        ...dasar,
+        year: tahunIni ?? 0,
+        ...(v.bulan ? { bulan: v.bulan } : {}),
+      });
+    },
     onSuccess: (p) => {
       segarkan();
       setIsian(null);
@@ -154,18 +190,18 @@ export function HalamanProyek() {
       category: 'leads',
       revenueAccountId: akun?.akun[0]?.id ?? '',
       jurnalProductName: '',
+      bulan: BULAN_KOSONG(),
     });
 
   const proyek = data?.proyek ?? [];
   const ringkasan = data?.ringkasan ?? [];
-  const jumlah = (k: 'nilaiProyek' | 'belumDirinci' | 'anggaranKategori') =>
-    ringkasan.reduce((s, r) => s + Number(r[k]), 0);
+  const jumlahNilai = ringkasan.reduce((s, r) => s + Number(r.nilaiProyek), 0);
 
   return (
     <IsiHalaman>
       <KepalaLayar
         judul="Proyek & Kategori Penjualan"
-        keterangan="Di Jurnal, proyek dimasukkan sebagai produk dan dikelompokkan sebagai kategori produk. Empat kategori penjualan — Carry Over, Berkontrak, Committed Work, dan Leads — ditetapkan di sini per tahun anggaran. Memindahkan proyek antarkategori ikut memindahkan nilai proyeknya."
+        keterangan="Di Jurnal, proyek dimasukkan sebagai produk dan dikelompokkan sebagai kategori produk. Empat kategori penjualan — Carry Over, Berkontrak, Committed Work, dan Leads — ditetapkan di sini per tahun anggaran. Memindahkan proyek antarkategori ikut memindahkan nilai proyeknya. Nilai proyek bukan target: target diisi Direktur di Anggaran Tahunan."
         aksi={
           bolehUbah ? (
             <Tombol ragam="utama" onClick={bukaTambah}>
@@ -188,15 +224,25 @@ export function HalamanProyek() {
 
       {error ? <Catatan ragam="bahaya">{pesanGalat(error)}</Catatan> : null}
 
+      {data?.pencapaian ? (
+        <>
+          <Catatan className="mb-3.5">
+            <b>Nilai proyek bukan target.</b> Target Penjualan adalah satu nilai per tahun yang
+            diisi Direktur di <a href="#/tahunan">Anggaran Tahunan</a>; nilai proyek di bawah ini
+            menjadi dasar rencana penjualan bulanan (Leads tidak ikut rencana).
+          </Catatan>
+          <BlokPencapaian data={data.pencapaian} tahun={tahunIni} />
+        </>
+      ) : null}
+
       {ringkasan.length > 0 ? (
         <BungkusTabel className="mb-3.5 max-h-none">
           <Tabel aria-label="Ringkasan per kategori">
             <thead>
               <tr>
                 <th>Kategori penjualan {tahunIni ?? ''}</th>
-                <th className="text-right">Nilai proyek terdaftar</th>
-                <th className="text-right">Belum dirinci per proyek</th>
-                <th className="text-right">Anggaran kategori</th>
+                <th className="text-right">Jumlah proyek</th>
+                <th className="text-right">Nilai proyek</th>
               </tr>
             </thead>
             <tbody>
@@ -208,23 +254,18 @@ export function HalamanProyek() {
                       className="mr-2 inline-block size-2.5 rounded-[2px]"
                       style={{ background: WARNA_KATEGORI[r.category] }}
                     />
-                    {NAMA_KATEGORI[r.category]}{' '}
-                    <span className="text-xs text-redup">{r.jumlahProyek} proyek</span>
+                    {NAMA_KATEGORI[r.category]}
                   </td>
+                  <td className="text-right tabular-nums">{r.jumlahProyek}</td>
                   <td className="text-right tabular-nums">{rp(r.nilaiProyek)}</td>
-                  <td className="text-right tabular-nums">{rp(r.belumDirinci)}</td>
-                  <td className="text-right tabular-nums">
-                    <b>{rp(r.anggaranKategori)}</b>
-                  </td>
                 </tr>
               ))}
               <tr className="jumlah">
-                <td>TOTAL TARGET PENJUALAN {tahunIni ?? ''}</td>
-                <td className="text-right tabular-nums">{rp(jumlah('nilaiProyek'))}</td>
-                <td className="text-right tabular-nums">{rp(jumlah('belumDirinci'))}</td>
+                <td>Total nilai proyek {tahunIni ?? ''}</td>
                 <td className="text-right tabular-nums">
-                  <b>{rp(jumlah('anggaranKategori'))}</b>
+                  {ringkasan.reduce((t, r) => t + r.jumlahProyek, 0)}
                 </td>
+                <td className="text-right tabular-nums">{rp(jumlahNilai)}</td>
               </tr>
             </tbody>
           </Tabel>
@@ -274,7 +315,7 @@ export function HalamanProyek() {
                           setNilaiProyek({ p, bulan: p.bulan.map((v) => isianRupiah(v)) });
                         }}
                       >
-                        {rp(p.nilai)}
+                        {rp(p.nilai)} <span aria-hidden>✎</span>
                       </TombolTautan>
                     ) : (
                       rp(p.nilai)
@@ -305,7 +346,8 @@ export function HalamanProyek() {
       </BungkusTabel>
       <p className="mt-2 text-xs text-redup">
         Mengubah kategori memindahkan <b>nilai proyek</b> dari kategori lama ke kategori baru pada
-        akun yang sama, bulan per bulan. Total nilai proyek tidak berubah. Perubahan tercatat di Log
+        akun yang sama, bulan per bulan. Total nilai proyek tidak berubah. Nilai proyek bukan
+        target; Target Penjualan diisi Direktur di Anggaran Tahunan. Perubahan tercatat di Log
         Audit.
       </p>
 
@@ -330,25 +372,10 @@ export function HalamanProyek() {
               diubah.
             </p>
             {galatNilai ? <Catatan ragam="bahaya">{galatNilai}</Catatan> : null}
-            <div className="grid grid-cols-3 gap-2">
-              {BULAN_PANJANG.map((b, i) => (
-                <Bidang key={b} label={b}>
-                  {(prop) => (
-                    <Isian
-                      {...prop}
-                      inputMode="decimal"
-                      value={nilaiProyek.bulan[i]}
-                      onChange={(e) => {
-                        const v = e.currentTarget.value;
-                        const bulan = nilaiProyek.bulan.slice();
-                        bulan[i] = v;
-                        setNilaiProyek({ ...nilaiProyek, bulan });
-                      }}
-                    />
-                  )}
-                </Bidang>
-              ))}
-            </div>
+            <GridBulan
+              bulan={nilaiProyek.bulan}
+              ubah={(bulan) => setNilaiProyek({ ...nilaiProyek, bulan })}
+            />
           </div>
         ) : null}
       </Modal>
@@ -369,7 +396,19 @@ export function HalamanProyek() {
                   setGalatIsian('Nama proyek wajib diisi');
                   return;
                 }
-                mutasiTambah.mutate(isian);
+                const kosong = isian.bulan.every((v) => v.trim() === '');
+                if (kosong) {
+                  mutasiTambah.mutate({ i: isian });
+                  return;
+                }
+                const bulan = isian.bulan.map((v) =>
+                  v.trim() === '' ? '0.00' : rupiahDariIsian(v),
+                );
+                if (bulan.some((v) => v === null || v.startsWith('-'))) {
+                  setGalatIsian('Isi nilai (Rp) yang sah dan tidak negatif untuk setiap bulan');
+                  return;
+                }
+                mutasiTambah.mutate({ i: isian, bulan: bulan as string[] });
               }}
             >
               Simpan
@@ -440,6 +479,18 @@ export function HalamanProyek() {
                 />
               )}
             </Bidang>
+            {bolehNilai ? (
+              <fieldset className="grid gap-2">
+                <legend className="text-sm font-semibold">
+                  Nilai proyek per bulan {tahunIni ?? ''} (Rp, opsional)
+                </legend>
+                <p className="text-xs text-redup">
+                  Dikosongkan berarti nilai proyek 0; nilainya dapat diisi kemudian dari tabel
+                  proyek.
+                </p>
+                <GridBulan bulan={isian.bulan} ubah={(bulan) => setIsian({ ...isian, bulan })} />
+              </fieldset>
+            ) : null}
           </div>
         ) : null}
       </Modal>

@@ -13,6 +13,10 @@ const skemaProdukJurnal = z
   .nullable()
   .optional();
 
+const skemaBulanNilai = z
+  .array(skemaUang.refine((v) => !v.startsWith('-'), 'Nilai proyek tidak boleh negatif.'))
+  .length(12, 'Isi dua belas nilai bulan (Januari–Desember).');
+
 export const skemaSaringanProyek = z.object({ year: skemaTahun.optional() });
 export class DtoSaringanProyek extends createZodDto(skemaSaringanProyek) {}
 
@@ -22,6 +26,8 @@ export const skemaTambahProyek = z.object({
   category: skemaKategoriPendapatan,
   revenueAccountId: z.string().uuid('Akun penjualan wajib dipilih.'),
   jurnalProductName: skemaProdukJurnal,
+  /** US-89 — nilai proyek per bulan (opsional); kosong = proyek bernilai 0. */
+  bulan: skemaBulanNilai.optional(),
 });
 export class DtoTambahProyek extends createZodDto(skemaTambahProyek) {}
 
@@ -39,8 +45,6 @@ export class DtoUbahKategori extends createZodDto(skemaUbahKategori) {}
 
 export const skemaNilaiProyek = z.object({
   year: skemaTahun,
-  bulan: z
-    .array(skemaUang.refine((v) => !v.startsWith('-'), 'Nilai proyek tidak boleh negatif.'))
-    .length(12, 'Isi dua belas nilai bulan (Januari–Desember).'),
+  bulan: skemaBulanNilai,
 });
 export class DtoNilaiProyek extends createZodDto(skemaNilaiProyek) {}
