@@ -34,8 +34,6 @@ function laporan(sisa: Partial<LaporanPendapatan> = {}): LaporanPendapatan {
     tanpaPpn: kode === 'contracted' ? deret(60, 50) : deret(0, 0),
     kas: kode === 'contracted' ? deret(40, 10) : deret(0, 0),
     piutang: kode === 'contracted' ? deret(20, 60) : deret(0, 0),
-    rasioInvoice: kode === 'contracted' ? 110 / 300 : 0,
-    rasioKas: kode === 'contracted' ? 50 / 300 : 0,
   });
   return {
     tahun: 2027,
@@ -47,6 +45,61 @@ function laporan(sisa: Partial<LaporanPendapatan> = {}): LaporanPendapatan {
       kas: [true, true, ...Array(10).fill(false)],
     },
     catatan: [],
+    target: '1000000000.00',
+    serapan: {
+      penjualanTanpaPpnYtd: '110000000.00',
+      rasio: 0.11,
+      warna: 'merah',
+      peringatan: true,
+    },
+    pencapaian: {
+      target: '1000000000.00',
+      tingkat: [
+        {
+          kode: 'a',
+          label: 'Carry Over + Berkontrak',
+          utama: false,
+          potensi: false,
+          jumlah: '200000000.00',
+          persen: 0.2,
+          sisa: '800000000.00',
+        },
+        {
+          kode: 'b',
+          label: 'Ditambah Committed Work',
+          utama: true,
+          potensi: false,
+          jumlah: '300000000.00',
+          persen: 0.3,
+          sisa: '700000000.00',
+        },
+        {
+          kode: 'c',
+          label: 'Ditambah Leads (potensi)',
+          utama: false,
+          potensi: true,
+          jumlah: '400000000.00',
+          persen: 0.4,
+          sisa: '600000000.00',
+        },
+      ],
+    },
+    invoiceTerhadapProyek: [
+      {
+        kategori: 'carry_over',
+        nilaiProyek: '0.00',
+        invoiceTanpaPpn: '0.00',
+        rasio: null,
+        belumTertaut: 0,
+      },
+      {
+        kategori: 'contracted',
+        nilaiProyek: '200000000.00',
+        invoiceTanpaPpn: '110000000.00',
+        rasio: 0.55,
+        belumTertaut: 1,
+      },
+    ],
     kategori: [blok('carry_over'), blok('contracted'), blok('committed'), blok('leads')],
     takTerpetakan: { invoice: kosong(), kas: kosong(), jumlahInvoice: 0 },
     total: {
@@ -79,6 +132,10 @@ function laporan(sisa: Partial<LaporanPendapatan> = {}): LaporanPendapatan {
           kategori: 'contracted',
           invoice: '110000000.00',
           kas: '50000000.00',
+          nilaiProyek: '200000000.00',
+          invoiceTanpaPpn: '110000000.00',
+          tertaut: true,
+          rasioInvoice: 0.55,
         },
       ],
       invoiceTakTerpetakan: '0.00',
@@ -110,7 +167,7 @@ async function gambar(p: ProfilSaya, l: LaporanPendapatan) {
     </QueryClientProvider>,
   );
   await screen.findByRole('heading', { name: 'Penjualan: Invoice vs Penerimaan Kas' });
-  await screen.findByText('Total: anggaran, invoice, kas');
+  await screen.findByText('Total: rencana, invoice, kas');
   return spy;
 }
 
@@ -123,10 +180,10 @@ describe('Pendapatan: Invoice vs Kas (US-58)', () => {
   it('menampilkan kategori, penerimaan kas dua komponen, dan bulan tanpa realisasi sebagai "—"', async () => {
     await gambar(profil('ama'), laporan());
     expect(screen.getByText('Berkontrak (Contracted Work)')).toBeInTheDocument();
-    expect(screen.getByText('TOTAL PENERIMAAN KAS')).toBeInTheDocument();
+    expect(screen.getByText(/TOTAL PENERIMAAN KAS/)).toBeInTheDocument();
     expect(screen.getByText(/PENJUALAN DIAKUI/)).toBeInTheDocument();
     expect(screen.getByText(/tahun lalu/, { selector: 'b' })).toBeInTheDocument();
-    const baris = screen.getByText('TOTAL PENERIMAAN KAS').closest('tr')!;
+    const baris = screen.getByText(/TOTAL PENERIMAAN KAS/).closest('tr')!;
     // Jan 55.000.000, Feb 10.000.000, Mar "—", total 65.000.000
     const sel = within(baris)
       .getAllByRole('cell')
@@ -194,7 +251,7 @@ describe('Pendapatan: Invoice vs Kas (US-58)', () => {
       }),
     );
     expect(screen.getAllByText(sebab).length).toBeGreaterThanOrEqual(1);
-    const baris = screen.getByText('TOTAL PENERIMAAN KAS').closest('tr')!;
+    const baris = screen.getByText(/TOTAL PENERIMAAN KAS/).closest('tr')!;
     expect(within(baris).getAllByRole('cell')[1]!.textContent).toBe('—');
   });
 

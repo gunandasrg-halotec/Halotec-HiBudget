@@ -34,6 +34,8 @@ function dasborBerisi(sisa: Partial<api.Dasbor> = {}): api.Dasbor {
       omzetTahunLalu: juta(60),
       piutangAkhir: juta(280),
       piutangAwal: juta(200),
+      target: juta(1200 * 4),
+      penjualanTanpaPpnYtd: juta(210),
       rasioPendapatan: 0.175,
       rasioTertagih: 1 / 3,
       kategori: [
@@ -42,16 +44,12 @@ function dasborBerisi(sisa: Partial<api.Dasbor> = {}): api.Dasbor {
           anggaran: juta(1200),
           invoice: juta(210),
           kas: juta(70),
-          rasioInvoice: 0.175,
-          rasioKas: 0.058,
         },
         {
           kategori: 'committed',
           anggaran: '0.00',
           invoice: null,
           kas: null,
-          rasioInvoice: null,
-          rasioKas: null,
         },
       ],
       kategoriTakTerpetakan: null,
@@ -64,14 +62,15 @@ describe('Dasbor — Pendapatan (US-53)', () => {
   it('menampilkan empat indikator, penerimaan kas dua komponen, dan judul periode', async () => {
     vi.spyOn(api, 'ambilDasbor').mockResolvedValue(dasborBerisi());
     gambarLayar('dasbor', profil({ peran: ['amf'] }), 'berlaku');
-    expect(await screen.findByText(/Penjualan — anggaran vs realisasi/)).toBeTruthy();
+    expect(await screen.findByText(/Penjualan — target, rencana, dan realisasi/)).toBeTruthy();
     expect(screen.getAllByText(/Tahun 2027 \(Jan–Des\)/).length).toBeGreaterThan(0);
     // 210.000.000 penjualan; penerimaan kas 130.000.000 = 60 (tahun lalu) + 70 (tahun ini); tidak dijumlah.
-    expect(screen.getByText('210.000.000')).toBeTruthy();
+    expect(screen.getAllByText('210.000.000').length).toBeGreaterThan(0);
     expect(screen.getByText('130.000.000')).toBeTruthy();
-    expect(screen.getByText(/Pembayaran invoice/, { selector: 'div' }).textContent).toContain(
-      '60.000.000',
-    );
+    expect(
+      screen.getByText(/Pembayaran invoice tahun lalu/, { selector: 'b' }).closest('div')!
+        .textContent,
+    ).toContain('60.000.000');
     expect(screen.getByText('280.000.000')).toBeTruthy();
     // Periode sebagian: serapan terhadap anggaran periode penuh.
     expect(screen.getByText(/realisasi baru tersedia Jan–Mar 2027/)).toBeTruthy();
@@ -85,7 +84,7 @@ describe('Dasbor — Pendapatan (US-53)', () => {
       if (!el) throw new Error('belum tampil');
       return el as HTMLElement;
     });
-    expect(within(baris).getByText('Tidak ada anggaran pada periode ini.')).toBeTruthy();
+    expect(within(baris).getByText('Belum ada realisasi pada periode ini.')).toBeTruthy();
   });
 
   it('tanpa realisasi: angka realisasi "—" dan pemberitahuan, bukan nol (FR-53)', async () => {
@@ -107,7 +106,7 @@ describe('Dasbor — Pendapatan (US-53)', () => {
   it('mengganti periode memanggil API dengan periode itu', async () => {
     const spy = vi.spyOn(api, 'ambilDasbor').mockResolvedValue(dasborBerisi());
     gambarLayar('dasbor', profil({ peran: ['amf'] }), 'berlaku');
-    await screen.findByText(/Penjualan — anggaran vs realisasi/);
+    await screen.findByText(/Penjualan — target, rencana, dan realisasi/);
     await userEvent.click(screen.getByRole('button', { name: 'Kwartal 2' }));
     await waitFor(() => expect(spy).toHaveBeenCalledWith(2027, 'kw2'));
   });

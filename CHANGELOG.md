@@ -5,6 +5,19 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-88 — Pencapaian terhadap target, serapan tahunan, dan tiga angka Penerimaan Kas
+
+- **Blok pencapaian bertingkat** (`BlokPencapaian`): (a) Carry Over + Berkontrak, (b) + Committed
+  Work sebagai angka utama, (c) + Leads sebagai potensi; tiap tingkat menampilkan jumlah, persen, dan
+  sisa terhadap Target Penjualan ("Target belum diisi" bila kosong). Tampil di tab Target Penjualan
+  dan Dasbor; API `GET projects` dan Dasbor mengembalikan `pencapaian`.
+- **Serapan penjualan** kini = penjualan tanpa PPN tahun berjalan s.d. bulan terakhir realisasi ÷
+  Target Penjualan (Dasbor, Penjualan, Anggaran vs Realisasi). Rasio invoice/kas terhadap anggaran
+  per kategori dihapus; diganti perbandingan **invoice terhadap nilai proyek** (hanya proyek yang
+  tertaut ke Jurnal).
+- **Penerimaan Kas tiga angka**: (1) dari invoice terbit tahun berjalan, (2) dari invoice tahun
+  lalu, (3) total. Ekspor PDF/Excel mengikuti; label "Rencana penjualan (nilai proyek)".
+
 ### US-87 — Tab Target Penjualan baru
 
 - Tab Target Penjualan (Anggaran Tahunan): kartu **Target Penjualan {tahun}** (satu nilai, tanpa PPN;
@@ -55,8 +68,7 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ### US-83 — Hapus "Salin dari tahun lalu"
 
-- API-16 `POST /annual/:year/copy-from` dihapus beserta DTO dan layanan salin; rute lama menjawab
-  404. Catatan Log Audit lama (`anggaran_tahunan.disalin`) tidak diubah.
+- API-16 `POST /annual/:year/copy-from` dihapus beserta DTO dan layanan salin; rute lama menjawab 404. Catatan Log Audit lama (`anggaran_tahunan.disalin`) tidak diubah.
 - Web: tombol dan modal "Salin dari tahun lalu" (anggaran maupun realisasi, termasuk baris HPP dan
   beban) dihapus; teks bantuan pengisian tidak lagi menyebutnya.
 

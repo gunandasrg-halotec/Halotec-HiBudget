@@ -34,6 +34,7 @@ import {
 import { GrafikPendapatan } from './pendapatan/GrafikPendapatan';
 import { IsiHalaman, KepalaLayar } from './KepalaLayar';
 import { TombolEksporLaporan } from './TombolEksporLaporan';
+import { BlokPencapaian } from './BlokPencapaian';
 
 const SEL = 'text-right tabular-nums';
 
@@ -85,24 +86,21 @@ function BlokKategori({
         </td>
       </tr>
       <tr>
-        <td className="pl-5">Anggaran (akrual)</td>
+        <td className="pl-5">Rencana (nilai proyek)</td>
         <Sel d={k.anggaran} bulan={bulan} />
-        <td />
       </tr>
       <tr>
         <td className="pl-5">
           Realisasi berdasarkan <b>invoice</b> (termasuk PPN)
         </td>
         <Sel d={k.invoice} bulan={bulan} />
-        <td />
       </tr>
       {k.kode === 'tak_terpetakan' ? null : (
         <tr>
           <td className="pl-5">
-            Penjualan <b>tanpa PPN</b> (dasar serapan)
+            Penjualan <b>tanpa PPN</b>
           </td>
           <Sel d={k.tanpaPpn} bulan={bulan} />
-          <td className={SEL}>{rasio(k.rasioInvoice)}</td>
         </tr>
       )}
       <tr>
@@ -110,12 +108,10 @@ function BlokKategori({
           Realisasi berdasarkan <b>penerimaan kas</b>
         </td>
         <Sel d={k.kas} bulan={bulan} />
-        <td className={SEL}>{rasio(k.rasioKas)}</td>
       </tr>
       <tr className="jumlah">
         <td className="pl-5">Piutang akhir periode (invoice − kas)</td>
         <Sel d={k.piutang} bulan={bulan} />
-        <td />
       </tr>
     </>
   );
@@ -206,7 +202,7 @@ export function HalamanPendapatan() {
   }
 
   const bulan = Array.from({ length: data.sampai - data.dari + 1 }, (_, i) => data.dari + i);
-  const kolom = bulan.length + 3;
+  const kolom = bulan.length + 2;
   const t = data.total;
   const o = data.omzet;
   const adaTakTerpetakan =
@@ -224,8 +220,9 @@ export function HalamanPendapatan() {
       {kepala}
       <PenandaSumberData />
       <Catatan ragam="info">
-        Target Penjualan tanpa PPN. Serapan dihitung dari penjualan tanpa PPN; penjualan dari
-        invoice ditampilkan termasuk PPN dengan baris PPN terpisah.
+        Target Penjualan tanpa PPN (satu nilai per tahun dari Direktur). Serapan = penjualan tanpa
+        PPN year-to-date ÷ target tahunan; penjualan dari invoice ditampilkan termasuk PPN dengan
+        baris PPN terpisah. Rencana per bulan berasal dari nilai proyek.
       </Catatan>
       {data.total.bulanPpnBelumTerisi.length > 0 ? (
         <Catatan ragam="ingat">
@@ -239,6 +236,21 @@ export function HalamanPendapatan() {
           {c}
         </Catatan>
       ))}
+
+      <Kartu className="mb-3.5">
+        <KepalaKartu judul="Serapan tahunan terhadap Target Penjualan" />
+        <IsiKartu>
+          {data.target === null ? (
+            <span>Target belum diisi · serapan —</span>
+          ) : (
+            <span>
+              Penjualan tanpa PPN year-to-date <b>{jt(data.serapan.penjualanTanpaPpnYtd)}</b> ÷
+              target <b>{jt(data.target)}</b> = <b>{rasio(data.serapan.rasio)}</b>
+            </span>
+          )}
+        </IsiKartu>
+      </Kartu>
+      <BlokPencapaian data={data.pencapaian} tahun={data.tahun} />
 
       <div className="grid grid-cols-1 gap-3.5">
         <Kartu>
@@ -255,7 +267,6 @@ export function HalamanPendapatan() {
                       </th>
                     ))}
                     <th className={SEL}>Total</th>
-                    <th className={SEL}>% thd anggaran</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -272,73 +283,65 @@ export function HalamanPendapatan() {
                         tanpaPpn: { bulan: Array(12).fill(null), total: null },
                         kas: data.takTerpetakan.kas,
                         piutang: { bulan: Array(12).fill(null), total: null },
-                        rasioInvoice: null,
-                        rasioKas: null,
                       }}
                       bulan={bulan}
                       kolom={kolom}
                     />
                   ) : null}
                   <tr className="bagian">
-                    <td colSpan={kolom}>Penerimaan Kas — seluruh kas diterima</td>
-                  </tr>
-                  <tr>
-                    <td className="pl-5">
-                      <Penanda warna="#8795a8" />
-                      Pembayaran invoice <b>tahun lalu</b>{' '}
-                      <span className="text-xs text-redup">penjualannya diakui tahun lalu</span>
-                    </td>
-                    <Sel d={o.tahunLalu} bulan={bulan} />
-                    <td className={SEL}>—</td>
+                    <td colSpan={kolom}>Penerimaan Kas — tiga angka</td>
                   </tr>
                   <tr>
                     <td className="pl-5">
                       <Penanda warna="#d52b39" />
-                      Pembayaran invoice <b>tahun ini</b>
+                      (1) Penerimaan Kas dari invoice terbit <b>tahun berjalan</b>
+                      {o.rasioKasTerhadapInvoice === null ? null : (
+                        <span className="text-xs text-redup">
+                          {' '}
+                          · {formatPersen(o.rasioKasTerhadapInvoice)} dari invoice
+                        </span>
+                      )}
                     </td>
                     <Sel d={o.tahunIni} bulan={bulan} />
-                    <td className={SEL}>
-                      {o.rasioKasTerhadapInvoice === null
-                        ? '—'
-                        : `${formatPersen(o.rasioKasTerhadapInvoice)} dari invoice`}
+                  </tr>
+                  <tr>
+                    <td className="pl-5">
+                      <Penanda warna="#8795a8" />
+                      (2) Penerimaan Kas dari invoice terbit <b>tahun lalu</b>{' '}
+                      <span className="text-xs text-redup">penjualannya diakui tahun lalu</span>
                     </td>
+                    <Sel d={o.tahunLalu} bulan={bulan} />
                   </tr>
                   <tr className="jumlah">
-                    <td className="pl-5">TOTAL PENERIMAAN KAS</td>
+                    <td className="pl-5">(3) TOTAL PENERIMAAN KAS</td>
                     <Sel d={o.total} bulan={bulan} />
-                    <td className={SEL}>—</td>
                   </tr>
                   <tr className="jumlah">
                     <td className="pl-5">
                       PENJUALAN DIAKUI (invoice terbit tahun ini, termasuk PPN)
                     </td>
                     <Sel d={o.pendapatanDiakui} bulan={bulan} />
-                    <td className={SEL}>—</td>
                   </tr>
                   <tr>
                     <td className="pl-5">PPN atas penjualan</td>
                     <Sel d={t.pajak} bulan={bulan} />
-                    <td className={SEL}>—</td>
                   </tr>
                   <tr className="jumlah">
                     <td className="pl-5">PENJUALAN TANPA PPN (dasar serapan)</td>
                     <Sel d={t.tanpaPpn} bulan={bulan} />
-                    <td className={SEL}>
-                      {rasio(
-                        t.anggaran.total && Number(t.anggaran.total) !== 0 && t.tanpaPpn.total
-                          ? Number(t.tanpaPpn.total) / Number(t.anggaran.total)
-                          : null,
-                      )}
-                    </td>
                   </tr>
                   <tr>
-                    <td className="pl-5">Piutang akhir periode, seluruh invoice</td>
-                    <Sel d={t.piutang} bulan={bulan} />
-                    <td className="text-xs text-redup">
-                      {t.piutangAwal === null
-                        ? 'tanpa piutang awal tahun'
-                        : `awal ${jt(t.piutangAwal)}`}
+                    <td className="pl-5">
+                      Piutang akhir periode, seluruh invoice{' '}
+                      <span className="text-xs text-redup">
+                        (
+                        {t.piutangAwal === null
+                          ? 'tanpa piutang awal tahun'
+                          : `awal ${jt(t.piutangAwal)}`}
+                        )
+                      </span>
                     </td>
+                    <Sel d={t.piutang} bulan={bulan} />
                   </tr>
                 </tbody>
               </Tabel>
@@ -347,12 +350,12 @@ export function HalamanPendapatan() {
         </Kartu>
 
         <Kartu>
-          <KepalaKartu judul="Total: anggaran, invoice, kas" />
+          <KepalaKartu judul="Total: rencana, invoice, kas" />
           <IsiKartu>
             <GrafikPendapatan
               bulan={bulan}
               deret={[
-                { nama: 'Anggaran', warna: '#b9bec7', nilai: nilaiGrafik(t.anggaran) },
+                { nama: 'Rencana', warna: '#b9bec7', nilai: nilaiGrafik(t.anggaran) },
                 { nama: 'Invoice', warna: '#2f3238', nilai: nilaiGrafik(t.invoice) },
                 { nama: 'Kas tahun ini', warna: '#d52b39', nilai: nilaiGrafik(t.kasTahunIni) },
                 { nama: 'Kas tahun lalu', warna: '#8795a8', nilai: nilaiGrafik(t.kasTahunLalu) },
@@ -383,12 +386,15 @@ export function HalamanPendapatan() {
                   <th>Kategori {data.tahun}</th>
                   <th className={SEL}>Invoice</th>
                   <th className={SEL}>Kas</th>
+                  <th className={SEL}>Nilai proyek</th>
+                  <th className={SEL}>Invoice tanpa PPN</th>
+                  <th className={SEL}>Invoice ÷ nilai proyek</th>
                 </tr>
               </thead>
               <tbody>
                 {data.proyek.baris.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="text-center text-redup">
+                    <td colSpan={8} className="text-center text-redup">
                       Belum ada proyek bertahun anggaran ini.
                     </td>
                   </tr>
@@ -414,12 +420,56 @@ export function HalamanPendapatan() {
                       </td>
                       <td className={SEL}>{jt(p.invoice)}</td>
                       <td className={SEL}>{jt(p.kas)}</td>
+                      <td className={SEL}>{jt(p.nilaiProyek)}</td>
+                      <td className={SEL}>{jt(p.invoiceTanpaPpn)}</td>
+                      <td className={SEL}>
+                        {p.tertaut ? (
+                          rasio(p.rasioInvoice)
+                        ) : (
+                          <span className="text-xs text-redup">belum tertaut ke Jurnal</span>
+                        )}
+                      </td>
                     </tr>
                   ))
                 )}
               </tbody>
             </Tabel>
           </BungkusTabel>
+        </IsiKartu>
+      </Kartu>
+      <Kartu className="mt-3.5">
+        <KepalaKartu judul="Invoice terhadap nilai proyek per kategori" />
+        <IsiKartu>
+          <BungkusTabel className="max-h-none border-0">
+            <Tabel aria-label="Invoice terhadap nilai proyek per kategori">
+              <thead>
+                <tr>
+                  <th>Kategori</th>
+                  <th className={SEL}>Nilai proyek (tertaut)</th>
+                  <th className={SEL}>Invoice tanpa PPN</th>
+                  <th className={SEL}>Persen</th>
+                  <th>Keterangan</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.invoiceTerhadapProyek.map((r) => (
+                  <tr key={r.kategori}>
+                    <td>{NAMA_KATEGORI[r.kategori].split(' (')[0]}</td>
+                    <td className={SEL}>{jt(r.nilaiProyek)}</td>
+                    <td className={SEL}>{jt(r.invoiceTanpaPpn)}</td>
+                    <td className={SEL}>{rasio(r.rasio)}</td>
+                    <td className="text-xs text-redup">
+                      {r.belumTertaut > 0 ? `${r.belumTertaut} proyek belum tertaut ke Jurnal` : ''}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </Tabel>
+          </BungkusTabel>
+          <div className="mt-1 text-xs text-redup">
+            Hanya Carry Over dan Berkontrak yang tertaut ke produk Jurnal. Committed Work dan Leads
+            belum punya invoice, sehingga tampil &ldquo;belum tertaut ke Jurnal&rdquo;.
+          </div>
         </IsiKartu>
       </Kartu>
       <div className="mt-2 text-xs text-redup">

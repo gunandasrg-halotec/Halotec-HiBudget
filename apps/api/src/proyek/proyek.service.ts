@@ -20,6 +20,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { galat } from '../galat.js';
 import { NOL, bulanDari, dokumenTahun } from './nilai-proyek.js';
 import { bangunUlangProyeksi } from './proyeksi.js';
+import { hitungPencapaian, type Pencapaian } from './pencapaian.js';
 import { pastikanDapatDisunting, tandaBerlaku } from '../anggaran-tahunan/penyesuaian.js';
 
 export interface Aktor {
@@ -54,6 +55,10 @@ export interface RingkasanKategori {
 
 export interface DaftarProyek {
   tahun: number | null;
+  /** US-88 — Target Penjualan tahun itu (tanpa PPN); `null` = belum diisi. */
+  target: string | null;
+  /** US-88 A — pencapaian nilai proyek bertingkat terhadap target. */
+  pencapaian: Pencapaian;
   proyek: RingkasanProyek[];
   ringkasan: RingkasanKategori[];
 }
@@ -84,7 +89,15 @@ export class ProyekService {
 
   async daftar(year?: number): Promise<DaftarProyek> {
     const tahun = await this.tahunDari(year);
-    if (!tahun) return { tahun: year ?? null, proyek: [], ringkasan: [] };
+    if (!tahun) {
+      return {
+        tahun: year ?? null,
+        target: null,
+        pencapaian: hitungPencapaian(null, {}),
+        proyek: [],
+        ringkasan: [],
+      };
+    }
     const baris = await this.prisma.proyekTahun.findMany({
       where: { fiscalYearId: tahun.id },
       include: { proyek: { include: { akunPendapatan: true } }, anggaran: true },
@@ -98,6 +111,16 @@ export class ProyekService {
           _sum: { amount: true },
         })
       : [];
+    const nilaiKategori = Object.fromEntries(
+      KATEGORI_PENDAPATAN.map((k) => [
+        k,
+        baris
+          .filter((b) => b.category === k)
+          .flatMap((b) => b.anggaran)
+          .reduce((s, a) => s.add(a.amount), NOL),
+      ]),
+    ) as Record<KategoriPendapatan, Prisma.Decimal>;
+    const pencapaian = hitungPencapaian(dok?.salesTarget ?? null, nilaiKategori);
     const ringkasan = KATEGORI_PENDAPATAN.map((k) => {
       const milik = baris.filter((b) => b.category === k);
       const nilaiProyek = milik.flatMap((b) => b.anggaran).reduce((s, a) => s.add(a.amount), NOL);
@@ -112,6 +135,8 @@ export class ProyekService {
     });
     return {
       tahun: tahun.year,
+      target: pencapaian.target,
+      pencapaian,
       ringkasan,
       proyek: baris.map((b) => ({
         id: b.proyek.id,

@@ -39,6 +39,7 @@ import {
   useToast,
 } from '../../komponen';
 import { usePenggunaMasuk } from '../../tataletak/sesi';
+import { BlokPencapaian } from '../BlokPencapaian';
 import { SelBulan, jumlahkan, rp } from './sel';
 
 function pesanGalat(e: unknown): string {
@@ -153,6 +154,8 @@ export function TabPendapatan({ year, dok }: { year: number; dok: RingkasanAngga
           </Tombol>
         ) : null}
       </section>
+
+      {data?.pencapaian ? <BlokPencapaian data={data.pencapaian} tahun={year} /> : null}
 
       <Catatan className="mb-3">
         Rencana penjualan bulanan diambil dari <b>nilai proyek</b> (Carry Over, Berkontrak, dan

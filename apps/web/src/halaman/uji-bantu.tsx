@@ -147,6 +147,8 @@ export function dasborKosong(sisa: Partial<api.Dasbor> = {}): api.Dasbor {
       omzetTahunLalu: null,
       piutangAkhir: null,
       piutangAwal: '0.00',
+      target: null,
+      penjualanTanpaPpnYtd: null,
       rasioPendapatan: null,
       rasioTertagih: null,
       kategori: [],

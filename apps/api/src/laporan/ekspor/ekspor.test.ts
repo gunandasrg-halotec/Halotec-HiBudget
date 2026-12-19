@@ -27,9 +27,16 @@ const avr = {
   bulanTerealisasi: [1, 2],
   status: 'sebagian',
   sebab: 'Realisasi baru tersedia Januari–Februari.',
+  serapanPenjualan: {
+    target: '1000000000.00',
+    realisasiYtd: '250000000.00',
+    rasio: 0.25,
+    warna: 'merah',
+    peringatan: true,
+  },
   pendapatan: {
-    akun: [b('4-10000', '300000000.00', '250000000.00', 0.8333)],
-    total: b('', '300000000.00', '250000000.00', 0.8333),
+    akun: [b('4-10000', '300000000.00', '250000000.00', null)],
+    total: b('', '300000000.00', '250000000.00', null),
   },
   hpp: {
     kelompok: [
@@ -59,9 +66,15 @@ describe('ekspor laporan (US-60)', () => {
     expect(pend.getCell(2).value).toBe(300000000);
     expect(pend.getCell(3).value).toBe(250000000);
     expect(pend.getCell(4).value).toBe(50000000);
-    expect(pend.getCell(5).value).toBeCloseTo(0.8333);
+    expect(pend.getCell(5).value).toBe('—'); // penjualan tanpa serapan per baris (US-88 B)
     expect(pend.getCell(2).numFmt).toContain('#,##0');
-    expect(pend.getCell(5).numFmt).toBe('0.0%');
+    const serapan = [...baris.entries()].find(([k]) =>
+      k.startsWith('Serapan penjualan tahunan'),
+    )![1];
+    expect(serapan.getCell(2).value).toBe(1000000000);
+    expect(serapan.getCell(3).value).toBe(250000000);
+    expect(serapan.getCell(5).value).toBeCloseTo(0.25);
+    expect(serapan.getCell(5).numFmt).toBe('0.0%');
     // gerbang/tidak tersedia → "—" dan sebabnya tercatat
     expect(baris.get('    5-10100 Akun 5-10100')!.getCell(3).value).toBe('—');
     const teks: string[] = [];
@@ -103,6 +116,49 @@ describe('ekspor laporan (US-60)', () => {
         kas: seri,
         piutang: seri,
       },
+      target: '1000000000.00',
+      serapan: { penjualanTanpaPpnYtd: '5.00', rasio: 0.5, warna: 'merah', peringatan: false },
+      pencapaian: {
+        target: '1000000000.00',
+        tingkat: [
+          {
+            kode: 'a',
+            label: 'A',
+            utama: false,
+            potensi: false,
+            jumlah: '1.00',
+            persen: 0.1,
+            sisa: '2.00',
+          },
+          {
+            kode: 'b',
+            label: 'B',
+            utama: true,
+            potensi: false,
+            jumlah: '2.00',
+            persen: 0.2,
+            sisa: '1.00',
+          },
+          {
+            kode: 'c',
+            label: 'C',
+            utama: false,
+            potensi: true,
+            jumlah: '3.00',
+            persen: null,
+            sisa: null,
+          },
+        ],
+      },
+      invoiceTerhadapProyek: [
+        {
+          kategori: 'contracted',
+          nilaiProyek: '10.00',
+          invoiceTanpaPpn: '5.00',
+          rasio: 0.5,
+          belumTertaut: 1,
+        },
+      ],
       omzet: { tahunLalu: seri, tahunIni: seri, total: seri, pendapatanDiakui: seri },
       proyek: {
         kosongSebab: null,
@@ -114,6 +170,10 @@ describe('ekspor laporan (US-60)', () => {
             kategori: 'contracted',
             invoice: '5.00',
             kas: null,
+            nilaiProyek: '10.00',
+            invoiceTanpaPpn: '5.00',
+            tertaut: true,
+            rasioInvoice: 0.5,
           },
         ],
       },

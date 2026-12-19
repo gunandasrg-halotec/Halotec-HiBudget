@@ -24,7 +24,7 @@ beforeAll(async () => {
   const t = await l.prisma.tahunAnggaran.create({ data: { year: 2027, status: 'penyusunan' } });
   tahunId = t.id;
   const dok = await l.prisma.anggaranTahunan.create({
-    data: { fiscalYearId: t.id, version: 1, status: 'draf' },
+    data: { fiscalYearId: t.id, version: 1, status: 'draf', salesTarget: 6000 },
   });
   const b = (accountId: string, month: number, amount: string, category?: string) => ({
     annualBudgetId: dok.id,
@@ -94,8 +94,14 @@ describe('API-28 anggaran vs realisasi', () => {
     expect(p.anggaran).toBe('3000.00');
     expect(p.realisasi).toBe('2000.00');
     expect(p.varians).toBe('-1000.00');
-    expect(p.serapan).toBeCloseTo(2 / 3);
-    expect(p.warna).toBe('merah');
+    // Penjualan tanpa serapan per baris; serapan tahunan = YTD 2000 ÷ target 6000 (US-88 B).
+    expect(p.serapan).toBeNull();
+    expect(res.body.serapanPenjualan).toMatchObject({
+      target: '6000.00',
+      realisasiYtd: '2000.00',
+      warna: 'merah',
+    });
+    expect(res.body.serapanPenjualan.rasio).toBeCloseTo(1 / 3);
     expect(res.body.hpp.kelompok[0]).toMatchObject({ nama: 'Purchasing', realisasi: '600.00' });
     expect(res.body.hpp.total.varians).toBe('300.00');
     // laba = pendapatan − HPP − operasional.
@@ -105,8 +111,8 @@ describe('API-28 anggaran vs realisasi', () => {
     const jan = await minta(l, amf.kuki).get('reports/budget-vs-actual?year=2027&from=1&to=1');
     expect(jan.body.status).toBe('penuh');
     expect(jan.body.sebab).toBeNull();
-    expect(jan.body.pendapatan.total.serapan).toBeCloseTo(1.2);
-    expect(jan.body.pendapatan.total.warna).toBe('hijau');
+    expect(jan.body.pendapatan.total.serapan).toBeNull();
+    expect(jan.body.serapanPenjualan.rasio).toBeCloseTo(1200 / 6000);
   });
 
   it('rentang tidak sah menjawab 400; staf lapangan ditolak 403', async () => {

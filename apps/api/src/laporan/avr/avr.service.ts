@@ -90,7 +90,16 @@ export class AvrService {
       bulanTerealisasi: terealisasi,
       status,
       sebab,
-      ...hitungAvr({ anggaran: d.anggaran, realisasi: d.realisasi, bulan, terealisasi }),
+      ...hitungAvr({
+        anggaran: d.anggaran,
+        realisasi: d.realisasi,
+        bulan,
+        terealisasi,
+        target: d.target,
+        terealisasiYtd: Array.from({ length: sampai }, (_, i) => i + 1).filter(
+          (b) => d.bulanTerealisasi[b - 1],
+        ),
+      }),
     };
   }
 }

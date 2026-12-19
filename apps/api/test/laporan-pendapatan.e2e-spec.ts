@@ -29,7 +29,7 @@ beforeAll(async () => {
   const tahun = await l.prisma.tahunAnggaran.create({ data: { year: 2027, status: 'berlaku' } });
   tahunId = tahun.id;
   const dok = await l.prisma.anggaranTahunan.create({
-    data: { fiscalYearId: tahunId, version: 1, status: 'berlaku' },
+    data: { fiscalYearId: tahunId, version: 1, status: 'berlaku', salesTarget: 1000 },
   });
   await l.prisma.barisAnggaranTahunan.createMany({
     data: [1, 2, 3].map((month) => ({
@@ -42,11 +42,20 @@ beforeAll(async () => {
   });
   proyekId = (
     await l.prisma.proyek.create({
-      data: { code: 'PGGT', name: 'Autogate PGGT', startYear: 2026, revenueAccountId: akun.id },
+      data: {
+        code: 'PGGT',
+        name: 'Autogate PGGT',
+        startYear: 2026,
+        revenueAccountId: akun.id,
+        jurnalProductName: 'Autogate PGGT',
+      },
     })
   ).id;
-  await l.prisma.proyekTahun.create({
+  const pt = await l.prisma.proyekTahun.create({
     data: { projectId: proyekId, fiscalYearId: tahunId, category: 'contracted' },
+  });
+  await l.prisma.barisAnggaranProyek.create({
+    data: { projectYearId: pt.id, month: 1, amount: 200 },
   });
   jalanId = (await l.prisma.sinkronisasiRun.create({ data: { source: 'mcp' } })).id;
   await l.prisma.realisasiInvoice.createMany({
@@ -109,7 +118,24 @@ describe('US-58 laporan pendapatan', () => {
     // Kas hanya Januari (gerbang kas) → 40.
     expect(ct.kas.bulan.slice(0, 3)).toEqual(['40.00', null, null]);
     expect(ct.kas.total).toBe('40.00');
-    expect(ct.rasioInvoice).toBeCloseTo(110 / 300);
+    expect(ct).not.toHaveProperty('rasioInvoice'); // tidak ada serapan per kategori (US-88 B)
+    // Serapan tahunan: penjualan tanpa PPN year-to-date (60 + 50 + 7) ÷ target 1000.
+    expect(b.target).toBe('1000.00');
+    expect(b.serapan.penjualanTanpaPpnYtd).toBe('117.00');
+    expect(b.serapan.rasio).toBeCloseTo(0.117);
+    expect(b.serapan.warna).toBe('merah');
+    // Pencapaian: nilai proyek 200 (Berkontrak) terhadap target 1000.
+    expect(b.pencapaian.tingkat[0]).toMatchObject({ kode: 'a', jumlah: '200.00', persen: 0.2 });
+    // Invoice terhadap nilai proyek (proyek tertaut, Berkontrak): 110 ÷ 200.
+    expect(b.proyek.baris[0]).toMatchObject({
+      nilaiProyek: '200.00',
+      invoiceTanpaPpn: '110.00',
+      tertaut: true,
+    });
+    expect(b.proyek.baris[0].rasioInvoice).toBeCloseTo(0.55);
+    expect(
+      b.invoiceTerhadapProyek.find((r: { kategori: string }) => r.kategori === 'contracted'),
+    ).toMatchObject({ nilaiProyek: '200.00', invoiceTanpaPpn: '110.00', belumTertaut: 0 });
     // Invoice tanpa proyek terdaftar terpisah.
     expect(b.takTerpetakan.jumlahInvoice).toBe(1);
     expect(b.takTerpetakan.invoice.total).toBe('7.00');
@@ -145,7 +171,8 @@ describe('US-58 laporan pendapatan', () => {
       expect(ct.invoice.total).toBe('60.00');
       expect(ct.pajak.total).toBe('6.00');
       expect(ct.tanpaPpn.total).toBe('54.00');
-      expect(ct.rasioInvoice).toBeCloseTo(54 / 100);
+      expect(res.body.serapan.penjualanTanpaPpnYtd).toBe('54.00');
+      expect(res.body.serapan.rasio).toBeCloseTo(54 / 1000);
       expect(res.body.total.bulanPpnBelumTerisi).toEqual([]);
       const feb = await minta(l, ama.kuki).get('reports/revenue?year=2027&from=2&to=2');
       expect(feb.body.total.bulanPpnBelumTerisi).toEqual([2]);

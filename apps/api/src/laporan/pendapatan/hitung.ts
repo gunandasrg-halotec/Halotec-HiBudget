@@ -41,10 +41,6 @@ export interface BlokKategori {
   kas: DeretNilai;
   /** RUL-21 per kategori: kumulatif (invoice − kas) dalam rentang. */
   piutang: DeretNilai;
-  /** Penjualan tanpa PPN ÷ target rentang; `null` bila target nol atau realisasi kosong (RUL-22, K-54).
-   *  `rasioKas` memakai kas × (porsi tanpa PPN invoice kategori yang sama). */
-  rasioInvoice: number | null;
-  rasioKas: number | null;
 }
 
 export interface Ketersediaan {
@@ -69,20 +65,24 @@ function deret(nilai: D[], ada: boolean[], dari: number, sampai: number): DeretN
   };
 }
 
-const rasio = (a: D | null, b: D): number | null =>
-  a === null || b.isZero() ? null : a.div(b).toNumber();
+/** Rasio a ÷ b; `null` bila a kosong atau b nol. */
+export const rasio = (a: D | null, b: D | null): number | null =>
+  a === null || b === null || b.isZero() ? null : a.div(b).toNumber();
 
-/** Kas dikonversi ke basis tanpa PPN memakai porsi DPP invoice (kas tak memuat rincian pajak). */
-export function kasTanpaPpn(
-  kas: string | null,
-  invoice: string | null,
-  tanpaPpn: string | null,
-): D | null {
-  if (kas === null) return null;
-  if (invoice === null || tanpaPpn === null) return null;
-  const inv = new Prisma.Decimal(invoice);
-  if (inv.isZero()) return new Prisma.Decimal(kas);
-  return new Prisma.Decimal(kas).mul(new Prisma.Decimal(tanpaPpn)).div(inv);
+/**
+ * US-88 C — invoice (tanpa PPN) terhadap nilai proyek. Hanya untuk proyek berkategori Carry Over
+ * atau Berkontrak yang tertaut ke produk Jurnal (keputusan 15); selain itu `tertaut: false`
+ * ("belum tertaut ke Jurnal"). Nilai proyek nol → rasio `null`.
+ */
+export function invoiceTerhadapProyek(m: {
+  kategori: KategoriPendapatan;
+  jurnalProductName: string | null;
+  nilaiProyek: D;
+  invoiceTanpaPpn: D | null;
+}): { tertaut: boolean; rasio: number | null } {
+  const tertaut =
+    (m.kategori === 'carry_over' || m.kategori === 'contracted') && !!m.jurnalProductName;
+  return { tertaut, rasio: tertaut ? rasio(m.invoiceTanpaPpn, m.nilaiProyek) : null };
 }
 
 /** Bulan (1–12) yang punya invoice tetapi Σ PPN-nya nol: PPN belum terisi atau memang tanpa PPN. */
@@ -119,16 +119,8 @@ export function blokKategori(
     .filter((b) => adaPiutang[b - 1])
     .at(-1);
   d.piutang.total = akhir ? piutang[akhir - 1]!.toFixed(2) : null;
-  const ang = jumlahRentang(m.anggaran, dari, sampai);
-  return {
-    kode,
-    ...d,
-    rasioInvoice: rasio(
-      d.tanpaPpn.total === null ? null : new Prisma.Decimal(d.tanpaPpn.total),
-      ang,
-    ),
-    rasioKas: rasio(kasTanpaPpn(d.kas.total, d.invoice.total, d.tanpaPpn.total), ang),
-  };
+  // US-88 B: tidak ada serapan per kategori terhadap target; serapan hanya tahunan (lihat layanan).
+  return { kode, ...d };
 }
 
 export const URUTAN_KATEGORI: readonly KategoriPendapatan[] = KATEGORI_PENDAPATAN;

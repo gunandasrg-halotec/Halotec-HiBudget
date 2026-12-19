@@ -61,6 +61,35 @@ const DAFTAR: DaftarProyek = {
     proyek('P-27-02', 'Prospek Pelabuhan', 'leads', '900000000.00'),
   ],
   ringkasan: [],
+  target: '1000000000.00',
+  pencapaian: {
+    target: '1000000000.00',
+    tingkat: [
+      {
+        kode: 'a',
+        label: 'Carry Over + Berkontrak',
+        jumlah: '550000000.00',
+        persen: 0.55,
+        sisa: '450000000.00',
+      },
+      {
+        kode: 'b',
+        label: '+ Committed Work',
+        jumlah: '550000000.00',
+        persen: 0.55,
+        sisa: '450000000.00',
+        utama: true,
+      },
+      {
+        kode: 'c',
+        label: '+ Leads',
+        jumlah: '1450000000.00',
+        persen: 1.45,
+        sisa: '0.00',
+        potensi: true,
+      },
+    ],
+  } as never,
 };
 
 async function bukaTab(peran: string[], d: RingkasanAnggaranTahunan) {
@@ -141,5 +170,14 @@ describe('Tab Target Penjualan', () => {
     expect(screen.getAllByRole('link', { name: '+ Tambah proyek' }).length).toBeGreaterThan(0);
     const carry = screen.getByText('Carry Over').closest('tr')!;
     expect(within(carry).getAllByText('0').length).toBeGreaterThan(0);
+  });
+
+  it('menampilkan blok pencapaian bertingkat dengan angka utama dan potensi', async () => {
+    await bukaTab(['dir'], dok({ isiTarget: true, target: '1000000000.00' }));
+    const blok = screen.getByRole('region', {
+      name: /Pencapaian nilai proyek terhadap Target Penjualan/,
+    });
+    expect(within(blok).getByText('angka utama')).toBeInTheDocument();
+    expect(within(blok).getByText('potensi')).toBeInTheDocument();
   });
 });
