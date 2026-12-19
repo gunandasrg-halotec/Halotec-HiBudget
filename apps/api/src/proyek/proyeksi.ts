@@ -41,7 +41,7 @@ export interface HasilProyeksi {
 export async function bangunUlangProyeksi(
   klien: Klien,
   fiscalYearId: string,
-  oleh: string,
+  oleh: string | null,
 ): Promise<HasilProyeksi> {
   const dok = await dokumenTahun(klien, fiscalYearId);
   if (!dok || !bolehSuntingPadaKeadaan(dok.status)) {

@@ -5,6 +5,18 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-91 — Pengosongan data penjualan lama (draf)
+
+- Skrip satu kali `pnpm -F api db:kosongkan-penjualan` (`prisma/kosongkan-penjualan-lama.ts`,
+  logika di `src/proyek/kosongkan-penjualan.ts`): menghapus baris penjualan lama pada dokumen
+  **draf** yang dipakai (cakupan awal 2027; `--tahun` untuk tahun lain) lalu membangun ulang proyeksi
+  dari nilai proyek (US-86). Tanpa `--tulis` hanya menampilkan ringkasan (baris dihapus/dibuat, total
+  sebelum → sesudah); dengan `--tulis` ringkasan ditampilkan lalu disimpan.
+- Dokumen berlaku, diajukan, ditutup, atau draf yang bukan dokumen yang dipakai tidak disentuh dan
+  dilaporkan sebagai temuan. Target Penjualan tidak berubah. Idempoten: dokumen yang sudah sama
+  tidak diubah dan tidak dicatat. Tiap dokumen yang berubah dicatat di Log Audit
+  (`anggaran_tahunan.penjualan_dikosongkan`).
+
 ### US-90 — Impor/ekspor Excel lembar penjualan per proyek
 
 - Lembar penjualan berkas Excel kini per **proyek**: kolom **Kode Proyek** · Kode Akun · Nama Akun ·
