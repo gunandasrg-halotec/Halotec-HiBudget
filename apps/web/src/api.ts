@@ -573,7 +573,14 @@ export interface RingkasanAnggaranTahunan {
   catatanTolak: string | null;
   /** US-85 — Target Penjualan tahun itu (tanpa PPN); `null` = belum diisi. */
   targetPenjualan?: string | null;
-  hak: { isi: boolean; isiTarget?: boolean; ajukan: boolean; setujui: boolean; tutup: boolean; bukaKembali: boolean };
+  hak: {
+    isi: boolean;
+    isiTarget?: boolean;
+    ajukan: boolean;
+    setujui: boolean;
+    tutup: boolean;
+    bukaKembali: boolean;
+  };
   cakupan: 'all' | 'medan' | 'jakarta';
 }
 

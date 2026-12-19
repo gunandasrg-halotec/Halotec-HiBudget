@@ -1,148 +1,145 @@
-/** Uji tab Pendapatan Anggaran Tahunan (US-20, FR-08, FR-06a, K-09). */
+/** Uji tab Target Penjualan Anggaran Tahunan (US-87, Sprint 14; US-85, US-86). */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { KATEGORI_PENDAPATAN, type KategoriPendapatan } from '@hibudget/shared';
 import * as api from '../api';
-import type { BarisTab, RingkasanAnggaranTahunan, TabAnggaran } from '../api';
+import type { DaftarProyek, RingkasanAnggaranTahunan, RingkasanProyek } from '../api';
 import { gambarLayar, profil } from './uji-bantu';
 
-function dok(isi = true): RingkasanAnggaranTahunan {
+function dok(
+  o: { isiTarget?: boolean; target?: string | null; status?: 'draf' | 'diajukan' | 'ditutup' } = {},
+): RingkasanAnggaranTahunan {
   return {
     id: 'd-1',
     year: 2027,
     version: 1,
-    status: 'draf',
-    statusTampil: 'draf',
+    status: o.status ?? 'draf',
+    statusTampil: o.status === 'diajukan' ? 'menunggu_gaf' : (o.status ?? 'draf'),
     persetujuan: { gaf: null, dir: null },
     diajukan: null,
     ditutup: null,
     catatanBukaKembali: null,
     catatanTolak: null,
-    hak: { isi, ajukan: isi, setujui: false, tutup: false, bukaKembali: false },
+    targetPenjualan: o.target ?? null,
+    hak: {
+      isi: true,
+      isiTarget: o.isiTarget ?? false,
+      ajukan: false,
+      setujui: false,
+      tutup: false,
+      bukaKembali: false,
+    },
     cakupan: 'all',
   };
 }
 
-function baris(code: string, k: KategoriPendapatan, jan: string, boleh = true): BarisTab {
+function proyek(
+  code: string,
+  name: string,
+  category: RingkasanProyek['category'],
+  jan: string,
+): RingkasanProyek {
   const bulan = Array.from({ length: 12 }, () => '0.00');
   bulan[0] = jan;
   return {
-    accountId: `a-${code}`,
+    id: `p-${code}`,
     code,
-    name: code === '4-10000' ? 'Autogate System Sales' : 'Maintenance Sales',
-    type: 'revenue',
-    location: 'bersama',
-    kelompok: null,
-    induk: { code, name: 'x' },
-    category: k,
+    name,
+    startYear: 2027,
+    jurnalProductName: null,
+    akun: { id: 'a-1', code: '4-10000', name: 'Autogate System Sales' },
+    category,
     bulan,
-    total: jan,
-    bolehSunting: boleh,
+    nilai: jan,
   };
 }
 
-function tab(boleh = true): TabAnggaran {
-  return {
-    tahun: 2027,
-    dokumen: { id: 'd-1', version: 1, status: 'draf' },
-    tab: 'pendapatan',
-    baris: [
-      ...KATEGORI_PENDAPATAN.map((k) =>
-        baris('4-10000', k, k === 'contracted' ? '550000000.00' : '0.00', boleh),
-      ),
-      ...KATEGORI_PENDAPATAN.map((k) =>
-        baris('4-30000', k, k === 'contracted' ? '100000000.00' : '0.00', boleh),
-      ),
-    ],
-  };
-}
+const DAFTAR: DaftarProyek = {
+  tahun: 2027,
+  proyek: [
+    proyek('P-27-01', 'Autogate Terminal K', 'contracted', '550000000.00'),
+    proyek('P-27-02', 'Prospek Pelabuhan', 'leads', '900000000.00'),
+  ],
+  ringkasan: [],
+};
 
-async function bukaTab(peran: string[], isi = true, boleh = true) {
-  vi.spyOn(api, 'ambilAnggaranTahunan').mockResolvedValue(dok(isi));
-  const ambil = vi.spyOn(api, 'ambilBarisAnggaran').mockResolvedValue(tab(boleh));
+async function bukaTab(peran: string[], d: RingkasanAnggaranTahunan) {
+  vi.spyOn(api, 'ambilAnggaranTahunan').mockResolvedValue(d);
+  vi.spyOn(api, 'ambilProyek').mockResolvedValue(DAFTAR);
   gambarLayar('tahunan', profil({ peran: peran as never }));
   await userEvent.click(await screen.findByRole('tab', { name: 'Target Penjualan' }));
-  await screen.findByText('Autogate System Sales');
-  return ambil;
+  await screen.findByText(/Target Penjualan 2027/);
 }
 
 afterEach(() => vi.restoreAllMocks());
 
-describe('Tab Pendapatan', () => {
-  it('menampilkan akun, empat kategori, total per kategori, dan total pendapatan', async () => {
-    const ambil = await bukaTab(['amf']);
-    expect(ambil).toHaveBeenCalledWith(2027, 'pendapatan');
-    const kelompok = screen.getByText('Autogate System Sales').closest('tr')!;
-    expect(within(kelompok).getAllByText('550.000.000')).toHaveLength(2); // Jan dan total
-    const total = screen.getByText('TOTAL PENJUALAN').closest('tr')!;
-    expect(within(total).getAllByText('650.000.000')).toHaveLength(2);
-    const totalBerkontrak = screen
-      .getAllByText('Berkontrak (Contracted Work)')
-      .map((e) => e.closest('tr')!)
-      .at(-1)!;
-    expect(within(totalBerkontrak).getAllByText('650.000.000')).toHaveLength(2);
-    expect(screen.getByLabelText('4-10000 Berkontrak (Contracted Work) Jan')).toHaveValue(
-      '550.000.000',
-    );
+describe('Tab Target Penjualan', () => {
+  it('target kosong tampil "Target belum diisi"', async () => {
+    await bukaTab(['dir'], dok({ isiTarget: true }));
+    expect(screen.getByText('Target belum diisi')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Isi target' })).toBeInTheDocument();
   });
 
-  it('mengubah sel menyimpan nilai bulan dan kategori itu', async () => {
-    await bukaTab(['amf']);
-    const ubah = vi.spyOn(api, 'ubahBarisAnggaran').mockResolvedValue({ diubah: 1 });
-    const sel = screen.getByLabelText('4-30000 Leads Mar');
-    await userEvent.clear(sel);
-    await userEvent.type(sel, '25.000.000{Enter}');
-    expect(ubah).toHaveBeenCalledWith(2027, [
-      { accountId: 'a-4-30000', category: 'leads', month: 3, amount: '25000000.00' },
-    ]);
-  });
-
-  it('sel tidak berubah tidak memanggil API', async () => {
-    await bukaTab(['amf']);
-    const ubah = vi.spyOn(api, 'ubahBarisAnggaran');
-    const sel = screen.getByLabelText('4-10000 Berkontrak (Contracted Work) Jan');
-    await userEvent.click(sel);
-    await userEvent.tab();
-    expect(ubah).not.toHaveBeenCalled();
-  });
-
-  it('peran yang hanya melihat: sel terkunci dan tanpa tombol tambah', async () => {
-    await bukaTab(['gaf'], false, false);
-    expect(screen.getByLabelText('4-10000 Berkontrak (Contracted Work) Jan')).toBeDisabled();
-    expect(
-      screen.queryByRole('button', { name: '+ Tambah akun penjualan' }),
-    ).not.toBeInTheDocument();
-    expect(screen.getByText(/Hanya Asisten Manajer Finance/)).toBeInTheDocument();
-  });
-
-  it('menambah akun pendapatan yang belum dianggarkan', async () => {
-    await bukaTab(['amf']);
-    vi.spyOn(api, 'ambilAkun').mockResolvedValue({
-      sinkronTerakhir: null,
-      akun: [
-        {
-          id: 'a-4-20000',
-          code: '4-20000',
-          name: 'BPA Sales',
-          type: 'revenue',
-          kelompok: null,
-          location: 'bersama',
-          isActive: true,
-          belumDianggarkan: true,
-        },
-      ],
-    });
-    const tambah = vi
-      .spyOn(api, 'tambahAkunAnggaran')
-      .mockResolvedValue([baris('4-20000', 'carry_over', '0.00')]);
-    await userEvent.click(screen.getByRole('button', { name: '+ Tambah akun penjualan' }));
+  it('Direktur mengisi target; nilai dikirim sebagai Rupiah utuh', async () => {
+    await bukaTab(['dir'], dok({ isiTarget: true }));
+    const ubah = vi.spyOn(api, 'ubahTargetPenjualan').mockResolvedValue(dok({ target: '1.00' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Isi target' }));
     const dialog = screen.getByRole('dialog');
-    await userEvent.selectOptions(
-      await within(dialog).findByLabelText('Akun penjualan dari COA Jurnal'),
-      '4-20000 — BPA Sales',
-    );
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Tambah' }));
-    expect(tambah).toHaveBeenCalledWith(2027, 'a-4-20000');
+    await userEvent.type(within(dialog).getByLabelText('Target Penjualan'), '50.000.000.000');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Simpan' }));
+    expect(ubah).toHaveBeenCalledWith(2027, '50000000000.00');
+  });
+
+  it('mengosongkan isian mengirim null', async () => {
+    await bukaTab(['dir'], dok({ isiTarget: true, target: '1000000000.00' }));
+    const ubah = vi.spyOn(api, 'ubahTargetPenjualan').mockResolvedValue(dok());
+    await userEvent.click(screen.getByRole('button', { name: 'Ubah target' }));
+    const dialog = screen.getByRole('dialog');
+    await userEvent.clear(within(dialog).getByLabelText('Target Penjualan'));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Simpan' }));
+    expect(ubah).toHaveBeenCalledWith(2027, null);
+  });
+
+  it('peran lain hanya melihat target: tanpa tombol ubah', async () => {
+    await bukaTab(['amf'], dok({ target: '50000000000.00' }));
+    expect(screen.getByText('50.000.000.000')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /target/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/Hanya Direktur yang dapat mengisi target/)).toBeInTheDocument();
+  });
+
+  it('terkunci saat diajukan: tombol ubah tidak ada', async () => {
+    await bukaTab(['dir'], dok({ status: 'diajukan', target: '1000000000.00' }));
+    expect(screen.queryByRole('button', { name: 'Ubah target' })).not.toBeInTheDocument();
+    expect(screen.getByText(/Terkunci selama dokumen diajukan/)).toBeInTheDocument();
+  });
+
+  it('tidak ada tombol tambah akun penjualan dan tidak ada isian sel', async () => {
+    await bukaTab(['amf'], dok());
+    expect(screen.queryByRole('button', { name: /Tambah akun penjualan/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Rincian rencana penjualan/ }));
+    expect(screen.queryAllByRole('textbox')).toHaveLength(0);
+  });
+
+  it('rincian terlipat lebih dulu; dibuka menampilkan kategori dan proyek, Leads di luar total', async () => {
+    await bukaTab(['amf'], dok());
+    const tombol = screen.getByRole('button', { name: /Rincian rencana penjualan/ });
+    expect(tombol).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('Autogate Terminal K')).not.toBeInTheDocument();
+    await userEvent.click(tombol);
+    expect(tombol).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText(/Autogate Terminal K/)).toBeInTheDocument();
+    const total = screen.getByText('TOTAL RENCANA PENJUALAN').closest('tr')!;
+    expect(within(total).getAllByText('550.000.000')).toHaveLength(2); // Jan dan total, tanpa Leads
+    expect(screen.getByText(/Leads — tidak masuk rencana/)).toBeInTheDocument();
+    await userEvent.click(tombol);
+    expect(screen.queryByText(/Autogate Terminal K/)).not.toBeInTheDocument();
+  });
+
+  it('kategori tanpa proyek tampil nol dengan tautan tambah proyek', async () => {
+    await bukaTab(['amf'], dok());
+    await userEvent.click(screen.getByRole('button', { name: /Rincian rencana penjualan/ }));
+    expect(screen.getAllByRole('link', { name: '+ Tambah proyek' }).length).toBeGreaterThan(0);
+    const carry = screen.getByText('Carry Over').closest('tr')!;
+    expect(within(carry).getAllByText('0').length).toBeGreaterThan(0);
   });
 });

@@ -5,6 +5,15 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-87 — Tab Target Penjualan baru
+
+- Tab Target Penjualan (Anggaran Tahunan): kartu **Target Penjualan {tahun}** (satu nilai, tanpa PPN;
+  "Target belum diisi" bila kosong; tombol Isi/Ubah hanya Direktur, terkunci saat diajukan atau
+  ditutup) dan **rincian rencana penjualan** per kategori lalu per proyek (kode, nama, akun, bulan,
+  total), hanya-baca, terlipat lebih dulu (`aria-expanded`). Leads ditandai di luar rencana.
+- "+ Tambah akun penjualan" dan semua isian sel penjualan dihapus; kategori tanpa proyek tampil 0
+  dengan tautan "+ Tambah proyek". Blok pencapaian bertingkat menyusul di US-88.
+
 ### US-86 — Rencana penjualan bulanan bersumber dari nilai proyek
 
 - Baris penjualan dokumen tahunan (ENT-15) kini **proyeksi** nilai proyek (ENT-09): ditulis ulang

@@ -115,7 +115,7 @@ export function HalamanAnggaranTahunan() {
         Dokumen terkunci setelah <b>Ditutup</b> oleh GAF Manajer atau Direktur.
       </Catatan>
     );
-  } else if (dok?.hak.isi && tab !== 'lr' && tab !== 'kasy') {
+  } else if (dok?.hak.isi && tab !== 'lr' && tab !== 'kasy' && tab !== 'pend') {
     catatan = (
       <Catatan ragam="ok">
         <b>Pengisian anggaran.</b> Ketik nilai langsung pada sel bulan Januari–Desember; subtotal,

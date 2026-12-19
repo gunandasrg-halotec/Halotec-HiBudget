@@ -1,8 +1,11 @@
 /**
- * Tab Pendapatan (US-20, FR-08, FR-06a, K-09) — mockup `revTab`: baris kelompok per akun
- * pendapatan (jumlah empat kategori), empat baris kategori yang dapat diisi per bulan,
- * total per kategori, dan TOTAL PENJUALAN. Tombol "+ Tambah akun penjualan" memilih akun
- * COA yang belum dianggarkan (BR-04).
+ * Tab Target Penjualan (US-87, Sprint 14; sebelumnya "Pendapatan" US-20, FR-08, K-09).
+ *
+ * - Kartu **Target Penjualan {tahun}**: satu nilai dari Direktur, tanpa PPN (K-53). Tombol ubah
+ *   hanya untuk Direktur dan terkunci saat dokumen diajukan atau ditutup (US-85).
+ * - Rincian **rencana penjualan** per kategori lalu per proyek, per bulan dan total, hanya-baca,
+ *   dapat dibuka dan dilipat (awal terlipat). Rencana adalah proyeksi nilai proyek (US-86);
+ *   nilainya diubah di Proyek & Kategori. Leads tidak masuk rencana (keputusan 16).
  */
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -11,32 +14,32 @@ import {
   KATEGORI_PENDAPATAN,
   NAMA_KATEGORI,
   WARNA_KATEGORI,
-  penyusunUtama,
+  bolehKemampuan,
+  isianRupiah,
+  rupiahDariIsian,
   type KategoriPendapatan,
   type KodePeran,
 } from '@hibudget/shared';
 import {
   GalatApi,
-  ambilAkun,
-  ambilBarisAnggaran,
-  tambahAkunAnggaran,
-  ubahBarisAnggaran,
-  type BarisTab,
+  ambilProyek,
+  ubahTargetPenjualan,
   type RingkasanAnggaranTahunan,
+  type RingkasanProyek,
 } from '../../api';
 import {
   Baris,
   Bidang,
   BungkusTabel,
   Catatan,
+  Isian,
   Modal,
-  Pilihan,
   Tabel,
   Tombol,
   useToast,
 } from '../../komponen';
 import { usePenggunaMasuk } from '../../tataletak/sesi';
-import { SelBulan, SelIsian, jumlahkan, rp } from './sel';
+import { SelBulan, jumlahkan, rp } from './sel';
 
 function pesanGalat(e: unknown): string {
   return e instanceof GalatApi ? e.message : 'Permintaan gagal. Coba lagi.';
@@ -73,188 +76,190 @@ export function TabPendapatan({ year, dok }: { year: number; dok: RingkasanAngga
   const saya = usePenggunaMasuk();
   const klien = useQueryClient();
   const { tampilkan } = useToast();
-  const kunciKueri = ['baris-anggaran', year, 'pendapatan'];
   const { data, error } = useQuery({
-    queryKey: kunciKueri,
-    queryFn: () => ambilBarisAnggaran(year, 'pendapatan'),
+    queryKey: ['proyek', year],
+    queryFn: () => ambilProyek(year),
   });
-  const bolehTambah = dok.hak.isi && penyusunUtama(saya.peran as KodePeran[], saya.super);
-  const segarkan = () => {
-    void klien.invalidateQueries({ queryKey: kunciKueri });
-    void klien.invalidateQueries({ queryKey: ['akun'] });
+  const peran = saya.peran as KodePeran[];
+  const bolehNilai = bolehKemampuan(peran, saya.super, 'ubah_nilai_proyek');
+  const terkunci = dok.status === 'diajukan' || dok.status === 'ditutup';
+  const target = dok.targetPenjualan ?? null;
+
+  const [ubahTarget, setUbahTarget] = useState<string | null>(null);
+  const [galatTarget, setGalatTarget] = useState<string | null>(null);
+  const [terbuka, setTerbuka] = useState(false);
+
+  const mutasi = useMutation({
+    mutationFn: (nilai: string | null) => ubahTargetPenjualan(year, nilai),
+    onSuccess: () => {
+      void klien.invalidateQueries({ queryKey: ['anggaran-tahunan'] });
+      setUbahTarget(null);
+      setGalatTarget(null);
+      tampilkan('Target Penjualan disimpan');
+    },
+    onError: (e) => setGalatTarget(pesanGalat(e)),
+  });
+
+  const simpanTarget = () => {
+    if (ubahTarget === null) return;
+    if (ubahTarget.trim() === '') {
+      mutasi.mutate(null);
+      return;
+    }
+    const nilai = rupiahDariIsian(ubahTarget);
+    if (nilai === null || nilai.startsWith('-')) {
+      setGalatTarget('Isi Target Penjualan dengan Rupiah yang sah dan tidak negatif.');
+      return;
+    }
+    mutasi.mutate(nilai);
   };
 
-  const mutasiSel = useMutation({
-    mutationFn: (v: { b: BarisTab; month: number; amount: string }) =>
-      ubahBarisAnggaran(year, [
-        { accountId: v.b.accountId, category: v.b.category, month: v.month, amount: v.amount },
-      ]),
-    onSuccess: segarkan,
-    onError: (e) => {
-      segarkan();
-      tampilkan(pesanGalat(e));
-    },
-  });
-
-  const [pilihAkun, setPilihAkun] = useState<string | null>(null);
-  const { data: belum } = useQuery({
-    queryKey: ['akun', 'pendapatan', 'belum-dianggarkan'],
-    queryFn: () => ambilAkun({ section: 'pendapatan', unbudgeted: true }),
-    enabled: pilihAkun !== null,
-  });
-  const calon = (belum?.akun ?? []).filter((a) => a.isActive);
-  const mutasiTambah = useMutation({
-    mutationFn: (id: string) => tambahAkunAnggaran(year, id),
-    onSuccess: (b) => {
-      segarkan();
-      setPilihAkun(null);
-      tampilkan(`Akun ${b[0]?.code ?? ''} ditambahkan`);
-    },
-    onError: (e) => tampilkan(pesanGalat(e)),
-  });
-
-  const baris = data?.baris ?? [];
-  const akun = [...new Map(baris.map((b) => [b.accountId, b])).values()];
-  const perKategori = KATEGORI_PENDAPATAN.map((k) =>
-    jumlahkan(baris.filter((b) => b.category === k).map((b) => b.bulan)),
-  );
-  const semua = jumlahkan(baris.map((b) => b.bulan));
-  const bolehIsi = dok.hak.isi && baris.some((b) => b.bolehSunting);
+  const proyek = data?.proyek ?? [];
+  const perKategori = (k: KategoriPendapatan): RingkasanProyek[] =>
+    proyek.filter((p) => p.category === k);
+  const rencana = jumlahkan(proyek.filter((p) => p.category !== 'leads').map((p) => p.bulan));
+  const totalRencana = rencana.reduce((s, v) => s + v, 0);
 
   return (
     <>
-      {bolehTambah ? (
-        <div className="baris-aksi mb-3 flex flex-wrap items-center gap-2">
-          <Tombol ragam="utama" ukuran="kecil" onClick={() => setPilihAkun('')}>
-            + Tambah akun penjualan
-          </Tombol>
-          <span className="text-xs text-redup">
-            Baris = akun penjualan dari COA Jurnal. Akun baru dibuat di Jurnal, lalu ditarik ke
-            sini.
-          </span>
-        </div>
-      ) : null}
-      <Catatan className="mb-3">
-        Target penjualan diisi per <b>kategori × akun</b>, tanpa rincian per proyek. Kategori setiap
-        proyek ditetapkan di <a href="#/proyek">Proyek &amp; Kategori</a>. Target Penjualan{' '}
-        <b>tanpa PPN</b>; serapan dihitung dari penjualan tanpa PPN.{' '}
-        {bolehIsi ? null : 'Hanya Asisten Manajer Finance yang dapat mengisi penjualan.'}
-      </Catatan>
       {error ? <Catatan ragam="bahaya">{pesanGalat(error)}</Catatan> : null}
 
-      <BungkusTabel>
-        <Tabel>
-          <KepalaBulan />
-          <tbody>
-            {akun.length === 0 ? (
-              <tr>
-                <td colSpan={15}>
-                  Belum ada akun penjualan pada anggaran ini.
-                  {bolehTambah ? ' Tambahkan lewat tombol di atas.' : ''}
-                </td>
-              </tr>
-            ) : null}
-            {akun.map((a) => {
-              const milik = baris.filter((b) => b.accountId === a.accountId);
-              return [
-                <Baris key={a.accountId} ragam="kelompok">
-                  <td className="lekat1 font-mono">{a.code}</td>
-                  <td className="lekat2">{a.name}</td>
-                  <SelBulan bulan={jumlahkan(milik.map((b) => b.bulan))} />
-                </Baris>,
-                ...milik.map((b) => {
-                  const k = b.category!;
-                  const boleh = dok.hak.isi && b.bolehSunting;
-                  return (
-                    <tr key={`${a.accountId}-${k}`} className={boleh ? undefined : 'kunci'}>
+      <section
+        aria-label={`Target Penjualan ${year}`}
+        className="mb-3.5 flex flex-wrap items-center gap-4 rounded border border-garis bg-white p-3.5"
+      >
+        <div className="min-w-48">
+          <div className="text-xs text-redup">Target Penjualan {year} · tanpa PPN</div>
+          {target === null ? (
+            <div className="text-lg font-semibold text-redup">Target belum diisi</div>
+          ) : (
+            <div className="text-lg font-semibold tabular-nums">{rp(target)}</div>
+          )}
+        </div>
+        <div className="flex-1 text-xs text-redup">
+          Satu nilai per tahun yang diisi Direktur; tidak dipecah per bulan atau kategori.{' '}
+          {terkunci ? 'Terkunci selama dokumen diajukan atau ditutup. ' : ''}
+          {!dok.hak.isiTarget && !terkunci ? 'Hanya Direktur yang dapat mengisi target. ' : ''}
+        </div>
+        {dok.hak.isiTarget ? (
+          <Tombol
+            ragam="utama"
+            onClick={() => {
+              setGalatTarget(null);
+              setUbahTarget(target === null ? '' : isianRupiah(target));
+            }}
+          >
+            {target === null ? 'Isi target' : 'Ubah target'}
+          </Tombol>
+        ) : null}
+      </section>
+
+      <Catatan className="mb-3">
+        Rencana penjualan bulanan diambil dari <b>nilai proyek</b> (Carry Over, Berkontrak, dan
+        Committed Work); Leads tidak masuk rencana. Nilai proyek diubah di{' '}
+        <a href="#/proyek">Proyek &amp; Kategori</a>
+        {bolehNilai ? '' : ' (hanya Asisten Manajer Finance, GAF Manajer, dan Direktur)'}.
+      </Catatan>
+
+      <div className="mb-2 flex items-center gap-3">
+        <Tombol
+          ukuran="kecil"
+          aria-expanded={terbuka}
+          aria-controls="rincian-rencana-penjualan"
+          onClick={() => setTerbuka((b) => !b)}
+        >
+          {terbuka ? '▾' : '▸'} Rincian rencana penjualan
+        </Tombol>
+        <span className="text-xs text-redup">
+          Total rencana {year}: <b>{rp(totalRencana)}</b>
+        </span>
+      </div>
+
+      {terbuka ? (
+        <div id="rincian-rencana-penjualan">
+          <BungkusTabel>
+            <Tabel aria-label="Rencana penjualan per kategori dan proyek">
+              <KepalaBulan />
+              <tbody>
+                {KATEGORI_PENDAPATAN.map((k) => {
+                  const milik = perKategori(k);
+                  return [
+                    <Baris key={k} ragam="kelompok">
                       <td className="lekat1" />
-                      <td className="lekat2 pl-6">
+                      <td className="lekat2">
                         <TandaKategori k={k} />
                         {NAMA_KATEGORI[k]}
+                        {k === 'leads' ? ' — tidak masuk rencana' : ''}
                       </td>
-                      {b.bulan.map((v, i) => (
-                        <SelIsian
-                          key={i}
-                          nilai={v}
-                          boleh={boleh}
-                          label={`${a.code} ${NAMA_KATEGORI[k]} ${BULAN_PENDEK[i]}`}
-                          onSimpan={(amount) => mutasiSel.mutate({ b, month: i + 1, amount })}
-                        />
-                      ))}
-                      <td className="text-right tabular-nums">
-                        <b>{rp(b.total)}</b>
-                      </td>
-                    </tr>
-                  );
-                }),
-              ];
-            })}
-            <Baris ragam="bagian">
-              <td className="lekat1" colSpan={2}>
-                Total per kategori
-              </td>
-              <td colSpan={13} />
-            </Baris>
-            {KATEGORI_PENDAPATAN.map((k, i) => (
-              <Baris key={k} ragam="jumlah">
-                <td className="lekat1" />
-                <td className="lekat2">{NAMA_KATEGORI[k]}</td>
-                <SelBulan bulan={perKategori[i]!} />
-              </Baris>
-            ))}
-            <Baris ragam="jumlah">
-              <td className="lekat1" />
-              <td className="lekat2">TOTAL PENJUALAN</td>
-              <SelBulan bulan={semua} />
-            </Baris>
-          </tbody>
-        </Tabel>
-      </BungkusTabel>
+                      <SelBulan bulan={jumlahkan(milik.map((p) => p.bulan))} />
+                    </Baris>,
+                    ...(milik.length === 0
+                      ? [
+                          <tr key={`${k}-kosong`}>
+                            <td className="lekat1" />
+                            <td className="lekat2 pl-6" colSpan={14}>
+                              Belum ada proyek.{' '}
+                              {bolehNilai ? <a href="#/proyek">+ Tambah proyek</a> : null}
+                            </td>
+                          </tr>,
+                        ]
+                      : milik.map((p) => (
+                          <tr key={p.id}>
+                            <td className="lekat1 font-mono">{p.code}</td>
+                            <td className="lekat2 pl-6" title={p.akun.name}>
+                              {p.name} <span className="text-xs text-redup">· {p.akun.code}</span>
+                            </td>
+                            <SelBulan bulan={p.bulan} />
+                          </tr>
+                        ))),
+                  ];
+                })}
+                <Baris ragam="jumlah">
+                  <td className="lekat1" />
+                  <td className="lekat2">TOTAL RENCANA PENJUALAN</td>
+                  <SelBulan bulan={rencana} />
+                </Baris>
+              </tbody>
+            </Tabel>
+          </BungkusTabel>
+          {bolehNilai ? (
+            <p className="mt-2 text-xs">
+              <a href="#/proyek">Ubah nilai di Proyek &amp; Kategori</a>
+            </p>
+          ) : null}
+        </div>
+      ) : null}
 
       <Modal
-        terbuka={pilihAkun !== null}
-        judul="Tambah akun penjualan"
-        onTutup={() => setPilihAkun(null)}
+        terbuka={ubahTarget !== null}
+        judul={`Target Penjualan ${year} (Rp, tanpa PPN)`}
+        onTutup={() => setUbahTarget(null)}
         kaki={
           <>
-            <Tombol onClick={() => setPilihAkun(null)}>Batal</Tombol>
-            <Tombol
-              ragam="utama"
-              disabled={!pilihAkun || mutasiTambah.isPending}
-              onClick={() => pilihAkun && mutasiTambah.mutate(pilihAkun)}
-            >
-              Tambah
+            <Tombol onClick={() => setUbahTarget(null)}>Batal</Tombol>
+            <Tombol ragam="utama" disabled={mutasi.isPending} onClick={simpanTarget}>
+              Simpan
             </Tombol>
           </>
         }
       >
-        {calon.length === 0 ? (
-          <p>Semua akun penjualan di COA Jurnal sudah ada di anggaran.</p>
-        ) : (
-          <Bidang label="Akun penjualan dari COA Jurnal">
+        <div className="grid gap-3">
+          {galatTarget ? <Catatan ragam="bahaya">{galatTarget}</Catatan> : null}
+          <Bidang label="Target Penjualan">
             {(prop) => (
-              <Pilihan
+              <Isian
                 {...prop}
-                value={pilihAkun ?? ''}
-                onChange={(e) => {
-                  const id = e.currentTarget.value;
-                  setPilihAkun(id);
-                }}
-              >
-                <option value="">— pilih akun —</option>
-                {calon.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.code} — {a.name}
-                  </option>
-                ))}
-              </Pilihan>
+                inputMode="decimal"
+                value={ubahTarget ?? ''}
+                onChange={(e) => setUbahTarget(e.currentTarget.value)}
+              />
             )}
           </Bidang>
-        )}
-        <p className="mt-3 mb-0 text-xs text-redup">
-          Akun dibuat di Mekari Jurnal, bukan di HiBudget. Setelah ditambahkan, isi nilainya per
-          kategori penjualan dan per bulan.
-        </p>
+          <p className="m-0 text-xs text-redup">
+            Kosongkan isian untuk mengembalikan ke &ldquo;Target belum diisi&rdquo;. Perubahan
+            tercatat di Log Audit.
+          </p>
+        </div>
       </Modal>
     </>
   );
