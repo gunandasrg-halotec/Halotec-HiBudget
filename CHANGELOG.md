@@ -5,6 +5,19 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### US-90 — Impor/ekspor Excel lembar penjualan per proyek
+
+- Lembar penjualan berkas Excel kini per **proyek**: kolom **Kode Proyek** · Kode Akun · Nama Akun ·
+  Kategori · Nama Proyek · Januari–Desember · Total (konstanta `KOLOM_PENJUALAN`). Nilai bulan =
+  **nilai proyek** (ENT-09), termasuk Leads; impor menulisnya lalu membangun ulang proyeksi (US-86)
+  dalam satu transaksi dan mencatat Log Audit per proyek. Lembar HPP, Beban Operasional, dan
+  Lain-lain tidak berubah. Target Penjualan tidak ada di berkas.
+- Baris tanpa Kode Proyek, dengan kode tak dikenal, akun atau kategori berbeda dari proyek, kode
+  ganda, atau lembar tanpa kolom Kode Proyek menolak **seluruh** lembar penjualan; semua baris
+  bermasalah dilaporkan sekaligus (lembar, nomor baris, sebab) dan tidak ada yang tersimpan sebagian.
+- Hak mengimpor nilai penjualan mengikuti `ubah_nilai_proyek` (Asisten Manajer Finance, GAF Manajer,
+  Direktur). Modul `impor/` (Jurnal) tidak memakai format ini dan tidak berubah.
+
 ### US-89 — Form Tambah proyek dengan nilai, dan ringkasan kategori
 
 - Form **Tambah proyek** punya bagian opsional **Nilai proyek per bulan** (dua belas isian yang sama
