@@ -18,21 +18,29 @@ argumen.forEach((a, i) => {
   if (a === '--tahun') tahun.push(Number(argumen[i + 1]));
 });
 
-try {
-  const periksa = await kosongkanPenjualanLama(prisma, {
-    tulis: false,
-    ...(tahun.length > 0 ? { tahun } : {}),
-  });
-  console.log(cetakLaporan(periksa));
-  if (tulis) {
-    const hasil = await kosongkanPenjualanLama(prisma, {
-      tulis: true,
+// Tanpa top-level await: tsx menjalankan berkas ini sebagai CJS di image produksi.
+async function main(): Promise<void> {
+  try {
+    const periksa = await kosongkanPenjualanLama(prisma, {
+      tulis: false,
       ...(tahun.length > 0 ? { tahun } : {}),
     });
-    console.log('\n' + cetakLaporan(hasil));
-  } else {
-    console.log('\nTambahkan --tulis untuk menyimpan.');
+    console.log(cetakLaporan(periksa));
+    if (tulis) {
+      const hasil = await kosongkanPenjualanLama(prisma, {
+        tulis: true,
+        ...(tahun.length > 0 ? { tahun } : {}),
+      });
+      console.log('\n' + cetakLaporan(hasil));
+    } else {
+      console.log('\nTambahkan --tulis untuk menyimpan.');
+    }
+  } finally {
+    await prisma.$disconnect();
   }
-} finally {
-  await prisma.$disconnect();
 }
+
+main().catch((e: unknown) => {
+  console.error(e);
+  process.exit(1);
+});
