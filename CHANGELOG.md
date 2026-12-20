@@ -5,6 +5,17 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### Pengosongan database sebelum go-live
+
+- Skrip `pnpm -F api db:kosongkan` (`prisma/kosongkan-database.ts`, logika di
+  `src/pemeliharaan/kosongkan-database.ts`): menghapus semua data kerja dalam satu transaksi
+  (tahun anggaran, anggaran tahunan, proyek, kas, capex, realisasi, sinkronisasi, impor,
+  notifikasi) dan mempertahankan COA (`account`, `account_group`), pengguna (`user`, `role`,
+  `user_role`, `user_invitation`, `session`), konfigurasi bawaan (`cash_rule`, `cash_rule_account`,
+  `csv_import_profile`), serta `audit_log` dan `approval`. Tanpa `--tulis` hanya ringkasan baris;
+  `--tulis` meminta ketik HAPUS (`--yakin` melewati); `--termasuk-riwayat` mengosongkan juga
+  `audit_log` dan `approval`. Aman diulang; menolak jalan bila ada tabel baru yang belum terdaftar.
+
 ### US-91 — Pengosongan data penjualan lama (draf)
 
 - Skrip satu kali `pnpm -F api db:kosongkan-penjualan` (`prisma/kosongkan-penjualan-lama.ts`,

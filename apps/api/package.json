@@ -20,6 +20,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
+    "db:kosongkan": "tsx prisma/kosongkan-database.ts",
     "db:kosongkan-penjualan": "tsx prisma/kosongkan-penjualan-lama.ts",
     "seed:jurnal": "tsx prisma/seed-jurnal.ts",
     "seed:dev": "tsx prisma/seed-pengguna-dev.ts",
