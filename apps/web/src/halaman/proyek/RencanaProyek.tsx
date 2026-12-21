@@ -6,7 +6,7 @@
 import { formatPersen, formatUang } from '@hibudget/shared';
 import { BULAN_PENDEK } from '@hibudget/shared';
 import type { RingkasanAkun } from '../../api';
-import { BungkusTabel, Isian, Pilihan, Tabel, Tombol } from '../../komponen';
+import { BungkusTabel, IsianUang, Pilihan, Tabel, Tombol } from '../../komponen';
 import { BULAN_KOSONG, jumlahIsian, marginPratinjau } from './isian';
 
 export interface BarisHppIsian {
@@ -36,13 +36,12 @@ function SelBulan({
 }) {
   return (
     <td className="p-0.5">
-      <Isian
+      <IsianUang
         aria-label={label}
-        inputMode="decimal"
         placeholder="0"
         className="w-[78px] text-right text-xs tabular-nums"
         value={nilai}
-        onChange={(e) => onUbah(e.currentTarget.value)}
+        onChange={onUbah}
       />
     </td>
   );

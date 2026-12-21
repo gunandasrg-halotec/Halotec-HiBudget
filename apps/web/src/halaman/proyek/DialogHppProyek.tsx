@@ -5,7 +5,7 @@
 import { useMemo, useState } from 'react';
 import { BULAN_PENDEK, NAMA_KATEGORI, formatUang } from '@hibudget/shared';
 import type { RingkasanAkun, RingkasanProyek } from '../../api';
-import { BungkusTabel, Catatan, Isian, Modal, Tabel, Tombol } from '../../komponen';
+import { BungkusTabel, Catatan, IsianUang, Modal, Tabel, Tombol } from '../../komponen';
 import { bulanKeIsian, isianKeBulan, jumlahIsian, kosong, BULAN_KOSONG } from './isian';
 
 interface Prop {
@@ -106,14 +106,12 @@ export function DialogHppProyek({
                   </td>
                   {BULAN_PENDEK.map((b, i) => (
                     <td key={b} className="p-0.5">
-                      <Isian
+                      <IsianUang
                         aria-label={`${a.code} ${b}`}
-                        inputMode="decimal"
                         placeholder="0"
                         className="w-[78px] text-right text-xs tabular-nums"
                         value={isian[a.id]?.[i] ?? ''}
-                        onChange={(e) => {
-                          const v = e.currentTarget.value;
+                        onChange={(v) => {
                           const baru = (isian[a.id] ?? BULAN_KOSONG()).slice();
                           baru[i] = v;
                           setIsian({ ...isian, [a.id]: baru });

@@ -17,6 +17,7 @@ export type { RagamBaris } from './Tabel';
 export { BilahKemajuan } from './BilahKemajuan';
 export type { RagamBilah } from './BilahKemajuan';
 export { Bidang, Isian, IsianKataSandi, Pilihan, IsianPanjang } from './BidangIsian';
+export { IsianUang, type PropIsianUang } from './IsianUang';
 export { Modal } from './Modal';
 export { PenyediaToast, useToast } from './Toast';
 export { TombolTautan } from './TombolTautan';

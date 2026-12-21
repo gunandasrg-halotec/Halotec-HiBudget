@@ -600,16 +600,19 @@ describe('layar Proyek & Kategori', () => {
     expect(isi).toHaveBeenCalledWith('pr-1', 2027, harap);
   });
 
-  it('nilai bulan yang tidak sah ditolak sebelum memanggil API', async () => {
+  it('isian nilai memformat #.### sambil diketik dan mengabaikan huruf; disimpan tanpa pemisah (US-100)', async () => {
     gambarLayar('proyek', profil());
-    const isi = vi.spyOn(api, 'isiNilaiProyek');
+    const isi = vi.spyOn(api, 'isiNilaiProyek').mockResolvedValue(P1);
     await userEvent.click(await screen.findByRole('button', { name: 'Nilai proyek P-27-01' }));
     const dialog = screen.getByRole('dialog');
     const feb = within(dialog).getByLabelText('Februari');
     await userEvent.clear(feb);
-    await userEvent.type(feb, 'abc');
+    await userEvent.type(feb, 'ab');
+    expect(feb).toHaveValue('');
+    await userEvent.type(feb, '15000000000');
+    expect(feb).toHaveValue('15.000.000.000');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Simpan' }));
-    expect(within(dialog).getByText(/Isi nilai \(Rp\) yang sah/)).toBeInTheDocument();
-    expect(isi).not.toHaveBeenCalled();
+    expect(isi).toHaveBeenCalled();
+    expect(isi.mock.calls[0]![2]![1]).toBe('15000000000.00');
   });
 });

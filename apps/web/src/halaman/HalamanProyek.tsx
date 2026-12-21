@@ -49,6 +49,7 @@ import {
   Catatan,
   Cip,
   Isian,
+  IsianUang,
   Modal,
   Pilihan,
   Tabel,
@@ -142,12 +143,10 @@ function GridBulan({ bulan, ubah }: { bulan: string[]; ubah: (b: string[]) => vo
       {BULAN_PANJANG.map((b, i) => (
         <Bidang key={b} label={b}>
           {(prop) => (
-            <Isian
+            <IsianUang
               {...prop}
-              inputMode="decimal"
-              value={bulan[i]}
-              onChange={(e) => {
-                const v = e.currentTarget.value;
+              value={bulan[i] ?? ''}
+              onChange={(v) => {
                 const baru = bulan.slice();
                 baru[i] = v;
                 ubah(baru);

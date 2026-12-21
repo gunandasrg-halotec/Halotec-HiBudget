@@ -8,7 +8,7 @@ import type {
 } from 'react';
 import { gabung } from './kelas';
 
-const GAYA_ISIAN = 'rounded-[7px] border border-garis bg-kartu px-2.5 py-1.5';
+export const GAYA_ISIAN = 'rounded-[7px] border border-garis bg-kartu px-2.5 py-1.5';
 
 export interface PropBidang {
   label: ReactNode;

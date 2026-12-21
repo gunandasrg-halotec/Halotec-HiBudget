@@ -27,6 +27,7 @@ import {
   Catatan,
   Cip,
   Isian,
+  IsianUang,
   Modal,
   Tabel,
   Tombol,
@@ -205,14 +206,11 @@ export function HalamanTahunAnggaran() {
             ) : null}
             <Bidang label="Saldo kas awal Januari (Rp)" galat={galatIsian ?? undefined}>
               {(prop) => (
-                <Isian
+                <IsianUang
                   {...prop}
-                  inputMode="decimal"
+                  bolehNegatif
                   value={isian.saldo}
-                  onChange={(e) => {
-                    const saldo = e.currentTarget.value;
-                    setIsian({ ...isian, saldo } as IsianModal);
-                  }}
+                  onChange={(saldo) => setIsian({ ...isian, saldo } as IsianModal)}
                 />
               )}
             </Bidang>
