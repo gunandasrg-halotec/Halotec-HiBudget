@@ -5,13 +5,25 @@
  * proyek"), Direktur lewat Super User; hanya selama tahun anggarannya dapat disunting
  * (mockup `annualLocked`, SRS-S06).
  */
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common';
 import { peranAktor, type KategoriPendapatan, type KodePeran } from '@hibudget/shared';
 import { Butuh, ButuhKeadaan } from '../akses/dekorator.js';
 import { PenggunaSaatIni } from '../auth/publik.decorator.js';
 import type { MuatanAkses } from '../auth/auth.service.js';
 import {
+  DtoHppProyek,
   DtoNilaiProyek,
+  DtoPetaJenis,
   DtoSaringanProyek,
   DtoTambahProyek,
   DtoUbahKategori,
@@ -42,6 +54,23 @@ export class ProyekController {
     return this.proyek.daftar(q.year);
   }
 
+  /** US-97 — pemetaan jenis proyek → akun penjualan (konfigurasi). */
+  @Get('types')
+  @Butuh('lihat_anggaran')
+  jenis() {
+    return this.proyek.petaJenis();
+  }
+
+  @Put('types/:jenis')
+  @Butuh('kelola_master')
+  petakanJenis(
+    @Param('jenis') jenis: string,
+    @Body() b: DtoPetaJenis,
+    @PenggunaSaatIni() a: MuatanAkses,
+  ) {
+    return this.proyek.setPetaJenis(jenis, b.revenueAccountId, aktorDari(a));
+  }
+
   @Post()
   @Butuh('kelola_master')
   @ButuhKeadaan({ dokumen: 'tahun_anggaran', sumber: { dari: 'body', kunci: 'year' } })
@@ -49,10 +78,14 @@ export class ProyekController {
     return this.proyek.tambah(
       {
         bulan: b.bulan,
+        hpp: b.hpp,
         year: b.year,
+        client: b.client,
+        projectType: b.projectType,
+        ...(b.tahun !== undefined ? { tahun: b.tahun } : {}),
         name: b.name,
         category: b.category as KategoriPendapatan,
-        revenueAccountId: b.revenueAccountId,
+        ...(b.revenueAccountId ? { revenueAccountId: b.revenueAccountId } : {}),
         jurnalProductName: b.jurnalProductName ?? null,
       },
       aktorDari(a),
@@ -94,5 +127,20 @@ export class ProyekController {
     @PenggunaSaatIni() a: MuatanAkses,
   ): Promise<RingkasanProyek> {
     return this.proyek.isiNilai(id, b.year, b.bulan, aktorDari(a));
+  }
+
+  /**
+   * API-48 — HPP proyek per akun HPP × bulan (US-92, ENT-09a, K-58). Sumber proyeksi HPP
+   * dokumen tahunan; hak `ubah_hpp_proyek` (K1: AMF, GAF Manajer, Direktur).
+   */
+  @Patch(':id/cost')
+  @Butuh('ubah_hpp_proyek')
+  @ButuhKeadaan({ dokumen: 'tahun_anggaran', sumber: { dari: 'body', kunci: 'year' } })
+  isiHpp(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() b: DtoHppProyek,
+    @PenggunaSaatIni() a: MuatanAkses,
+  ): Promise<RingkasanProyek> {
+    return this.proyek.isiHpp(id, b.year, b.baris, aktorDari(a));
   }
 }

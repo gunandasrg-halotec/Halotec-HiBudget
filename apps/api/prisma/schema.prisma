@@ -235,8 +235,13 @@ enum KategoriPendapatan {
 /// punya produk di Jurnal; tautannya diisi setelah kontrak terbit.
 model Proyek {
   id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// US-97 (K-59) — kode proyek `#Client_Jenis_Nama_Tahun`, juga tag transaksi di Mekari Jurnal.
+  /// Keunikan tanpa membedakan huruf besar-kecil dijaga indeks `project_code_lower_key`.
   code                  String   @unique
   name                  String
+  /// Nama client dan jenis proyek (bagian kode); kosong pada proyek lama bergaya `P-27-01`.
+  client                String?
+  projectType           String?  @map("project_type")
   startYear             Int      @map("start_year")
   jurnalProductId       String?  @map("jurnal_product_id")
   jurnalProductName     String?  @map("jurnal_product_name")
@@ -250,8 +255,22 @@ model Proyek {
   akunPendapatan Akun               @relation(fields: [revenueAccountId], references: [id])
   perTahun       ProyekTahun[]
   invoice        RealisasiInvoice[]
+  aktual         AktualProyek[]
+  tagJurnal      TagJurnalTerlihat[]
 
   @@map("project")
+}
+
+/// US-97 — pemetaan jenis proyek → akun penjualan (konfigurasi, bukan ditanam di kode).
+model JenisProyekAkun {
+  projectType      String   @id @map("project_type")
+  revenueAccountId String   @map("revenue_account_id") @db.Uuid
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedBy        String?  @map("updated_by") @db.Uuid
+
+  akunPendapatan Akun @relation(fields: [revenueAccountId], references: [id])
+
+  @@map("project_type_account")
 }
 
 /// ENT-08 — kategori proyek per tahun anggaran (FR-04, K-26).
@@ -267,6 +286,7 @@ model ProyekTahun {
   proyek         Proyek                @relation(fields: [projectId], references: [id], onDelete: Cascade)
   tahun          TahunAnggaran         @relation(fields: [fiscalYearId], references: [id])
   anggaran       BarisAnggaranProyek[]
+  biaya          BarisBiayaProyek[]
   rencanaInvoice RencanaInvoice[]
 
   @@unique([projectId, fiscalYearId])
@@ -397,6 +417,25 @@ model BarisAnggaranProyek {
   @@map("project_budget_line")
 }
 
+/// ENT-09a — HPP proyek per akun HPP (5-xxxxx) × bulan (US-92, FR-07a, K-58). Sumber proyeksi
+/// HPP ke ENT-15; Leads tidak diproyeksikan namun biayanya tetap tersimpan.
+model BarisBiayaProyek {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectYearId String   @map("project_year_id") @db.Uuid
+  accountId     String   @map("account_id") @db.Uuid
+  month         Int      @db.SmallInt
+  amount        Decimal  @db.Decimal(18, 2)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedBy     String?  @map("updated_by") @db.Uuid
+
+  proyekTahun ProyekTahun @relation(fields: [projectYearId], references: [id], onDelete: Cascade)
+  akun        Akun        @relation(fields: [accountId], references: [id])
+
+  @@unique([projectYearId, accountId, month])
+  @@index([accountId])
+  @@map("project_cost_line")
+}
+
 /// ENT-15 — nilai anggaran akun × bulan (× kategori untuk akun pendapatan) dalam dokumen
 /// tahunan (FR-06, FR-08). Keunikan (dokumen, akun, kategori, bulan) dijaga dua indeks unik
 /// parsial pada migrasi `us_20`, karena `category` kosong untuk akun non-pendapatan.
@@ -406,7 +445,11 @@ model BarisAnggaranTahunan {
   accountId      String              @map("account_id") @db.Uuid
   category       KategoriPendapatan?
   month          Int                 @db.SmallInt
+  /// Nilai efektif sel (yang dibaca semua laporan). Untuk akun HPP = HPP umum (manual) +
+  /// `projectAmount` (proyeksi dari ENT-09a, US-92).
   amount         Decimal             @db.Decimal(18, 2)
+  /// Bagian `amount` yang berasal dari proyeksi HPP proyek; selalu 0 untuk akun selain HPP.
+  projectAmount  Decimal             @default(0) @map("project_amount") @db.Decimal(18, 2)
   note           String?
   updatedAt      DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
   updatedBy      String?             @map("updated_by") @db.Uuid
@@ -577,6 +620,8 @@ model Akun {
   barisKas        BarisKasTahunan[]
   barisKasBulanan BarisKasBulanan[]
   hutang          HutangTerbuka[]
+  biayaProyek     BarisBiayaProyek[]
+  jenisProyek     JenisProyekAkun[]
 
   @@index([groupCode])
   @@index([type])
@@ -1062,4 +1107,46 @@ model NilaiKasBulanan {
 
   @@unique([barisId, week])
   @@map("monthly_cash_amount")
+}
+
+/// ENT-29 (US-98, K-60) — realisasi per proyek dari tag transaksi di Jurnal: satu baris per
+/// proyek × tahun × bulan × jenis (`penjualan` | `biaya`) × akun. Ditulis ulang tiap sinkron
+/// untuk bulan yang diterima; `amount` bertanda alami (penjualan tanpa PPN).
+model AktualProyek {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectId   String   @map("project_id") @db.Uuid
+  year        Int
+  month       Int      @db.SmallInt
+  kind        String
+  accountCode String   @map("account_code")
+  amount      Decimal  @db.Decimal(18, 2)
+  txCount     Int      @map("tx_count")
+  syncRunId   String?  @map("sync_run_id") @db.Uuid
+  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  proyek Proyek @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, year, month, kind, accountCode])
+  @@index([year, month])
+  @@map("project_actual")
+}
+
+/// US-98 — ringkasan tag yang terlihat pada transaksi Jurnal per tahun × bulan × jenis;
+/// `projectId` kosong untuk tag yang belum terdaftar sebagai kode proyek HiBudget.
+model TagJurnalTerlihat {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tag       String
+  year      Int
+  month     Int      @db.SmallInt
+  kind      String
+  projectId String?  @map("project_id") @db.Uuid
+  txCount   Int      @map("tx_count")
+  amount    Decimal  @db.Decimal(18, 2)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  proyek Proyek? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@unique([tag, year, month, kind])
+  @@index([year])
+  @@map("jurnal_tag_seen")
 }

@@ -129,6 +129,25 @@ export function lembarPendapatan(d: LaporanPendapatan): LembarLaporan {
       rp(p.nilaiProyek),
       rp(p.invoiceTanpaPpn),
       p.tertaut ? pct(p.rasioInvoice) : 'belum tertaut ke Jurnal',
+      rp(p.hppRencana),
+      p.marginRencana.hppBelumDiisi ? 'HPP belum diisi' : rp(p.marginRencana.margin),
+      p.realisasi.adaTransaksi ? rp(p.realisasi.hppRealisasi) : 'belum ada transaksi bertag',
+      p.realisasi.margin === null ? '—' : rp(p.realisasi.margin),
+      pct(p.realisasi.persen),
+    ],
+  }));
+  // US-99 — margin per kategori (rencana dan realisasi, RUL-36 dan RUL-38).
+  const marginKategori: BarisLembar[] = d.proyek.margin.map((m) => ({
+    jenis: 'baris' as const,
+    sel: [
+      NAMA_KATEGORI[m.kategori],
+      rp(m.nilaiProyek),
+      rp(m.hppRencana),
+      m.marginRencana.hppBelumDiisi ? 'HPP belum diisi' : rp(m.marginRencana.margin),
+      m.realisasi.adaTransaksi ? rp(m.realisasi.invoiceTanpaPpn) : 'belum ada transaksi bertag',
+      m.realisasi.adaTransaksi ? rp(m.realisasi.hppRealisasi) : null,
+      m.realisasi.margin === null ? '—' : rp(m.realisasi.margin),
+      pct(m.realisasi.persen),
     ],
   }));
   const pencapaian: BarisLembar[] = [
@@ -169,6 +188,7 @@ export function lembarPendapatan(d: LaporanPendapatan): LembarLaporan {
         ]
       : []),
     'Penjualan (invoice terbit) dan penerimaan kas (kas diterima) adalah dua ukuran berbeda dan tidak dijumlahkan.',
+    'Margin realisasi = invoice tanpa PPN − biaya (HPP dan beban) pada transaksi Jurnal yang diberi tag sama dengan kode proyek; proyek tanpa transaksi bertag tidak punya margin realisasi.',
     ...d.catatan,
   ];
   if (d.proyek.kosongSebab) catatan.push(`Rincian per proyek kosong: ${d.proyek.kosongSebab}`);
@@ -198,6 +218,21 @@ export function lembarPendapatan(d: LaporanPendapatan): LembarLaporan {
       ...(proyek.length
         ? [
             {
+              judul: 'Margin per kategori (rencana dan realisasi bertag Jurnal)',
+              kolom: [
+                'Kategori',
+                'Nilai proyek',
+                'HPP rencana',
+                'Margin rencana',
+                'Invoice bertag tanpa PPN',
+                'HPP realisasi',
+                'Margin realisasi',
+                'Margin realisasi %',
+              ],
+              kolomLabel: 1,
+              baris: marginKategori,
+            },
+            {
               judul: 'Rincian per proyek',
               kolom: [
                 'Proyek',
@@ -207,6 +242,11 @@ export function lembarPendapatan(d: LaporanPendapatan): LembarLaporan {
                 'Nilai proyek',
                 'Invoice tanpa PPN',
                 'Invoice ÷ nilai proyek',
+                'HPP rencana',
+                'Margin rencana',
+                'HPP realisasi',
+                'Margin realisasi',
+                'Margin realisasi %',
               ],
               kolomLabel: 2,
               baris: proyek,

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { Prisma } from '@prisma/client';
 import {
   asetMekari,
   bukuBesarNov2026,
@@ -17,6 +18,8 @@ import {
   petakanPenerimaan,
   petakanPiutang,
   saldoBankDariBaris,
+  transaksiBertagDariBaris,
+  uraiTag,
 } from './pemeta-mekari.js';
 
 const tgl = (h: number, b: number, t = 2026) => new Date(Date.UTC(t, b - 1, h, 12));
@@ -137,5 +140,37 @@ describe('pemetaan aset, piutang, hutang (US-77)', () => {
 describe('formatTanggalMekari', () => {
   it('dd/mm/yyyy', () => {
     expect(formatTanggalMekari(tgl(1, 3))).toBe('01/03/2026');
+  });
+});
+
+describe('US-98 tag transaksi', () => {
+  it('uraiTag memecah dan merapikan tag', () => {
+    expect(uraiTag(' #A_B_C_2027 , #Anton;#X ')).toEqual(['#A_B_C_2027', '#Anton', '#X']);
+    expect(uraiTag('')).toEqual([]);
+    expect(uraiTag(null)).toEqual([]);
+  });
+
+  it('hanya baris bertag pada akun penjualan/HPP/beban; 5-4* dan akun neraca diabaikan', () => {
+    const dasar = barisDariBukuBesar(bukuBesarNov2026)[0]!;
+    const baris = (kodeAkun: string, debit: number, kredit: number, tags: string) => ({
+      ...dasar,
+      kodeAkun,
+      debit: new Prisma.Decimal(debit),
+      kredit: new Prisma.Decimal(kredit),
+      tags,
+    });
+    const hasil = transaksiBertagDariBaris([
+      baris('4-10000', 0, 1000, '#P1'),
+      baris('4-10000', 100, 0, '#P1'),
+      baris('5-10000', 300, 0, '#P1, #P2'),
+      baris('6-56000', 50, 0, ''),
+      baris('5-40100', 10, 0, '#P1'),
+      baris('1-11200', 0, 10, '#P1'),
+    ]);
+    expect(hasil.map((h) => [h.jenis, h.kodeAkun, s(h.jumlah), h.tags.length])).toEqual([
+      ['penjualan', '4-10000', '1000', 1],
+      ['penjualan', '4-10000', '-100', 1],
+      ['biaya', '5-10000', '300', 2],
+    ]);
   });
 });

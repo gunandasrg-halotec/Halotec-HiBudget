@@ -112,6 +112,8 @@ beforeAll(async () => {
   const buatProyek = (name: string, category: string, bulan?: string[]) =>
     minta(l, amf.kuki).post('projects', {
       year: 2027,
+      client: 'UJI',
+      projectType: 'Lainnya',
       name,
       category,
       revenueAccountId: id.autogate,
@@ -136,7 +138,8 @@ describe('US-67 ekspor Excel', () => {
     const buku = await buka(await unduh(amf, 'annual/2027/lines/export'));
     expect(buku.worksheets.map((s) => s.name)).toEqual([
       'Target Penjualan',
-      'HPP',
+      'HPP Proyek',
+      'HPP Umum',
       'Beban Operasional',
       'Lain-lain',
     ]);
@@ -149,11 +152,11 @@ describe('US-67 ekspor Excel', () => {
       'Kategori',
       'Nama Proyek',
     ]);
-    const baris = cariProyek(pend, 'P-27-01');
+    const baris = cariProyek(pend, '#UJI_Lainnya_TerminalK_2027');
     expect(baris.getCell(2).value).toBe('4-10000');
     expect(baris.getCell(4).value).toBe('Berkontrak (Contracted Work)');
     expect(baris.getCell(6).value).toBe(100000000);
-    expect(cariProyek(pend, 'P-27-02').getCell(4).value).toBe('Leads');
+    expect(cariProyek(pend, '#UJI_Lainnya_ProspekPelabuhan_2027').getCell(4).value).toBe('Leads');
     const opex = buku.getWorksheet('Beban Operasional')!;
     expect(cariBaris(opex, '6-60101').getCell(5).value).toBe(2000000);
     expect(String(pend.getCell('A1').value)).toContain('Anggaran Tahunan 2027');
@@ -168,8 +171,8 @@ describe('US-67 impor Excel', () => {
   it('pratinjau tidak mengubah apa pun; terapkan menulis dan mencatat audit', async () => {
     const buku = await buka(await unduh(amf, 'annual/2027/lines/export'));
     const pend = buku.getWorksheet('Target Penjualan')!;
-    cariProyek(pend, 'P-27-01').getCell(7).value = 150000000; // Feb
-    cariProyek(pend, 'P-27-02').getCell(8).value = 30000000; // Mar (Leads)
+    cariProyek(pend, '#UJI_Lainnya_TerminalK_2027').getCell(7).value = 150000000; // Feb
+    cariProyek(pend, '#UJI_Lainnya_ProspekPelabuhan_2027').getCell(8).value = 30000000; // Mar (Leads)
     const opex = buku.getWorksheet('Beban Operasional')!;
     cariBaris(opex, '6-60101').getCell(5).value = 2500000; // Jan naik
     const isi = await keBase64(buku);
@@ -193,11 +196,11 @@ describe('US-67 impor Excel', () => {
     expect(res.status).toBe(200);
     expect(res.body.diterapkan).toBe(true);
     // nilai proyek (ENT-09) berubah dan proyeksi dibangun ulang; Leads tidak diproyeksikan
-    expect((await nilaiProyek('P-27-01')).bulan.slice(0, 2)).toEqual([
+    expect((await nilaiProyek('#UJI_Lainnya_TerminalK_2027')).bulan.slice(0, 2)).toEqual([
       '100000000.00',
       '150000000.00',
     ]);
-    expect((await nilaiProyek('P-27-02')).bulan[2]).toBe('30000000.00');
+    expect((await nilaiProyek('#UJI_Lainnya_ProspekPelabuhan_2027')).bulan[2]).toBe('30000000.00');
     expect(await proyeksiBulan('contracted', 2)).toBe('150000000');
     expect(await proyeksiBulan('leads', 3)).toBe('0');
     const audit = await l.prisma.logAudit.findMany({
@@ -225,10 +228,10 @@ describe('US-67 impor Excel', () => {
     const pend = buku.getWorksheet('Target Penjualan')!;
     const opex = buku.getWorksheet('Beban Operasional')!;
     cariBaris(opex, '6-60101').getCell(8).value = 999; // sah
-    cariProyek(pend, 'P-27-02').getCell(9).value = 'abc'; // bukan angka
-    cariProyek(pend, 'P-27-03').getCell(1).value = 'P-27-99'; // proyek tidak dikenal
+    cariProyek(pend, '#UJI_Lainnya_ProspekPelabuhan_2027').getCell(9).value = 'abc'; // bukan angka
+    cariProyek(pend, '#UJI_Lainnya_Warisan_2027').getCell(1).value = 'P-27-99'; // proyek tidak dikenal
     cariBaris(opex, '6-60201').getCell(3).value = 'Leads'; // kategori pada akun non-pendapatan
-    const hpp = buku.getWorksheet('HPP')!;
+    const hpp = buku.getWorksheet('HPP Umum')!;
     const salah = hpp.addRow(['6-60101', 'Listrik', '', 'Medan', 5]); // akun opex di lembar HPP
     salah.commit();
     const isi = await keBase64(buku);
@@ -253,8 +256,17 @@ describe('US-67 impor Excel', () => {
   it('baris ganda dan kategori tak dikenal dilaporkan', async () => {
     const buku = await buka(await unduh(amf, 'annual/2027/lines/export'));
     const pend = buku.getWorksheet('Target Penjualan')!;
-    pend.addRow(['P-27-02', '4-10000', 'Autogate System Sales', 'Leads', 'Prospek', 1]).commit();
-    cariProyek(pend, 'P-27-03').getCell(4).value = 'Kategori Ngawur';
+    pend
+      .addRow([
+        '#UJI_Lainnya_ProspekPelabuhan_2027',
+        '4-10000',
+        'Autogate System Sales',
+        'Leads',
+        'Prospek',
+        1,
+      ])
+      .commit();
+    cariProyek(pend, '#UJI_Lainnya_Warisan_2027').getCell(4).value = 'Kategori Ngawur';
     const pra = await impor(amf, await keBase64(buku), false);
     const pesan = (pra.body.galat as { pesan: string }[]).map((g) => g.pesan).join(' | ');
     expect(pesan).toContain('lebih dari sekali');
@@ -281,7 +293,10 @@ describe('US-67 impor Excel', () => {
     expect((await impor(stafMedan, isi1, true)).status).toBe(200);
 
     cariBaris(opex, '6-60201').getCell(10).value = 2222; // Jakarta: tidak boleh
-    cariProyek(buku.getWorksheet('Target Penjualan')!, 'P-27-02').getCell(10).value = 3333;
+    cariProyek(
+      buku.getWorksheet('Target Penjualan')!,
+      '#UJI_Lainnya_ProspekPelabuhan_2027',
+    ).getCell(10).value = 3333;
     const pra = await impor(stafMedan, await keBase64(buku), false);
     const pesan = (pra.body.galat as { pesan: string }[]).map((g) => g.pesan);
     expect(pesan.filter((p) => p.includes('tidak berwenang'))).toHaveLength(2);
@@ -305,8 +320,9 @@ describe('US-67 impor Excel', () => {
   it('US-90: kode proyek kosong atau kategori berbeda menolak seluruh lembar penjualan', async () => {
     const buku = await buka(await unduh(amf, 'annual/2027/lines/export'));
     const pend = buku.getWorksheet('Target Penjualan')!;
-    cariProyek(pend, 'P-27-01').getCell(7).value = 5; // sah
-    cariProyek(pend, 'P-27-02').getCell(4).value = 'Berkontrak (Contracted Work)'; // beda kategori
+    cariProyek(pend, '#UJI_Lainnya_TerminalK_2027').getCell(7).value = 5; // sah
+    cariProyek(pend, '#UJI_Lainnya_ProspekPelabuhan_2027').getCell(4).value =
+      'Berkontrak (Contracted Work)'; // beda kategori
     pend.addRow(['', '4-10000', 'Autogate System Sales', 'Leads', 'Tanpa kode', 9]).commit();
     const isi = await keBase64(buku);
     const pra = await impor(amf, isi, false);
@@ -316,7 +332,7 @@ describe('US-67 impor Excel', () => {
     expect(galat.map((g) => g.pesan).join(' | ')).toContain('Kode Proyek kosong');
     expect(galat.map((g) => g.pesan).join(' | ')).toContain('berbeda dari kategori proyek');
     expect((await impor(amf, isi, true)).status).toBe(422);
-    expect((await nilaiProyek('P-27-01')).bulan[1]).toBe('150000000.00'); // tidak tersimpan sebagian
+    expect((await nilaiProyek('#UJI_Lainnya_TerminalK_2027')).bulan[1]).toBe('150000000.00'); // tidak tersimpan sebagian
   });
 
   it('US-90: lembar penjualan tanpa kolom Kode Proyek (format lama) ditolak', async () => {
@@ -339,9 +355,10 @@ describe('US-67 impor Excel', () => {
     const sesudah = await l.prisma.anggaranTahunan.findFirstOrThrow({ where: { version: 1 } });
     expect(sesudah.salesTarget).toEqual(sebelum.salesTarget);
     const lagi = await buka(await unduh(amf, 'annual/2027/lines/export'));
-    expect(cariProyek(lagi.getWorksheet('Target Penjualan')!, 'P-27-01').getCell(7).value).toBe(
-      150000000,
-    );
+    expect(
+      cariProyek(lagi.getWorksheet('Target Penjualan')!, '#UJI_Lainnya_TerminalK_2027').getCell(7)
+        .value,
+    ).toBe(150000000);
   });
 
   it('ditolak bagi yang tanpa hak isi, dan bila dokumen sudah ditutup', async () => {

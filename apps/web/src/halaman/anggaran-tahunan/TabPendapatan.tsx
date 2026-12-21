@@ -32,7 +32,7 @@ import {
   Bidang,
   BungkusTabel,
   Catatan,
-  Isian,
+  IsianUang,
   Modal,
   Tabel,
   Tombol,
@@ -249,14 +249,7 @@ export function TabPendapatan({ year, dok }: { year: number; dok: RingkasanAngga
         <div className="grid gap-3">
           {galatTarget ? <Catatan ragam="bahaya">{galatTarget}</Catatan> : null}
           <Bidang label="Target Penjualan">
-            {(prop) => (
-              <Isian
-                {...prop}
-                inputMode="decimal"
-                value={ubahTarget ?? ''}
-                onChange={(e) => setUbahTarget(e.currentTarget.value)}
-              />
-            )}
+            {(prop) => <IsianUang {...prop} value={ubahTarget ?? ''} onChange={setUbahTarget} />}
           </Bidang>
           <p className="m-0 text-xs text-redup">
             Kosongkan isian untuk mengembalikan ke &ldquo;Target belum diisi&rdquo;. Perubahan

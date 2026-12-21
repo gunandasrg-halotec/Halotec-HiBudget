@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { BULAN_PANJANG, KATEGORI_ASET, rupiahDariIsian } from '@hibudget/shared';
 import { GalatApi, tambahItemCapex } from '../api';
-import { Bidang, Isian, Modal, Pilihan, Tombol, useToast } from '../komponen';
+import { Bidang, Isian, IsianUang, Modal, Pilihan, Tombol, useToast } from '../komponen';
 
 interface IsianTambah {
   name: string;
@@ -132,15 +132,11 @@ export function ModalTambahAset({
         </Bidang>
         <Bidang label="Nilai perolehan (Rp)">
           {(prop) => (
-            <Isian
+            <IsianUang
               {...prop}
-              inputMode="decimal"
               placeholder="mis. 150"
               value={isian.nilai}
-              onChange={(e) => {
-                const nilai = e.currentTarget.value;
-                setIsian({ ...isian, nilai });
-              }}
+              onChange={(nilai) => setIsian({ ...isian, nilai })}
             />
           )}
         </Bidang>

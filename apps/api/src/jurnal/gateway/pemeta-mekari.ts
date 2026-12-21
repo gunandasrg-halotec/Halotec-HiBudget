@@ -24,6 +24,7 @@ import type {
   InvoicePenjualan,
   PerolehanAset,
   PiutangInvoice,
+  TransaksiBertag,
 } from './antarmuka.js';
 
 const AWALAN_KAS_BANK = '1-11';
@@ -173,6 +174,41 @@ export function saldoBankDariBaris(baris: readonly BarisBukuBesar[]): SaldoBankB
 
 export function pengeluaranKasDariBaris(baris: readonly BarisBukuBesar[]): PengeluaranKasHarian[] {
   return hitungPengeluaranKas(baris).pengeluaran;
+}
+
+/** Memecah kolom tag Jurnal ("#A, #B") menjadi nama tag; kosong bila tanpa tag. */
+export function uraiTag(mentah: string | null | undefined): string[] {
+  return (mentah ?? '')
+    .split(/[,;]/)
+    .map((t) => t.trim())
+    .filter((t) => t !== '');
+}
+
+/** Akun yang dibaca untuk realisasi per proyek: penjualan 4-*, HPP 5-* (bukan 5-4*), beban 6-*. */
+export function jenisAkunProyek(kode: string): 'penjualan' | 'biaya' | null {
+  if (kode.startsWith('4-')) return 'penjualan';
+  if (kode.startsWith('5-4')) return null;
+  if (kode.startsWith('5-') || kode.startsWith('6-')) return 'biaya';
+  return null;
+}
+
+/** Baris buku besar bertag pada akun penjualan/biaya (US-98). Baris tanpa tag diabaikan. */
+export function transaksiBertagDariBaris(baris: readonly BarisBukuBesar[]): TransaksiBertag[] {
+  const hasil: TransaksiBertag[] = [];
+  for (const b of baris) {
+    const jenis = jenisAkunProyek(b.kodeAkun);
+    const tags = uraiTag(b.tags);
+    if (!jenis || tags.length === 0) continue;
+    hasil.push({
+      jenis,
+      tanggal: b.tanggal,
+      kodeAkun: b.kodeAkun,
+      nomor: b.nomor,
+      jumlah: jenis === 'penjualan' ? b.kredit.minus(b.debit) : b.debit.minus(b.kredit),
+      tags,
+    });
+  }
+  return hasil;
 }
 
 // ── Invoice, penerimaan, aset, umur ───────────────────────────────────────────

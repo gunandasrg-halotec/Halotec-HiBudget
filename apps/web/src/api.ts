@@ -407,10 +407,39 @@ export function ubahLokasiAkun(
 
 export type KategoriPendapatan = 'carry_over' | 'contracted' | 'committed' | 'leads';
 
-export interface RingkasanProyek {
-  id: string;
+/** US-92 — HPP proyek satu akun HPP (ENT-09a). */
+export interface HppAkunProyek {
+  accountId: string;
   code: string;
   name: string;
+  bulan: string[];
+  total: string;
+}
+
+/** US-95 / RUL-36 — margin rencana. */
+export interface MarginProyek {
+  margin: string;
+  persen: number | null;
+  hppBelumDiisi: boolean;
+}
+
+/** US-99 / RUL-38 — margin realisasi dari transaksi Jurnal bertag kode proyek. */
+export interface MarginRealisasi {
+  adaTransaksi: boolean;
+  invoiceTanpaPpn: string;
+  hppRealisasi: string;
+  biaya: string;
+  margin: string | null;
+  persen: number | null;
+}
+
+export interface RingkasanProyek {
+  id: string;
+  /** US-97 — kode proyek `#Client_Jenis_Nama_Tahun`, juga tag transaksi di Jurnal (K-59). */
+  code: string;
+  name: string;
+  client: string | null;
+  projectType: string | null;
   startYear: number;
   jurnalProductName: string | null;
   akun: { id: string; code: string; name: string };
@@ -418,12 +447,22 @@ export interface RingkasanProyek {
   /** US-16 — nilai anggaran proyek Januari–Desember (ENT-09, string desimal). */
   bulan: string[];
   nilai: string;
+  /** US-92 — HPP proyek per akun HPP (kosong bila belum diisi). */
+  hpp: HppAkunProyek[];
+  hppBulan: string[];
+  hppTotal: string;
+  margin: MarginProyek;
+  realisasi: MarginRealisasi;
 }
 
 export interface RingkasanKategori {
   category: KategoriPendapatan;
   jumlahProyek: number;
   nilaiProyek: string;
+  /** US-95 — jumlah HPP proyek dan margin rencana kategori. */
+  hppProyek: string;
+  margin: MarginProyek;
+  realisasi: MarginRealisasi;
 }
 
 /** US-88 A — pencapaian nilai proyek bertingkat terhadap Target Penjualan. */
@@ -464,18 +503,55 @@ export function isiNilaiProyek(
   });
 }
 
+/** US-92 / API-48 — HPP proyek per akun HPP × bulan (menimpa seluruh HPP proyek itu). */
+export function isiHppProyek(
+  id: string,
+  year: number,
+  baris: { accountId: string; bulan: string[] }[],
+): Promise<RingkasanProyek> {
+  return panggil<RingkasanProyek>(`/projects/${id}/cost`, {
+    method: 'PATCH',
+    body: JSON.stringify({ year, baris }),
+  });
+}
+
 export function ambilProyek(year?: number): Promise<DaftarProyek> {
   return panggil<DaftarProyek>(`/projects${year ? `?year=${year}` : ''}`);
 }
 
+/** US-97 — pemetaan jenis proyek → akun penjualan. */
+export interface PetaJenisProyek {
+  jenis: { jenis: string; akun: { id: string; code: string; name: string } | null }[];
+}
+
+export function ambilJenisProyek(): Promise<PetaJenisProyek> {
+  return panggil<PetaJenisProyek>('/projects/types');
+}
+
+export function petakanJenisProyek(
+  jenis: string,
+  revenueAccountId: string | null,
+): Promise<PetaJenisProyek> {
+  return panggil<PetaJenisProyek>(`/projects/types/${encodeURIComponent(jenis)}`, {
+    method: 'PUT',
+    body: JSON.stringify({ revenueAccountId }),
+  });
+}
+
 export function tambahProyek(badan: {
   year: number;
+  /** US-97 — bagian kode proyek. */
+  client: string;
+  projectType: string;
+  tahun?: number;
   name: string;
   category: KategoriPendapatan;
   revenueAccountId: string;
   jurnalProductName: string;
   /** US-89 — nilai proyek per bulan (opsional; kosong = 0). */
   bulan?: string[];
+  /** US-93 — HPP proyek awal per akun HPP (opsional). */
+  hpp?: { accountId: string; bulan: string[] }[];
 }): Promise<RingkasanProyek> {
   return panggil<RingkasanProyek>('/projects', { method: 'POST', body: JSON.stringify(badan) });
 }
@@ -678,8 +754,11 @@ export interface BarisTab {
   /** Akun induk untuk pengelompokan tab biaya (US-21). */
   induk: { code: string; name: string };
   category: KategoriPendapatan | null;
+  /** Nilai efektif; untuk akun HPP = HPP umum + `bulanProyek` (US-92). */
   bulan: string[];
   total: string;
+  /** US-92 — bagian `bulan` yang berasal dari proyeksi HPP proyek (hanya-baca). */
+  bulanProyek: string[];
   bolehSunting: boolean;
 }
 
@@ -1301,6 +1380,26 @@ export function ambilPemetaanProduk(): Promise<LaporanPemetaan> {
   return panggil<LaporanPemetaan>('/sync/unmapped-products');
 }
 
+export interface BarisTagProyek {
+  tag: string;
+  proyek: { id: string; code: string; name: string } | null;
+  jumlahPenjualan: number;
+  jumlahBiaya: number;
+  nilaiPenjualan: string;
+  nilaiBiaya: string;
+}
+
+export interface LaporanTagProyek {
+  year: number;
+  baris: BarisTagProyek[];
+  belumTerdaftar: number;
+}
+
+/** `GET /sync/project-tags` (API-49) — tag proyek pada transaksi Jurnal hasil sinkron terakhir. */
+export function ambilTagProyek(year: number): Promise<LaporanTagProyek> {
+  return panggil<LaporanTagProyek>(`/sync/project-tags?year=${year}`);
+}
+
 /** `POST /sync/product-mapping` — memetakan produk Jurnal ke proyek (hak kelola_master). */
 export function petakanProduk(
   produkId: string,
@@ -1402,6 +1501,19 @@ export interface BarisProyekPendapatan {
   invoiceTanpaPpn: string | null;
   tertaut: boolean;
   rasioInvoice: number | null;
+  /** US-99 — HPP rencana, margin rencana, dan margin realisasi. */
+  hppRencana: string;
+  marginRencana: MarginProyek;
+  realisasi: MarginRealisasi;
+}
+
+/** US-99 — margin per kategori pada laporan Penjualan. */
+export interface RingkasanMarginKategori {
+  kategori: KategoriPendapatan;
+  nilaiProyek: string;
+  hppRencana: string;
+  marginRencana: MarginProyek;
+  realisasi: MarginRealisasi;
 }
 
 export interface RingkasanInvoiceProyek {
@@ -1455,6 +1567,7 @@ export interface LaporanPendapatan {
   proyek: {
     kosongSebab: string | null;
     baris: BarisProyekPendapatan[];
+    margin: RingkasanMarginKategori[];
     invoiceTakTerpetakan: string | null;
     jumlahInvoiceTakTerpetakan: number;
   };

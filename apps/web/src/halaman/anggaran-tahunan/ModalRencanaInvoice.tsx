@@ -21,7 +21,16 @@ import {
   type KategoriPendapatan,
   type KelompokKas,
 } from '../../api';
-import { Bidang, Isian, Modal, Pilihan, Tombol, TombolTautan, useToast } from '../../komponen';
+import {
+  Bidang,
+  Isian,
+  IsianUang,
+  Modal,
+  Pilihan,
+  Tombol,
+  TombolTautan,
+  useToast,
+} from '../../komponen';
 
 const pesanGalat = (e: unknown) =>
   e instanceof GalatApi ? e.message : 'Permintaan gagal. Coba lagi.';
@@ -172,15 +181,11 @@ function ModalTambahRencanaInvoice({
           petunjuk="Jadwal tertagih awal mengikuti aturan penagihan kategori; sunting pada sel bulan."
         >
           {(prop) => (
-            <Isian
+            <IsianUang
               {...prop}
-              inputMode="decimal"
               placeholder="mis. 250"
               value={isian.nilai}
-              onChange={(e) => {
-                const nilai = e.currentTarget.value;
-                setIsian({ ...isian, nilai });
-              }}
+              onChange={(nilai) => setIsian({ ...isian, nilai })}
             />
           )}
         </Bidang>

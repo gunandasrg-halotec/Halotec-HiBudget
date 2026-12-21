@@ -33,10 +33,12 @@ afterAll(async () => {
 describe('API-07 master proyek (US-15)', () => {
   let idProyek: string;
 
-  it('AMF menambah proyek tanpa produk Jurnal (K-16); kode mengikuti mockup', async () => {
+  it('AMF menambah proyek tanpa produk Jurnal (K-16); kode #Client_Jenis_Nama_Tahun (K-59)', async () => {
     const amf = await masukSebagai(l, 'amf');
     const res = await minta(l, amf.kuki).post('projects', {
       year: 2027,
+      client: 'PT. Semen Padang',
+      projectType: 'Autogate',
       name: 'Autogate Terminal K',
       category: 'leads',
       revenueAccountId: akunPendapatan,
@@ -44,7 +46,9 @@ describe('API-07 master proyek (US-15)', () => {
     });
     expect(res.status).toBe(201);
     expect(res.body).toMatchObject({
-      code: 'P-27-01',
+      code: '#PTSemenPadang_Autogate_TerminalK_2027',
+      client: 'PT. Semen Padang',
+      projectType: 'Autogate',
       category: 'leads',
       jurnalProductName: null,
       akun: { code: '4-40100' },
@@ -54,16 +58,136 @@ describe('API-07 master proyek (US-15)', () => {
     expect(audit.map((a) => a.action)).toEqual(['proyek.ditambah']);
   });
 
-  it('kode berikutnya berurutan', async () => {
+  it('kode ganda ditolak tanpa membedakan huruf besar-kecil dan menyebut kode yang bentrok', async () => {
     const amf = await masukSebagai(l, 'amf');
     const res = await minta(l, amf.kuki).post('projects', {
       year: 2027,
+      client: 'pt semen padang',
+      projectType: 'Autogate',
+      name: 'TERMINAL K',
+      category: 'leads',
+      revenueAccountId: akunPendapatan,
+    });
+    expect(res.status).toBe(409);
+    expect(res.body.kode).toBe('ERR-03');
+    expect(res.body.pesan).toContain('#PTSemenPadang_Autogate_TerminalK_2027');
+  });
+
+  it('client atau nama tanpa huruf/angka ditolak; tahun pada kode dapat berbeda dari tahun anggaran', async () => {
+    const amf = await masukSebagai(l, 'amf');
+    const kosong = await minta(l, amf.kuki).post('projects', {
+      year: 2027,
+      client: '...',
+      projectType: 'Lainnya',
+      name: 'Valid',
+      category: 'leads',
+      revenueAccountId: akunPendapatan,
+    });
+    expect(kosong.status).toBe(400);
+    const tahun = await minta(l, amf.kuki).post('projects', {
+      year: 2027,
+      tahun: 2025,
+      client: 'JICT',
+      projectType: 'Maintenance',
+      name: 'JAGS',
+      category: 'carry_over',
+      revenueAccountId: akunPendapatan,
+    });
+    expect(tahun.status).toBe(201);
+    expect(tahun.body.code).toBe('#JICT_Maintenance_JAGS_2025');
+    expect(tahun.body.startYear).toBe(2025);
+  });
+
+  it('jenis proyek menentukan akun penjualan lewat pemetaan (konfigurasi); tanpa pemetaan ditolak', async () => {
+    const amf = await masukSebagai(l, 'amf');
+    const peta0 = await minta(l, amf.kuki).get('projects/types');
+    expect(peta0.status).toBe(200);
+    expect(peta0.body.jenis.map((j: { jenis: string }) => j.jenis)).toEqual([
+      'Autogate',
+      'BPA',
+      'Maintenance',
+      'M2M',
+      'Lainnya',
+    ]);
+    const tanpa = await minta(l, amf.kuki).post('projects', {
+      year: 2027,
+      client: 'JICT',
+      projectType: 'BPA',
+      name: 'Gudang B',
+      category: 'leads',
+    });
+    expect(tanpa.status).toBe(422);
+    expect(tanpa.body.pesan).toContain('belum diatur');
+    const set = await minta(l, amf.kuki).put('projects/types/BPA', {
+      revenueAccountId: akunPendapatan,
+    });
+    expect(set.status).toBe(200);
+    expect(set.body.jenis.find((j: { jenis: string }) => j.jenis === 'BPA').akun.code).toBe(
+      '4-40100',
+    );
+    const ok = await minta(l, amf.kuki).post('projects', {
+      year: 2027,
+      client: 'JICT',
+      projectType: 'BPA',
+      name: 'Gudang B',
+      category: 'leads',
+    });
+    expect(ok.status).toBe(201);
+    expect(ok.body.akun.code).toBe('4-40100');
+    expect(ok.body.code).toBe('#JICT_BPA_GudangB_2027');
+    const beban = await minta(l, amf.kuki).put('projects/types/BPA', {
+      revenueAccountId: akunBeban,
+    });
+    expect(beban.status).toBe(422);
+    expect(
+      (
+        await minta(l, (await masukSebagai(l, 'gaf')).kuki).put('projects/types/BPA', {
+          revenueAccountId: akunPendapatan,
+        })
+      ).status,
+    ).toBe(403);
+    await minta(l, amf.kuki).put('projects/types/BPA', { revenueAccountId: null });
+  });
+
+  it('kode disusun ulang saat bagian kode diubah dan tercatat di Log Audit; bentrok ditolak', async () => {
+    const amf = await masukSebagai(l, 'amf');
+    const baru = await minta(l, amf.kuki).post('projects', {
+      year: 2027,
+      client: 'Awal',
+      projectType: 'M2M',
+      name: 'Pilot',
+      category: 'leads',
+      revenueAccountId: akunPendapatan,
+    });
+    const idBaru = baru.body.id as string;
+    const ubah = await minta(l, amf.kuki).patch(`projects/${idBaru}`, { client: 'Akhir' });
+    expect(ubah.status).toBe(200);
+    expect(ubah.body.code).toBe('#Akhir_M2M_Pilot_2027');
+    const audit = await l.prisma.logAudit.findFirstOrThrow({
+      where: { entityId: idBaru, action: 'proyek.diubah' },
+    });
+    expect(audit.before).toMatchObject({ code: '#Awal_M2M_Pilot_2027' });
+    expect(audit.after).toMatchObject({ code: '#Akhir_M2M_Pilot_2027' });
+    const bentrok = await minta(l, amf.kuki).patch(`projects/${idBaru}`, {
+      client: 'pt semen padang',
+      projectType: 'Autogate',
+      name: 'Terminal K',
+    });
+    expect(bentrok.status).toBe(409);
+  });
+
+  it('nomor urut lama tidak dipakai lagi; kode berikutnya mengikuti nama', async () => {
+    const amf = await masukSebagai(l, 'amf');
+    const res = await minta(l, amf.kuki).post('projects', {
+      year: 2027,
+      client: 'UJI',
+      projectType: 'Lainnya',
       name: 'OOG Patimban',
       category: 'carry_over',
       revenueAccountId: akunPendapatan,
       jurnalProductName: 'OOG Patimban',
     });
-    expect(res.body.code).toBe('P-27-02');
+    expect(res.body.code).toBe('#UJI_Lainnya_OOGPatimban_2027');
     expect(res.body.jurnalProductName).toBe('OOG Patimban');
   });
 
@@ -71,6 +195,8 @@ describe('API-07 master proyek (US-15)', () => {
     const amf = await masukSebagai(l, 'amf');
     const res = await minta(l, amf.kuki).post('projects', {
       year: 2027,
+      client: 'UJI',
+      projectType: 'Lainnya',
       name: 'Salah akun',
       category: 'leads',
       revenueAccountId: akunBeban,
@@ -84,7 +210,9 @@ describe('API-07 master proyek (US-15)', () => {
     const res = await minta(l, staf.kuki).get('projects');
     expect(res.status).toBe(200);
     expect(res.body.tahun).toBe(2027);
-    expect(res.body.proyek.map((p: { code: string }) => p.code)).toEqual(['P-27-01', 'P-27-02']);
+    const kode = res.body.proyek.map((p: { code: string }) => p.code);
+    expect(kode).toContain('#PTSemenPadang_Autogate_TerminalK_2027');
+    expect(kode).toContain('#UJI_Lainnya_OOGPatimban_2027');
   });
 
   it('menautkan produk Jurnal setelah kontrak terbit (BR-10)', async () => {
@@ -124,6 +252,8 @@ describe('API-07 master proyek (US-15)', () => {
       (
         await minta(l, staf.kuki).post('projects', {
           year: 2027,
+          client: 'UJI',
+          projectType: 'Lainnya',
           name: 'X',
           category: 'leads',
           revenueAccountId: akunPendapatan,
@@ -143,6 +273,8 @@ describe('API-07 master proyek (US-15)', () => {
     const amf = await masukSebagai(l, 'amf');
     const res = await minta(l, amf.kuki).post('projects', {
       year: 2026,
+      client: 'UJI',
+      projectType: 'Lainnya',
       name: 'Terlambat',
       category: 'leads',
       revenueAccountId: akunPendapatan,

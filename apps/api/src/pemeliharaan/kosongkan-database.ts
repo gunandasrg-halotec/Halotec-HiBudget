@@ -30,6 +30,7 @@ export const TABEL_DIPERTAHANKAN = [
   'cash_rule',
   'cash_rule_account',
   'csv_import_profile',
+  'project_type_account',
 ] as const;
 
 /** Riwayat tak-dapat-diubah; dipertahankan kecuali diminta. */
@@ -45,6 +46,9 @@ export const TABEL_DIHAPUS = [
   'real_capex',
   'annual_budget',
   'project_budget_line',
+  'project_cost_line',
+  'project_actual',
+  'jurnal_tag_seen',
   'project_year',
   'project',
   'monthly_cash_amount',

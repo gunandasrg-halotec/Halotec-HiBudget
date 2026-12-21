@@ -47,9 +47,14 @@ export interface BarisTab {
   /** Akun induk untuk pengelompokan tab (mockup `G[sec][].c`), contoh 5-31100 → 5-30000. */
   induk: { code: string; name: string };
   category: KategoriPendapatan | null;
-  /** Nilai Januari–Desember (string desimal, SRS §7). */
+  /** Nilai efektif Januari–Desember (string desimal, SRS §7). */
   bulan: string[];
   total: string;
+  /**
+   * US-92 — bagian `bulan` yang berasal dari proyeksi HPP proyek (hanya-baca; 0 untuk akun
+   * selain HPP). HPP umum (manual) = `bulan` − `bulanProyek`.
+   */
+  bulanProyek: string[];
   bolehSunting: boolean;
 }
 
@@ -64,6 +69,7 @@ export interface PerubahanSel {
   accountId: string;
   category?: KategoriPendapatan | null;
   month: number;
+  /** Untuk akun HPP: nilai **HPP umum** (manual); proyeksi HPP proyek ditambahkan di atasnya (US-92). */
   amount: string;
 }
 
@@ -100,6 +106,7 @@ export class BarisAnggaranService {
 
     const akun = new Map<string, Akun & { kelompok: { code: string; name: string } | null }>();
     const nilai = new Map<string, Prisma.Decimal[]>();
+    const nilaiProyek = new Map<string, Prisma.Decimal[]>();
     const kunci = (a: string, k: KategoriPendapatan | null) => `${a}|${k ?? ''}`;
     for (const b of baris) {
       akun.set(b.accountId, b.akun);
@@ -107,6 +114,9 @@ export class BarisAnggaranService {
       const bulan = nilai.get(k) ?? nolDuaBelas();
       bulan[b.month - 1] = b.amount;
       nilai.set(k, bulan);
+      const bp = nilaiProyek.get(k) ?? nolDuaBelas();
+      bp[b.month - 1] = b.projectAmount;
+      nilaiProyek.set(k, bp);
     }
 
     const kodeInduk = [...new Set([...akun.values()].map((a) => kodeIndukAkun(a.code)))];
@@ -143,6 +153,7 @@ export class BarisAnggaranService {
           category: k,
           bulan: bulan.map((v) => v.toFixed(2)),
           total: bulan.reduce((s, v) => s.add(v), NOL).toFixed(2),
+          bulanProyek: (nilaiProyek.get(kunci(a.id, k)) ?? nolDuaBelas()).map((v) => v.toFixed(2)),
           bolehSunting: boleh,
         });
       }
@@ -224,11 +235,14 @@ export class BarisAnggaranService {
             month: p.month,
           },
         });
-        if (lama?.amount.equals(baru)) continue;
+        // US-92: untuk sel HPP, `baru` = HPP umum; nilai efektif = umum + proyeksi proyek.
+        const proyeksi = lama?.projectAmount ?? NOL;
+        const umumLama = (lama?.amount ?? NOL).sub(proyeksi);
+        if (umumLama.equals(baru) && lama) continue;
         if (lama) {
           await trx.barisAnggaranTahunan.update({
             where: { id: lama.id },
-            data: { amount: baru, updatedBy: aktor.id },
+            data: { amount: baru.add(proyeksi), updatedBy: aktor.id },
           });
         } else {
           await trx.barisAnggaranTahunan.create({
@@ -248,7 +262,7 @@ export class BarisAnggaranService {
           ...(kategori ? { kategori } : {}),
           bulan: BULAN_PANJANG[p.month - 1]!,
         };
-        sebelum.push({ ...sel, nilai: (lama?.amount ?? NOL).toFixed(2) });
+        sebelum.push({ ...sel, nilai: umumLama.toFixed(2) });
         sesudah.push({ ...sel, nilai: baru.toFixed(2) });
       }
       if (sesudah.length > 0) {

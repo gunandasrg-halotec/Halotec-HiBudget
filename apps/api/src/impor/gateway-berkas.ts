@@ -25,6 +25,7 @@ import type {
   PerolehanAset,
   PiutangInvoice,
   ProdukJurnal,
+  TransaksiBertag,
 } from '../jurnal/gateway/antarmuka.js';
 
 const dalam = (d: Date, dari: Date, sampai: Date) => d >= dari && d <= sampai;
@@ -136,6 +137,11 @@ export class JurnalGatewayBerkas implements JurnalGateway {
     return Promise.resolve(
       hitungPengeluaranKas(this.baris).pengeluaran.filter((p) => dalam(p.tanggal, dari, sampai)),
     );
+  }
+
+  /** Ekspor CSV tidak membawa tag proyek yang andal (US-98): realisasi per proyek hanya dari MCP. */
+  transaksiBertag(): Promise<TransaksiBertag[]> {
+    return Promise.resolve([]);
   }
 
   umurPiutang(): Promise<PiutangInvoice[]> {

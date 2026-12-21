@@ -56,6 +56,7 @@ function sumber(isi: Isi): JurnalGateway {
           jumlah: D(a.jumlah),
           kodeAkun: null,
         })),
+    transaksiBertag: async () => [],
     umurPiutang: async () => [],
     umurHutang: async () => [],
     daftarProduk: async () => [],

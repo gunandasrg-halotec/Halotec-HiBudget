@@ -1,4 +1,5 @@
 /** Uji layar Pendapatan: Invoice vs Kas (US-58, FR-55, K-35). */
+import { NAMA_KATEGORI } from '@hibudget/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -136,6 +137,46 @@ function laporan(sisa: Partial<LaporanPendapatan> = {}): LaporanPendapatan {
           invoiceTanpaPpn: '110000000.00',
           tertaut: true,
           rasioInvoice: 0.55,
+          hppRencana: '80000000.00',
+          marginRencana: { margin: '120000000.00', persen: 0.6, hppBelumDiisi: false },
+          realisasi: {
+            adaTransaksi: true,
+            invoiceTanpaPpn: '110000000.00',
+            hppRealisasi: '40000000.00',
+            biaya: '45000000.00',
+            margin: '65000000.00',
+            persen: 0.5909,
+          },
+        },
+      ],
+      margin: [
+        {
+          kategori: 'contracted',
+          nilaiProyek: '200000000.00',
+          hppRencana: '80000000.00',
+          marginRencana: { margin: '120000000.00', persen: 0.6, hppBelumDiisi: false },
+          realisasi: {
+            adaTransaksi: true,
+            invoiceTanpaPpn: '110000000.00',
+            hppRealisasi: '40000000.00',
+            biaya: '45000000.00',
+            margin: '65000000.00',
+            persen: 0.5909,
+          },
+        },
+        {
+          kategori: 'leads',
+          nilaiProyek: '0.00',
+          hppRencana: '0.00',
+          marginRencana: { margin: '0.00', persen: null, hppBelumDiisi: true },
+          realisasi: {
+            adaTransaksi: false,
+            invoiceTanpaPpn: '0.00',
+            hppRealisasi: '0.00',
+            biaya: '0.00',
+            margin: null,
+            persen: null,
+          },
         },
       ],
       invoiceTakTerpetakan: '0.00',
@@ -179,7 +220,7 @@ afterEach(() => vi.restoreAllMocks());
 describe('Pendapatan: Invoice vs Kas (US-58)', () => {
   it('menampilkan kategori, penerimaan kas dua komponen, dan bulan tanpa realisasi sebagai "—"', async () => {
     await gambar(profil('ama'), laporan());
-    expect(screen.getByText('Berkontrak (Contracted Work)')).toBeInTheDocument();
+    expect(screen.getAllByText('Berkontrak (Contracted Work)').length).toBeGreaterThan(0);
     expect(screen.getByText(/TOTAL PENERIMAAN KAS/)).toBeInTheDocument();
     expect(screen.getByText(/PENJUALAN DIAKUI/)).toBeInTheDocument();
     expect(screen.getByText(/tahun lalu/, { selector: 'b' })).toBeInTheDocument();
@@ -190,6 +231,22 @@ describe('Pendapatan: Invoice vs Kas (US-58)', () => {
       .map((c) => c.textContent);
     expect(sel.slice(1, 5)).toEqual(['55.000.000', '10.000.000', '—', '65.000.000']);
     expect(screen.getByText('PGGT')).toBeInTheDocument();
+  });
+
+  it('margin rencana dan realisasi per proyek dan per kategori (US-99)', async () => {
+    await gambar(profil('ama'), laporan());
+    const proyek = screen.getByText('PGGT').closest('tr')!;
+    const sel = within(proyek)
+      .getAllByRole('cell')
+      .map((c) => c.textContent);
+    expect(sel).toContain('80.000.000');
+    expect(sel).toContain('120.000.000');
+    expect(sel).toContain('65.000.000');
+    expect(sel).toContain('59,1%');
+    const tabel = screen.getByRole('table', { name: 'Margin per kategori' });
+    const leads = within(tabel).getByText(NAMA_KATEGORI.leads).closest('tr')!;
+    expect(within(leads).getByText('belum ada transaksi bertag')).toBeInTheDocument();
+    expect(within(leads).getByText('HPP belum diisi')).toBeInTheDocument();
   });
 
   it('PPN: invoice termasuk PPN, baris PPN terpisah, serapan dari penjualan tanpa PPN (K-53, K-54)', async () => {
@@ -245,6 +302,7 @@ describe('Pendapatan: Invoice vs Kas (US-58)', () => {
         proyek: {
           kosongSebab: sebab,
           baris: [],
+          margin: [],
           invoiceTakTerpetakan: null,
           jumlahInvoiceTakTerpetakan: 0,
         },
@@ -263,6 +321,7 @@ describe('Pendapatan: Invoice vs Kas (US-58)', () => {
         proyek: {
           kosongSebab: 'Invoice dari Jurnal belum terpetakan ke proyek.',
           baris: [],
+          margin: [],
           invoiceTakTerpetakan: '7000000.00',
           jumlahInvoiceTakTerpetakan: 1,
         },

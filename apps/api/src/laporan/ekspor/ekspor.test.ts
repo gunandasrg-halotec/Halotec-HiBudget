@@ -174,6 +174,32 @@ describe('ekspor laporan (US-60)', () => {
             invoiceTanpaPpn: '5.00',
             tertaut: true,
             rasioInvoice: 0.5,
+            hppRencana: '4.00',
+            marginRencana: { margin: '6.00', persen: 0.6, hppBelumDiisi: false },
+            realisasi: {
+              adaTransaksi: true,
+              invoiceTanpaPpn: '5.00',
+              hppRealisasi: '2.00',
+              biaya: '3.00',
+              margin: '2.00',
+              persen: 0.4,
+            },
+          },
+        ],
+        margin: [
+          {
+            kategori: 'contracted',
+            nilaiProyek: '10.00',
+            hppRencana: '4.00',
+            marginRencana: { margin: '6.00', persen: 0.6, hppBelumDiisi: false },
+            realisasi: {
+              adaTransaksi: false,
+              invoiceTanpaPpn: '0.00',
+              hppRealisasi: '0.00',
+              biaya: '0.00',
+              margin: null,
+              persen: null,
+            },
           },
         ],
       },
@@ -203,6 +229,11 @@ describe('ekspor laporan (US-60)', () => {
     }
     const s = await bacaXlsx(await laporanXlsx(lembarPendapatan(pend)));
     expect(s.rowCount).toBeGreaterThan(10);
+    // US-99: kolom margin dan keterangan proyek tanpa transaksi bertag ada di ekspor.
+    const teks: string[] = [];
+    s.eachRow((r) => r.eachCell((c) => teks.push(String(c.value))));
+    expect(teks).toContain('Margin realisasi');
+    expect(teks).toContain('belum ada transaksi bertag');
     const sk = await bacaXlsx(await laporanXlsx(lembarKasMingguan(kas)));
     let ditemukan = false;
     sk.eachRow((r) => {

@@ -10,6 +10,7 @@ import {
   type PerolehanAset,
   type PiutangInvoice,
   type ProdukJurnal,
+  type TransaksiBertag,
 } from './antarmuka.js';
 import { JurnalMcpGalat, PESAN_BELUM_DIKONFIGURASI, PESAN_GALAT_SUMBER } from './galat-mcp.js';
 import {
@@ -24,6 +25,7 @@ import {
   petakanPiutang,
   saldoBankDariBaris,
   tanggalDalam,
+  transaksiBertagDariBaris,
   type AsetMekari,
   type InvoiceMekari,
   type JawabanBukuBesar,
@@ -68,6 +70,7 @@ const METODE_GATEWAY = [
   'saldoBank',
   'perolehanAset',
   'pengeluaranKas',
+  'transaksiBertag',
   'umurPiutang',
   'umurHutang',
   'daftarProduk',
@@ -169,6 +172,18 @@ export class JurnalGatewayMcp implements JurnalGateway {
       hasil.push(
         ...pengeluaranKasDariBaris(await this.bukuBesarBulan(t, b)).filter((p) =>
           tanggalDalam(p.tanggal, dari, sampai),
+        ),
+      );
+    }
+    return hasil;
+  }
+
+  async transaksiBertag(dari: Date, sampai: Date): Promise<TransaksiBertag[]> {
+    const hasil: TransaksiBertag[] = [];
+    for (const [t, b] of this.bulanDalam(dari, sampai)) {
+      hasil.push(
+        ...transaksiBertagDariBaris(await this.bukuBesarBulan(t, b)).filter((x) =>
+          tanggalDalam(x.tanggal, dari, sampai),
         ),
       );
     }

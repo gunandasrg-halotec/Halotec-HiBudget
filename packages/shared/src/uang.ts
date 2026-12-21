@@ -110,3 +110,77 @@ export function rupiahDariIsian(teks: string): string | null {
   const hasil = `${teksSen.slice(0, -2)}.${teksSen.slice(-2)}`;
   return negatif && sen !== BigInt(0) ? `-${hasil}` : hasil;
 }
+
+/**
+ * US-100 (SRS-U07a, BR-12a) — memformat isian Rupiah menjadi `#.###` **sambil diketik** dan
+ * menghitung ulang posisi kursor.
+ *
+ * Hanya angka yang dipertahankan; karakter lain diabaikan. Dua pengecualian yang menjaga data
+ * lama tetap utuh: satu koma desimal dengan paling banyak dua digit (nilai bersen dari server,
+ * contoh `1.500,50`) dan, bila `bolehNegatif`, satu tanda minus di depan. Isian kosong tetap
+ * kosong (dibaca nol oleh `rupiahDariIsian`). Nol di depan dibuang.
+ *
+ * @param teks isi isian setelah pengguna mengetik
+ * @param kursor posisi kursor (`selectionStart`) pada `teks`
+ */
+export function formatKetikUang(
+  teks: string,
+  kursor: number,
+  bolehNegatif = false,
+): { teks: string; kursor: number } {
+  type Karakter = { ch: string; asal: number };
+  let kept: Karakter[] = [];
+  let adaKoma = false;
+  let desimal = 0;
+  let negatif = false;
+  for (let i = 0; i < teks.length; i++) {
+    const ch = teks[i]!;
+    if (ch === '-' && bolehNegatif && !negatif && kept.length === 0) {
+      negatif = true;
+      kept.push({ ch, asal: i });
+    } else if (ch >= '0' && ch <= '9') {
+      if (adaKoma) {
+        if (desimal >= 2) continue;
+        desimal++;
+      }
+      kept.push({ ch, asal: i });
+    } else if (ch === ',' && !adaKoma && kept.some((k) => k.ch !== '-')) {
+      adaKoma = true;
+      kept.push({ ch, asal: i });
+    }
+  }
+  // Buang nol di depan bagian bulat selama masih ada angka bulat sesudahnya.
+  const awal = negatif ? 1 : 0;
+  while (
+    kept[awal]?.ch === '0' &&
+    kept[awal + 1] !== undefined &&
+    kept[awal + 1]!.ch >= '0' &&
+    kept[awal + 1]!.ch <= '9'
+  ) {
+    kept = [...kept.slice(0, awal), ...kept.slice(awal + 1)];
+  }
+  const kursorSig = kept.filter((k) => k.asal < kursor).length;
+  const bagianBulat = kept
+    .slice(awal)
+    .map((k) => k.ch)
+    .join('')
+    .split(',')[0]!;
+  const sisa = kept
+    .slice(awal)
+    .map((k) => k.ch)
+    .join('')
+    .slice(bagianBulat.length); // "" atau ",dd"
+  const hasil = `${negatif ? '-' : ''}${bagianBulat.replace(/\B(?=(\d{3})+(?!\d))/g, '.')}${sisa}`;
+  let hitung = 0;
+  let posisi = 0;
+  if (kursorSig > 0) {
+    for (let i = 0; i < hasil.length; i++) {
+      if (hasil[i] !== '.') hitung++;
+      if (hitung === kursorSig) {
+        posisi = i + 1;
+        break;
+      }
+    }
+  }
+  return { teks: hasil, kursor: posisi };
+}

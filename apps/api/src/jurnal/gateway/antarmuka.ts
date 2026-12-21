@@ -69,6 +69,21 @@ export interface ProdukJurnal {
   kategori: string | null;
 }
 
+/**
+ * Satu baris buku besar akun penjualan (4-*) atau biaya (5-* kecuali 5-4*, 6-*) yang diberi tag
+ * transaksi di Jurnal (US-98, K-60). `jumlah` bertanda alami: penjualan = kredit − debit (tanpa
+ * PPN, karena PPN berada di akun lain), biaya = debit − kredit.
+ */
+export interface TransaksiBertag {
+  jenis: 'penjualan' | 'biaya';
+  tanggal: Date;
+  kodeAkun: string;
+  nomor: string;
+  jumlah: Uang;
+  /** Nama tag apa adanya dari Jurnal (tanpa spasi tepi), urutan sama dengan di Jurnal. */
+  tags: string[];
+}
+
 export interface JurnalGateway {
   /** `mcp` untuk sumber sungguhan; tiruan juga dicatat `mcp` agar tabel `real_*` tidak berubah. */
   readonly nama: 'mcp' | 'tiruan';
@@ -91,6 +106,8 @@ export interface JurnalGateway {
   perolehanAset(dari: Date, sampai: Date): Promise<PerolehanAset[]>;
   /** Pengeluaran kas harian dari mutasi kredit akun kas/bank, tanpa pemindahan antarrekening (RUL-32). */
   pengeluaranKas(dari: Date, sampai: Date): Promise<PengeluaranKasHarian[]>;
+  /** Baris penjualan dan biaya yang bertag, untuk realisasi per proyek (US-98, K-60). */
+  transaksiBertag(dari: Date, sampai: Date): Promise<TransaksiBertag[]>;
   umurPiutang(tanggal: Date): Promise<PiutangInvoice[]>;
   umurHutang(tanggal: Date): Promise<HutangTagihan[]>;
   daftarProduk(): Promise<ProdukJurnal[]>;

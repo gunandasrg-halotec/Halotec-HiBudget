@@ -1,6 +1,6 @@
 /** Uji layar Sinkronisasi Jurnal (US-51, FR-36, FR-37). */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { App } from '../App';
@@ -93,6 +93,8 @@ const PEMETAAN: LaporanPemetaan = {
   ],
 };
 
+let tagProyek: api.LaporanTagProyek = { year: 2027, baris: [], belumTerdaftar: 0 };
+
 async function gambar(
   p: ProfilSaya,
   s: StatusSinkron,
@@ -110,6 +112,7 @@ async function gambar(
     oleh: null,
   });
   vi.spyOn(api, 'ambilPemetaanProduk').mockResolvedValue(pemetaan);
+  vi.spyOn(api, 'ambilTagProyek').mockResolvedValue(tagProyek);
   window.location.hash = '#/sync';
   vi.spyOn(api, 'ambilSaya').mockResolvedValue(p);
   vi.spyOn(api, 'ambilLonceng').mockResolvedValue({ belumDibaca: 0, butir: [] });
@@ -451,6 +454,44 @@ describe('Pemetaan produk → proyek (US-52)', () => {
     });
     expect(await screen.findByText('Semua invoice terpetakan')).toBeInTheDocument();
     expect(screen.getByText('Tidak ada invoice yang menunggu pemetaan.')).toBeInTheDocument();
+  });
+});
+
+describe('US-98 tag proyek di Jurnal', () => {
+  it('menandai tag yang belum terdaftar dan menampilkan jumlah transaksi', async () => {
+    tagProyek = {
+      year: 2027,
+      belumTerdaftar: 1,
+      baris: [
+        {
+          tag: '#Ancol_Autogate_Pintu_2027',
+          proyek: { id: 'p1', code: '#Ancol_Autogate_Pintu_2027', name: 'Pintu' },
+          jumlahPenjualan: 2,
+          jumlahBiaya: 3,
+          nilaiPenjualan: '1500000',
+          nilaiBiaya: '400000',
+        },
+        {
+          tag: '#Anton',
+          proyek: null,
+          jumlahPenjualan: 0,
+          jumlahBiaya: 1,
+          nilaiPenjualan: '0',
+          nilaiBiaya: '20000',
+        },
+      ],
+    };
+    try {
+      await gambar(profil('amf'), status());
+      expect(await screen.findByText('Tag proyek di Jurnal')).toBeInTheDocument();
+      const baris = (await screen.findByText('#Anton')).closest('tr')!;
+      expect(within(baris).getByText('belum terdaftar')).toBeInTheDocument();
+      expect(screen.getByText(/1 tag belum terdaftar sebagai proyek/)).toBeInTheDocument();
+      const ok = screen.getByText('#Ancol_Autogate_Pintu_2027').closest('tr')!;
+      expect(within(ok).getByText('Pintu')).toBeInTheDocument();
+    } finally {
+      tagProyek = { year: 2027, baris: [], belumTerdaftar: 0 };
+    }
   });
 });
 

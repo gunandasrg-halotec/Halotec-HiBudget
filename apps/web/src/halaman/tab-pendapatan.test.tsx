@@ -45,12 +45,26 @@ function proyek(
     id: `p-${code}`,
     code,
     name,
+    client: null,
+    projectType: null,
     startYear: 2027,
     jurnalProductName: null,
     akun: { id: 'a-1', code: '4-10000', name: 'Autogate System Sales' },
     category,
     bulan,
     nilai: jan,
+    hpp: [],
+    hppBulan: Array.from({ length: 12 }, () => '0.00'),
+    hppTotal: '0.00',
+    margin: { margin: jan, persen: null, hppBelumDiisi: true },
+    realisasi: {
+      adaTransaksi: false,
+      invoiceTanpaPpn: '0.00',
+      hppRealisasi: '0.00',
+      biaya: '0.00',
+      margin: null,
+      persen: null,
+    },
   };
 }
 

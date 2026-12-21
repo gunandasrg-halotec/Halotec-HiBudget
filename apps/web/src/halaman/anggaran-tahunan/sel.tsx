@@ -6,6 +6,7 @@
  */
 import { useEffect, useState } from 'react';
 import { formatUang, isianRupiah, rupiahDariIsian } from '@hibudget/shared';
+import { IsianUang } from '../../komponen';
 
 /** Rupiah → teks utuh dengan titik ribuan, contoh "416666667.00" → "416.666.667". */
 export const rp = formatUang;
@@ -64,15 +65,13 @@ export function SelIsian({
 
   return (
     <td className="sel">
-      <input
+      <IsianUang
+        bergaya={false}
+        bolehNegatif
         aria-label={label}
-        inputMode="decimal"
         value={teks}
         disabled={!boleh}
-        onChange={(e) => {
-          const v = e.currentTarget.value;
-          setTeks(v);
-        }}
+        onChange={setTeks}
         onBlur={simpan}
         onKeyDown={(e) => {
           if (e.key === 'Enter') e.currentTarget.blur();
