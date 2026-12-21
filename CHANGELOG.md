@@ -5,6 +5,40 @@ Dokumen acuan tidak pernah diubah dari repositori kode (K-01, K-02).
 
 ## Belum dirilis
 
+### Sprint 15 — HPP per proyek, kode proyek sebagai tag Jurnal, margin realisasi (K-58 … K-60)
+
+#### US-92 — Skema dan proyeksi HPP proyek
+- Tabel `project_cost_line` (HPP per proyek × akun HPP × bulan) dan kolom `annual_budget_line.project_amount`
+  (bagian proyeksi). `amount` tetap nilai efektif yang dibaca semua pembaca; HPP umum = `amount − project_amount`.
+  Proyeksi ditulis ulang dari awal tiap biaya/kategori/akun proyek berubah (Carry Over, Berkontrak,
+  Committed Work; Leads tidak). Akun 5-40000 selalu HPP umum. `PATCH /projects/:id/cost` (API-48),
+  `POST /projects` menerima `hpp`, hak `ubah_hpp_proyek` (AMF, GAF, Direktur), audit `proyek.hpp_diubah`.
+#### US-93 — Isian HPP proyek
+- Dialog HPP proyek (akun × 12 bulan) dan tabel "Rencana proyek per bulan" pada form Tambah proyek
+  (nilai, HPP per akun, total HPP, margin rencana dihitung saat diketik).
+#### US-94 — Tab HPP
+- Ringkasan HPP, rincian proyeksi hanya-baca per kategori → proyek → akun, dan HPP umum manual.
+#### US-95 — Margin proyek
+- Margin rencana (Rp dan %) per proyek, per kategori, dan total; "HPP belum diisi" bukan margin 100%.
+#### US-96 — Excel HPP
+- Lembar `Target Penjualan`, `HPP Proyek`, `HPP Umum`, `Beban Operasional`, `Lain-lain`; lembar lama
+  `HPP` dibaca sebagai `HPP Umum`. Impor HPP proyek menolak utuh bila ada baris bermasalah.
+#### US-97 — Kode proyek `#Client_Jenis_Nama_Tahun`
+- Kode disusun otomatis (client, jenis, nama, tahun), unik tanpa membedakan huruf, dipakai sebagai tag
+  di Jurnal; pemetaan jenis proyek → akun penjualan dapat diatur (`GET/PUT /projects/types`).
+#### US-98 — Sinkron tag Jurnal
+- Sinkron MCP membaca baris buku besar bertag (penjualan 4-*, biaya 5-* kecuali 5-4*, dan 6-*) dan menulis
+  ENT-29 `project_actual` serta ringkasan `jurnal_tag_seen` (idempoten per bulan). Tag dicocokkan persis
+  dengan kode proyek; tag tak dikenal dilaporkan, tidak menghentikan sinkron; dua tag proyek → yang
+  pertama menang. `GET /sync/project-tags` (API-49) dan kartu "Tag proyek di Jurnal". Kode proyek terkunci
+  setelah ada transaksi bertag. Impor CSV tidak membawa tag.
+#### US-99 — Margin realisasi
+- RUL-38: invoice tanpa PPN − biaya bertag; ada di Proyek & Kategori, laporan Penjualan (per proyek dan
+  kategori), dan ekspor PDF/Excel. "belum ada transaksi bertag" dan "—" untuk pembagi nol.
+#### US-100 — Isian angka `#.###`
+- Komponen `IsianUang` dan `formatKetikUang` (packages/shared): titik ribuan sambil diketik, kursor
+  terjaga, hanya angka, kosong = 0; dipakai di seluruh layar berisian Rupiah.
+
 ### Pengosongan database sebelum go-live
 
 - Skrip `pnpm -F api db:kosongkan` (`prisma/kosongkan-database.ts`, logika di
