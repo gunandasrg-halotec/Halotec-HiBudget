@@ -136,7 +136,8 @@ describe('US-67 ekspor Excel', () => {
     const buku = await buka(await unduh(amf, 'annual/2027/lines/export'));
     expect(buku.worksheets.map((s) => s.name)).toEqual([
       'Target Penjualan',
-      'HPP',
+      'HPP Proyek',
+      'HPP Umum',
       'Beban Operasional',
       'Lain-lain',
     ]);
@@ -228,7 +229,7 @@ describe('US-67 impor Excel', () => {
     cariProyek(pend, 'P-27-02').getCell(9).value = 'abc'; // bukan angka
     cariProyek(pend, 'P-27-03').getCell(1).value = 'P-27-99'; // proyek tidak dikenal
     cariBaris(opex, '6-60201').getCell(3).value = 'Leads'; // kategori pada akun non-pendapatan
-    const hpp = buku.getWorksheet('HPP')!;
+    const hpp = buku.getWorksheet('HPP Umum')!;
     const salah = hpp.addRow(['6-60101', 'Listrik', '', 'Medan', 5]); // akun opex di lembar HPP
     salah.commit();
     const isi = await keBase64(buku);
