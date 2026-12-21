@@ -255,6 +255,8 @@ model Proyek {
   akunPendapatan Akun               @relation(fields: [revenueAccountId], references: [id])
   perTahun       ProyekTahun[]
   invoice        RealisasiInvoice[]
+  aktual         AktualProyek[]
+  tagJurnal      TagJurnalTerlihat[]
 
   @@map("project")
 }
@@ -1105,4 +1107,46 @@ model NilaiKasBulanan {
 
   @@unique([barisId, week])
   @@map("monthly_cash_amount")
+}
+
+/// ENT-29 (US-98, K-60) — realisasi per proyek dari tag transaksi di Jurnal: satu baris per
+/// proyek × tahun × bulan × jenis (`penjualan` | `biaya`) × akun. Ditulis ulang tiap sinkron
+/// untuk bulan yang diterima; `amount` bertanda alami (penjualan tanpa PPN).
+model AktualProyek {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectId   String   @map("project_id") @db.Uuid
+  year        Int
+  month       Int      @db.SmallInt
+  kind        String
+  accountCode String   @map("account_code")
+  amount      Decimal  @db.Decimal(18, 2)
+  txCount     Int      @map("tx_count")
+  syncRunId   String?  @map("sync_run_id") @db.Uuid
+  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  proyek Proyek @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, year, month, kind, accountCode])
+  @@index([year, month])
+  @@map("project_actual")
+}
+
+/// US-98 — ringkasan tag yang terlihat pada transaksi Jurnal per tahun × bulan × jenis;
+/// `projectId` kosong untuk tag yang belum terdaftar sebagai kode proyek HiBudget.
+model TagJurnalTerlihat {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tag       String
+  year      Int
+  month     Int      @db.SmallInt
+  kind      String
+  projectId String?  @map("project_id") @db.Uuid
+  txCount   Int      @map("tx_count")
+  amount    Decimal  @db.Decimal(18, 2)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  proyek Proyek? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@unique([tag, year, month, kind])
+  @@index([year])
+  @@map("jurnal_tag_seen")
 }

@@ -33,6 +33,7 @@ import {
 } from '../komponen';
 import { usePenggunaMasuk } from '../tataletak/sesi';
 import { IsiHalaman, KepalaLayar } from './KepalaLayar';
+import { KartuTagProyek } from './sinkronisasi/KartuTagProyek';
 import { KartuPemetaanProduk } from './sinkronisasi/KartuPemetaanProduk';
 import { ModalImporCsv } from './sinkronisasi/ModalImporCsv';
 
@@ -427,6 +428,7 @@ export function HalamanSinkronisasi() {
       <ModalImporCsv terbuka={impor} onTutup={() => setImpor(false)} />
 
       {/* US-52 — produk Jurnal yang belum dipetakan ke proyek */}
+      {adaData ? <KartuTagProyek /> : null}
       {adaData ? <KartuPemetaanProduk /> : null}
     </IsiHalaman>
   );

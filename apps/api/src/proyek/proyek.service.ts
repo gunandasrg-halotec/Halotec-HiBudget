@@ -424,6 +424,15 @@ export class ProyekService {
           ? susunKodeProyek({ client, jenis: projectType, nama, tahun: tahunMulai })
           : lama.code;
       if (kodeBaru !== lama.code) {
+        // US-98: transaksi Jurnal sudah ditandai dengan kode lama; mengubahnya memutus realisasi.
+        if ((await trx.aktualProyek.count({ where: { projectId: id } })) > 0) {
+          throw new ConflictException(
+            galat(
+              'ERR-03',
+              `Kode proyek ${lama.code} sudah dipakai sebagai tag transaksi di Jurnal sehingga tidak dapat diubah. Ubah tag di Jurnal lebih dulu atau buat proyek baru.`,
+            ),
+          );
+        }
         await this.pastikanKodeBebas(trx, kodeBaru, id);
       }
       const baru = await trx.proyek.update({

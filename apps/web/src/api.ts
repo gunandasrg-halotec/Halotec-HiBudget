@@ -1368,6 +1368,26 @@ export function ambilPemetaanProduk(): Promise<LaporanPemetaan> {
   return panggil<LaporanPemetaan>('/sync/unmapped-products');
 }
 
+export interface BarisTagProyek {
+  tag: string;
+  proyek: { id: string; code: string; name: string } | null;
+  jumlahPenjualan: number;
+  jumlahBiaya: number;
+  nilaiPenjualan: string;
+  nilaiBiaya: string;
+}
+
+export interface LaporanTagProyek {
+  year: number;
+  baris: BarisTagProyek[];
+  belumTerdaftar: number;
+}
+
+/** `GET /sync/project-tags` (API-49) — tag proyek pada transaksi Jurnal hasil sinkron terakhir. */
+export function ambilTagProyek(year: number): Promise<LaporanTagProyek> {
+  return panggil<LaporanTagProyek>(`/sync/project-tags?year=${year}`);
+}
+
 /** `POST /sync/product-mapping` — memetakan produk Jurnal ke proyek (hak kelola_master). */
 export function petakanProduk(
   produkId: string,

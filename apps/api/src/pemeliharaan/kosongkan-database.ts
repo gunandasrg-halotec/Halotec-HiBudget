@@ -47,6 +47,8 @@ export const TABEL_DIHAPUS = [
   'annual_budget',
   'project_budget_line',
   'project_cost_line',
+  'project_actual',
+  'jurnal_tag_seen',
   'project_year',
   'project',
   'monthly_cash_amount',

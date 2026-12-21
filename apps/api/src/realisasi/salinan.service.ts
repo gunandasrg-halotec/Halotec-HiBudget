@@ -24,6 +24,8 @@ import type {
 import type { PenerimaanJurnal, RealisasiBulanan, SaldoBankBulanan } from '../jurnal/tipe.js';
 import type { PengeluaranKasHarian } from '../jurnal/pengeluaran-kas.js';
 import { jenisAkun } from '../jurnal/pengurai-buku-besar.js';
+import { tulisAktualProyek } from './aktual-proyek.js';
+import type { TransaksiBertag } from '../jurnal/gateway/antarmuka.js';
 
 export interface HasilTarik {
   periodeDari: Date | null;
@@ -58,6 +60,7 @@ interface BahanTahun {
   dari: Date;
   sampai: Date;
   labaRugi: RealisasiBulanan[];
+  bertag: TransaksiBertag[];
   invoice: InvoicePenjualan[];
   aset: PerolehanAset[];
   penerimaan: PenerimaanJurnal[];
@@ -147,6 +150,8 @@ export class SalinanRealisasiService {
       const labaRugi = await gateway.labaRugiBulanan(r.year, r.dariBulan, r.sampaiBulan);
       const invoice = await gateway.invoicePenjualan(dari, sampai);
       const aset = await gateway.perolehanAset(dari, sampai);
+      // Tag proyek hanya ada pada sumber MCP; ekspor CSV tidak membawanya (US-98).
+      const bertag = sumber === SumberData.mcp ? await gateway.transaksiBertag(dari, sampai) : [];
       const semuaPenerimaan = bulanKas.length
         ? await gateway.penerimaanPembayaran(dari, sampai)
         : [];
@@ -160,6 +165,7 @@ export class SalinanRealisasiService {
         dari,
         sampai,
         labaRugi,
+        bertag,
         invoice,
         aset,
         penerimaan: semuaPenerimaan.filter((p) =>
@@ -185,6 +191,9 @@ export class SalinanRealisasiService {
       penerimaan: 0,
       saldoBank: 0,
       pengeluaranKas: 0,
+      aktualProyek: 0,
+      tagTakDikenal: 0,
+      tagGanda: 0,
       capex: 0,
       piutang: 0,
       hutang: 0,
@@ -245,6 +254,23 @@ export class SalinanRealisasiService {
           }
           await trx.realisasiAkunBulan.createMany({ data: barisLr });
           counts.labaRugi! += barisLr.length;
+
+          // Realisasi per proyek dari tag Jurnal (US-98, ENT-29).
+          if (sumber === SumberData.mcp) {
+            const a = await tulisAktualProyek(
+              trx,
+              runId,
+              r.year,
+              r.dariBulan,
+              r.sampaiBulan,
+              x.bertag,
+            );
+            counts.aktualProyek! += a.aktual.length;
+            counts.tagGanda! += a.tagGanda;
+            counts.tagTakDikenal! += new Set(
+              a.tag.filter((t) => !t.projectId).map((t) => t.tag.toLowerCase()),
+            ).size;
+          }
 
           // Invoice (FR-32) — pemetaan produk → proyek (SRS-I06, K-16). Buku besar tidak memuat
           // produk, maka pemetaan invoice yang sudah ada dipertahankan menurut nomornya.

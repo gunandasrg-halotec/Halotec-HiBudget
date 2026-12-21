@@ -9,6 +9,7 @@ import {
   type PerolehanAset,
   type PiutangInvoice,
   type ProdukJurnal,
+  type TransaksiBertag,
 } from './antarmuka.js';
 import type { PengeluaranKasHarian } from '../pengeluaran-kas.js';
 import type { AkunJurnal, PenerimaanJurnal, RealisasiBulanan, SaldoBankBulanan } from '../tipe.js';
@@ -19,6 +20,7 @@ export interface DataTiruan {
   invoice: InvoicePenjualan[];
   penerimaan: PenerimaanJurnal[];
   pengeluaranKas?: PengeluaranKasHarian[];
+  transaksiBertag?: TransaksiBertag[];
   saldoBank: { tahun: number; data: SaldoBankBulanan[] }[];
   aset: PerolehanAset[];
   piutang: PiutangInvoice[];
@@ -275,6 +277,10 @@ export class JurnalGatewayTiruan implements JurnalGateway {
   async pengeluaranKas(dari: Date, sampai: Date): Promise<PengeluaranKasHarian[]> {
     await this.pastikan('pengeluaranKas');
     return (this.data.pengeluaranKas ?? []).filter((x) => dalam(x.tanggal, dari, sampai));
+  }
+  async transaksiBertag(dari: Date, sampai: Date): Promise<TransaksiBertag[]> {
+    await this.pastikan('transaksiBertag');
+    return (this.data.transaksiBertag ?? []).filter((x) => dalam(x.tanggal, dari, sampai));
   }
   async umurPiutang(): Promise<PiutangInvoice[]> {
     await this.pastikan('umurPiutang');

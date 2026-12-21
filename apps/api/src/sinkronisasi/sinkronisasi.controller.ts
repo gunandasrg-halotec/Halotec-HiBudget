@@ -11,6 +11,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
 } from '@nestjs/common';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
@@ -18,6 +19,7 @@ import { peranAktor, type KodePeran } from '@hibudget/shared';
 import { Butuh } from '../akses/dekorator.js';
 import { PenggunaSaatIni } from '../auth/publik.decorator.js';
 import type { MuatanAkses } from '../auth/auth.service.js';
+import { AktualProyekService, type LaporanTagProyek } from '../realisasi/aktual-proyek.service.js';
 import { PemetaanProdukService, type LaporanPemetaan } from '../realisasi/pemetaan.service.js';
 import {
   SinkronisasiService,
@@ -35,6 +37,7 @@ export class SinkronisasiController {
   constructor(
     private readonly sinkron: SinkronisasiService,
     private readonly pemetaan: PemetaanProdukService,
+    private readonly aktual: AktualProyekService,
   ) {}
 
   @Get('status')
@@ -58,6 +61,16 @@ export class SinkronisasiController {
       id: p.sub,
       peranAudit: peranAktor(p.peran as KodePeran[], p.super),
     });
+  }
+
+  /** API-49 (US-98) — tag proyek yang terlihat pada transaksi Jurnal, dicocokkan ke proyek HiBudget. */
+  @Get('project-tags')
+  @Butuh('picu_sinkronisasi')
+  tagProyek(@Query('year') year?: string): Promise<LaporanTagProyek> {
+    const y = Number(year);
+    return this.aktual.laporanTag(
+      Number.isInteger(y) && y > 2000 ? y : new Date().getUTCFullYear(),
+    );
   }
 
   /** US-52 — produk Jurnal yang invoicenya belum terpetakan ke proyek (SRS-I06, RSK-03). */
