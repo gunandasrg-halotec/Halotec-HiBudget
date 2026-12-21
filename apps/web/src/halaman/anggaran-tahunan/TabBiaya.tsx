@@ -9,7 +9,7 @@
  */
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BULAN_PENDEK, penyusunUtama, type KodePeran } from '@hibudget/shared';
+import { BULAN_PENDEK, kurangiUang, penyusunUtama, type KodePeran } from '@hibudget/shared';
 import {
   GalatApi,
   ambilAkun,
@@ -60,14 +60,24 @@ export function kelompokkan(baris: BarisTab[]): { induk: BarisTab['induk']; bari
   return [...peta.values()].sort((a, b) => a.induk.code.localeCompare(b.induk.code));
 }
 
+/**
+ * Nilai yang diisi dan ditampilkan pada baris: untuk tab HPP (`umum`) hanya **HPP umum** (manual);
+ * proyeksi HPP proyek ditampilkan terpisah di atasnya dan tidak dapat diketik (US-94).
+ */
+const nilaiBaris = (b: BarisTab, umum: boolean): string[] =>
+  umum ? b.bulan.map((v, i) => kurangiUang(v, b.bulanProyek?.[i] ?? '0.00')) : b.bulan;
+
 export function TabBiaya({
   year,
   dok,
   bagian,
+  umum = false,
 }: {
   year: number;
   dok: RingkasanAnggaranTahunan;
   bagian: BagianBiaya;
+  /** US-94 — tab HPP: tampilkan dan isi **HPP umum** saja. */
+  umum?: boolean;
 }) {
   const klien = useQueryClient();
   const { tampilkan } = useToast();
@@ -121,7 +131,9 @@ export function TabBiaya({
 
   const baris = data?.baris ?? [];
   const grup = kelompokkan(baris);
-  const { judul, total } = BAGIAN_BIAYA[bagian];
+  const { judul: judulDasar, total: totalDasar } = BAGIAN_BIAYA[bagian];
+  const judul = umum ? 'HPP umum — diisi manual per akun (5-00000)' : judulDasar;
+  const total = umum ? 'TOTAL HPP UMUM' : totalDasar;
 
   const alihkan = (kode: string) => {
     const baru = new Set(tertutup);
@@ -176,7 +188,7 @@ export function TabBiaya({
                     </button>
                     {g.induk.name}
                   </td>
-                  <SelBulan bulan={jumlahkan(g.baris.map((b) => b.bulan))} />
+                  <SelBulan bulan={jumlahkan(g.baris.map((b) => nilaiBaris(b, umum)))} />
                 </Baris>,
                 ...(buka
                   ? g.baris.map((b) => {
@@ -192,7 +204,7 @@ export function TabBiaya({
                               </Cip>
                             ) : null}
                           </td>
-                          {b.bulan.map((v, i) => (
+                          {nilaiBaris(b, umum).map((v, i) => (
                             <SelIsian
                               key={i}
                               nilai={v}
@@ -202,7 +214,13 @@ export function TabBiaya({
                             />
                           ))}
                           <td className="text-right tabular-nums">
-                            <b>{rp(b.total)}</b>
+                            <b>
+                              {rp(
+                                umum
+                                  ? nilaiBaris(b, true).reduce((t, v) => t + Number(v), 0)
+                                  : b.total,
+                              )}
+                            </b>
                           </td>
                         </tr>
                       );
@@ -213,7 +231,7 @@ export function TabBiaya({
             <Baris ragam="jumlah">
               <td className="lekat1" />
               <td className="lekat2">{total}</td>
-              <SelBulan bulan={jumlahkan(baris.map((b) => b.bulan))} />
+              <SelBulan bulan={jumlahkan(baris.map((b) => nilaiBaris(b, umum)))} />
             </Baris>
           </tbody>
         </Tabel>
@@ -221,7 +239,7 @@ export function TabBiaya({
 
       <Modal
         terbuka={pilihAkun !== null}
-        judul={`Tambah baris akun — ${judul}`}
+        judul={`Tambah baris akun — ${judulDasar}`}
         onTutup={() => setPilihAkun(null)}
         kaki={
           <>

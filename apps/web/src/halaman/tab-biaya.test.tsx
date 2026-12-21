@@ -75,6 +75,7 @@ const SUBKON = {
 async function bukaHpp(peran: string, cakupan: 'all' | 'medan' = 'all', calon = [SUBKON]) {
   vi.spyOn(api, 'ambilAnggaranTahunan').mockResolvedValue(dok(cakupan));
   vi.spyOn(api, 'ambilAkun').mockResolvedValue({ sinkronTerakhir: null, akun: calon });
+  vi.spyOn(api, 'ambilProyek').mockResolvedValue({ tahun: 2027, proyek: [], ringkasan: [] });
   const ambil = vi.spyOn(api, 'ambilBarisAnggaran').mockResolvedValue({
     tahun: 2027,
     dokumen: { id: 'd-1', version: 1, status: 'draf' },
@@ -97,10 +98,10 @@ describe('Tab HPP', () => {
   it('menampilkan bagian, kelompok dengan jumlah, akun, dan total bagian', async () => {
     const ambil = await bukaHpp('staff_mdn', 'medan');
     expect(ambil).toHaveBeenCalledWith(2027, 'hpp');
-    expect(screen.getByText('Harga Pokok Penjualan (5-00000)')).toBeInTheDocument();
+    expect(screen.getByText('HPP umum — diisi manual per akun (5-00000)')).toBeInTheDocument();
     const gaji = screen.getByText('Wages and Salaries').closest('tr')!;
     expect(within(gaji).getAllByText('56.700.000')).toHaveLength(2);
-    const total = screen.getByText('TOTAL HARGA POKOK PENJUALAN').closest('tr')!;
+    const total = screen.getByText('TOTAL HPP UMUM').closest('tr')!;
     expect(within(total).getAllByText('740.000.000')).toHaveLength(2);
     // Staf Medan: akun Medan dapat diisi, akun lain terkunci (K-15).
     expect(screen.getByLabelText('5-31100 Jan')).toBeEnabled();

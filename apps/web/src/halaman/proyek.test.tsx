@@ -283,7 +283,9 @@ describe('layar Proyek & Kategori', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: '+ Tambah akun HPP' }));
     await userEvent.type(within(dialog).getByLabelText('HPP 1 Jan'), '5');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Simpan' }));
-    expect(within(dialog).getByText('Pilih akun HPP untuk setiap baris HPP yang diisi')).toBeInTheDocument();
+    expect(
+      within(dialog).getByText('Pilih akun HPP untuk setiap baris HPP yang diisi'),
+    ).toBeInTheDocument();
     expect(tambah).not.toHaveBeenCalled();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Hapus akun HPP 1' }));
     expect(within(dialog).queryByLabelText('Akun HPP 1')).toBeNull();

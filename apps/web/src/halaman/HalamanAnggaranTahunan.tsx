@@ -24,6 +24,7 @@ import { TombolTransisi } from './anggaran-tahunan/TombolTransisi';
 import { TabLabaRugi } from './anggaran-tahunan/TabLabaRugi';
 import { TabCapex } from './anggaran-tahunan/TabCapex';
 import { TabBiaya } from './anggaran-tahunan/TabBiaya';
+import { TabHpp } from './anggaran-tahunan/TabHpp';
 import { TabPendapatan } from './anggaran-tahunan/TabPendapatan';
 import { TabKasTahunan } from './anggaran-tahunan/TabKasTahunan';
 
@@ -57,7 +58,7 @@ export const ISI_TAB: Partial<Record<string, (p: PropIsiTab) => ReactNode>> = {
   lr: (p) => <TabLabaRugi {...p} />,
   kasy: (p) => <TabKasTahunan {...p} />,
   pend: (p) => <TabPendapatan {...p} />,
-  hpp: (p) => <TabBiaya {...p} bagian="hpp" />,
+  hpp: (p) => <TabHpp {...p} />,
   opex: (p) => <TabBiaya {...p} bagian="opex" />,
   lain: (p) => <TabBiaya {...p} bagian="lain" />,
   capex: (p) => <TabCapex {...p} />,

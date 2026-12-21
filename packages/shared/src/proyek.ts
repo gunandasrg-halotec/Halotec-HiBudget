@@ -50,14 +50,14 @@ export interface MarginProyek {
   hppBelumDiisi: boolean;
 }
 
-function keSen(v: string): bigint {
+export function keSen(v: string): bigint {
   const m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(v.trim());
   if (!m) return BigInt(0);
   const sen = BigInt(m[2]!) * BigInt(100) + BigInt(((m[3] ?? '') + '00').slice(0, 2));
   return m[1] ? -sen : sen;
 }
 
-function dariSen(s: bigint): string {
+export function dariSen(s: bigint): string {
   const neg = s < BigInt(0);
   const a = neg ? -s : s;
   const bulat = a / BigInt(100);
@@ -74,4 +74,9 @@ export function hitungMargin(nilaiProyek: string, hppProyek: string): MarginProy
     persen: nilai === BigInt(0) ? null : Number((margin * BigInt(10000)) / nilai) / 10000,
     hppBelumDiisi: hpp === BigInt(0),
   };
+}
+
+/** `a − b` pada string desimal uang (dua desimal, tanpa pembulatan `number`). */
+export function kurangiUang(a: string, b: string): string {
+  return dariSen(keSen(a) - keSen(b));
 }
