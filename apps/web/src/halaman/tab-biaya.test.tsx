@@ -44,6 +44,7 @@ function baris(
     category: null,
     bulan,
     total: jan,
+    bulanProyek: Array.from({ length: 12 }, () => '0.00'),
     bolehSunting: true,
     ...sisa,
   };

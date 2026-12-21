@@ -407,6 +407,22 @@ export function ubahLokasiAkun(
 
 export type KategoriPendapatan = 'carry_over' | 'contracted' | 'committed' | 'leads';
 
+/** US-92 — HPP proyek satu akun HPP (ENT-09a). */
+export interface HppAkunProyek {
+  accountId: string;
+  code: string;
+  name: string;
+  bulan: string[];
+  total: string;
+}
+
+/** US-95 / RUL-36 — margin rencana. */
+export interface MarginProyek {
+  margin: string;
+  persen: number | null;
+  hppBelumDiisi: boolean;
+}
+
 export interface RingkasanProyek {
   id: string;
   code: string;
@@ -418,12 +434,20 @@ export interface RingkasanProyek {
   /** US-16 — nilai anggaran proyek Januari–Desember (ENT-09, string desimal). */
   bulan: string[];
   nilai: string;
+  /** US-92 — HPP proyek per akun HPP (kosong bila belum diisi). */
+  hpp: HppAkunProyek[];
+  hppBulan: string[];
+  hppTotal: string;
+  margin: MarginProyek;
 }
 
 export interface RingkasanKategori {
   category: KategoriPendapatan;
   jumlahProyek: number;
   nilaiProyek: string;
+  /** US-95 — jumlah HPP proyek dan margin rencana kategori. */
+  hppProyek: string;
+  margin: MarginProyek;
 }
 
 /** US-88 A — pencapaian nilai proyek bertingkat terhadap Target Penjualan. */
@@ -464,6 +488,18 @@ export function isiNilaiProyek(
   });
 }
 
+/** US-92 / API-48 — HPP proyek per akun HPP × bulan (menimpa seluruh HPP proyek itu). */
+export function isiHppProyek(
+  id: string,
+  year: number,
+  baris: { accountId: string; bulan: string[] }[],
+): Promise<RingkasanProyek> {
+  return panggil<RingkasanProyek>(`/projects/${id}/cost`, {
+    method: 'PATCH',
+    body: JSON.stringify({ year, baris }),
+  });
+}
+
 export function ambilProyek(year?: number): Promise<DaftarProyek> {
   return panggil<DaftarProyek>(`/projects${year ? `?year=${year}` : ''}`);
 }
@@ -476,6 +512,8 @@ export function tambahProyek(badan: {
   jurnalProductName: string;
   /** US-89 — nilai proyek per bulan (opsional; kosong = 0). */
   bulan?: string[];
+  /** US-93 — HPP proyek awal per akun HPP (opsional). */
+  hpp?: { accountId: string; bulan: string[] }[];
 }): Promise<RingkasanProyek> {
   return panggil<RingkasanProyek>('/projects', { method: 'POST', body: JSON.stringify(badan) });
 }
@@ -678,8 +716,11 @@ export interface BarisTab {
   /** Akun induk untuk pengelompokan tab biaya (US-21). */
   induk: { code: string; name: string };
   category: KategoriPendapatan | null;
+  /** Nilai efektif; untuk akun HPP = HPP umum + `bulanProyek` (US-92). */
   bulan: string[];
   total: string;
+  /** US-92 — bagian `bulan` yang berasal dari proyeksi HPP proyek (hanya-baca). */
+  bulanProyek: string[];
   bolehSunting: boolean;
 }
 

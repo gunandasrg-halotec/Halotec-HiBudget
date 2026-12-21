@@ -28,6 +28,7 @@ import {
   ambilAkun,
   ambilProyek,
   ambilTahunAnggaran,
+  isiHppProyek,
   isiNilaiProyek,
   tambahProyek,
   ubahKategoriProyek,
@@ -50,6 +51,9 @@ import { usePenggunaMasuk } from '../tataletak/sesi';
 import { IsiHalaman, KepalaLayar } from './KepalaLayar';
 import { rp } from './anggaran-tahunan/sel';
 import { BlokPencapaian } from './BlokPencapaian';
+import { DialogHppProyek } from './proyek/DialogHppProyek';
+import { RencanaProyek, type BarisHppIsian } from './proyek/RencanaProyek';
+import { akunHppBolehProyek, isianKeBulan, kosong } from './proyek/isian';
 
 function pesanGalat(e: unknown): string {
   return e instanceof GalatApi ? e.message : 'Permintaan gagal. Coba lagi.';
@@ -62,6 +66,8 @@ interface IsianProyek {
   jurnalProductName: string;
   /** US-89 — dua belas isian bulan; kosong semua = nilai 0. */
   bulan: string[];
+  /** US-93 — satu baris per akun HPP; kosong = HPP proyek 0. */
+  hpp: BarisHppIsian[];
 }
 
 const BULAN_KOSONG = () => Array.from({ length: 12 }, () => '');
@@ -106,6 +112,12 @@ export function HalamanProyek() {
     queryFn: () => ambilAkun({ section: 'pendapatan' }),
   });
 
+  const { data: akunCogs } = useQuery({
+    queryKey: ['akun', 'hpp'],
+    queryFn: () => ambilAkun({ section: 'hpp' }),
+  });
+  const akunHpp = akunHppBolehProyek(akunCogs?.akun ?? []);
+
   const tahunIni = data?.tahun ?? tahun?.aktif ?? null;
   const statusTahun = tahun?.daftar.find((t) => t.year === tahunIni)?.status;
   // Mockup `annualLocked`: dapat diubah hanya saat dokumen draf atau berlaku (K-24).
@@ -116,6 +128,11 @@ export function HalamanProyek() {
   const bolehNilai =
     bolehKemampuan(saya.peran as KodePeran[], saya.super, 'ubah_nilai_proyek') && !terkunci;
 
+  // US-93: HPP proyek mengikuti hak yang sama dengan nilai proyek (K1).
+  const bolehHpp =
+    bolehKemampuan(saya.peran as KodePeran[], saya.super, 'ubah_hpp_proyek') && !terkunci;
+  const [dialogHpp, setDialogHpp] = useState<RingkasanProyek | null>(null);
+  const [galatHpp, setGalatHpp] = useState<string | null>(null);
   const [isian, setIsian] = useState<IsianProyek | null>(null);
   const [nilaiProyek, setNilaiProyek] = useState<{ p: RingkasanProyek; bulan: string[] } | null>(
     null,
@@ -126,12 +143,17 @@ export function HalamanProyek() {
   const segarkan = () => void klien.invalidateQueries({ queryKey: ['proyek'] });
 
   const mutasiTambah = useMutation({
-    mutationFn: (v: { i: IsianProyek; bulan?: string[] }) => {
-      const { bulan: _abaikan, ...dasar } = v.i;
+    mutationFn: (v: {
+      i: IsianProyek;
+      bulan?: string[];
+      hpp?: { accountId: string; bulan: string[] }[];
+    }) => {
+      const { bulan: _abaikan, hpp: _hpp, ...dasar } = v.i;
       return tambahProyek({
         ...dasar,
         year: tahunIni ?? 0,
         ...(v.bulan ? { bulan: v.bulan } : {}),
+        ...(v.hpp && v.hpp.length > 0 ? { hpp: v.hpp } : {}),
       });
     },
     onSuccess: (p) => {
@@ -170,6 +192,19 @@ export function HalamanProyek() {
     onError: (e) => setGalatNilai(pesanGalat(e)),
   });
 
+  const mutasiHpp = useMutation({
+    mutationFn: (v: { id: string; baris: { accountId: string; bulan: string[] }[] }) =>
+      isiHppProyek(v.id, tahunIni ?? 0, v.baris),
+    onSuccess: (p) => {
+      segarkan();
+      void klien.invalidateQueries({ queryKey: ['baris-anggaran'] });
+      setDialogHpp(null);
+      setGalatHpp(null);
+      tampilkan(`HPP proyek ${p.code} disimpan`);
+    },
+    onError: (e) => setGalatHpp(pesanGalat(e)),
+  });
+
   const simpanNilai = () => {
     if (!nilaiProyek) return;
     // Bulan yang tidak disentuh dikirim apa adanya, agar pembulatan isian tidak mengubahnya.
@@ -191,6 +226,7 @@ export function HalamanProyek() {
       revenueAccountId: akun?.akun[0]?.id ?? '',
       jurnalProductName: '',
       bulan: BULAN_KOSONG(),
+      hpp: [],
     });
 
   const proyek = data?.proyek ?? [];
@@ -282,13 +318,14 @@ export function HalamanProyek() {
               <th>Produk di Jurnal</th>
               <th>Akun</th>
               <th className="text-right">Nilai proyek {tahunIni ?? ''}</th>
+              <th className="text-right">HPP proyek {tahunIni ?? ''}</th>
               <th>Kategori penjualan {tahunIni ?? ''}</th>
             </tr>
           </thead>
           <tbody>
             {proyek.length === 0 ? (
               <tr>
-                <td colSpan={7}>Belum ada proyek pada tahun ini.</td>
+                <td colSpan={8}>Belum ada proyek pada tahun ini.</td>
               </tr>
             ) : (
               proyek.map((p) => (
@@ -319,6 +356,24 @@ export function HalamanProyek() {
                       </TombolTautan>
                     ) : (
                       rp(p.nilai)
+                    )}
+                  </td>
+                  <td className="text-right tabular-nums">
+                    {bolehHpp ? (
+                      <TombolTautan
+                        aria-label={`HPP proyek ${p.code}`}
+                        onClick={() => {
+                          setGalatHpp(null);
+                          setDialogHpp(p);
+                        }}
+                      >
+                        {Number(p.hppTotal) > 0 ? rp(p.hppTotal) : 'HPP belum diisi'}{' '}
+                        <span aria-hidden>✎</span>
+                      </TombolTautan>
+                    ) : Number(p.hppTotal) > 0 ? (
+                      rp(p.hppTotal)
+                    ) : (
+                      <Cip ragam="ingat">HPP belum diisi</Cip>
                     )}
                   </td>
                   <td>
@@ -380,9 +435,24 @@ export function HalamanProyek() {
         ) : null}
       </Modal>
 
+      {dialogHpp ? (
+        <DialogHppProyek
+          key={dialogHpp.id}
+          proyek={dialogHpp}
+          tahun={tahunIni}
+          akunHpp={akunHpp}
+          galat={galatHpp}
+          menyimpan={mutasiHpp.isPending}
+          onTutup={() => setDialogHpp(null)}
+          onGalat={setGalatHpp}
+          onSimpan={(baris) => mutasiHpp.mutate({ id: dialogHpp.id, baris })}
+        />
+      ) : null}
+
       <Modal
         terbuka={isian !== null}
         judul="Tambah proyek"
+        lebar="w-[min(1180px,96vw)]"
         onTutup={() => setIsian(null)}
         kaki={
           <>
@@ -396,19 +466,27 @@ export function HalamanProyek() {
                   setGalatIsian('Nama proyek wajib diisi');
                   return;
                 }
-                const kosong = isian.bulan.every((v) => v.trim() === '');
-                if (kosong) {
-                  mutasiTambah.mutate({ i: isian });
-                  return;
-                }
-                const bulan = isian.bulan.map((v) =>
-                  v.trim() === '' ? '0.00' : rupiahDariIsian(v),
-                );
-                if (bulan.some((v) => v === null || v.startsWith('-'))) {
+                const nilaiKosong = kosong(isian.bulan);
+                const bulan = nilaiKosong ? null : isianKeBulan(isian.bulan);
+                if (!nilaiKosong && !bulan) {
                   setGalatIsian('Isi nilai (Rp) yang sah dan tidak negatif untuk setiap bulan');
                   return;
                 }
-                mutasiTambah.mutate({ i: isian, bulan: bulan as string[] });
+                const hpp: { accountId: string; bulan: string[] }[] = [];
+                for (const b of isian.hpp) {
+                  if (kosong(b.bulan)) continue;
+                  if (b.accountId === '') {
+                    setGalatIsian('Pilih akun HPP untuk setiap baris HPP yang diisi');
+                    return;
+                  }
+                  const nilaiHpp = isianKeBulan(b.bulan);
+                  if (!nilaiHpp) {
+                    setGalatIsian('Isi nilai (Rp) yang sah dan tidak negatif untuk setiap bulan');
+                    return;
+                  }
+                  hpp.push({ accountId: b.accountId, bulan: nilaiHpp });
+                }
+                mutasiTambah.mutate({ i: isian, ...(bulan ? { bulan } : {}), hpp });
               }}
             >
               Simpan
@@ -479,16 +557,26 @@ export function HalamanProyek() {
                 />
               )}
             </Bidang>
-            {bolehNilai ? (
+            {bolehNilai || bolehHpp ? (
               <fieldset className="grid gap-2">
                 <legend className="text-sm font-semibold">
-                  Nilai proyek per bulan {tahunIni ?? ''} (Rp, opsional)
+                  Rencana proyek per bulan {tahunIni ?? ''}{' '}
+                  <span className="font-normal text-xs">— opsional, Rp tanpa PPN</span>
                 </legend>
                 <p className="text-xs text-redup">
-                  Dikosongkan berarti nilai proyek 0; nilainya dapat diisi kemudian dari tabel
-                  proyek.
+                  Kosong = proyek bernilai 0 dan dapat diisi kemudian. Nilai proyek menjadi rencana
+                  penjualan Laba Rugi dan Anggaran Kas (kecuali Leads). Satu proyek boleh memakai{' '}
+                  <b>beberapa akun HPP</b> — tambahkan satu baris per akun.
                 </p>
-                <GridBulan bulan={isian.bulan} ubah={(bulan) => setIsian({ ...isian, bulan })} />
+                <RencanaProyek
+                  nilai={isian.bulan}
+                  onNilai={(bulan) => setIsian({ ...isian, bulan })}
+                  hpp={isian.hpp}
+                  onHpp={(hpp) => setIsian({ ...isian, hpp })}
+                  akunHpp={akunHpp}
+                  bolehNilai={bolehNilai}
+                  bolehHpp={bolehHpp}
+                />
               </fieldset>
             ) : null}
           </div>

@@ -16,28 +16,52 @@ const P1: RingkasanProyek = {
   category: 'leads',
   bulan: Array.from({ length: 12 }, (_, i) => (i === 6 ? '400000000.00' : '0.00')),
   nilai: '400000000.00',
+  hpp: [],
+  hppBulan: Array.from({ length: 12 }, () => '0.00'),
+  hppTotal: '0.00',
+  margin: { margin: '400000000.00', persen: 1, hppBelumDiisi: true },
 };
+
+const HPP_A = {
+  id: 'h-1',
+  code: '5-31100',
+  name: 'Subkontraktor',
+  type: 'cogs' as const,
+  kelompok: null,
+  location: 'bersama' as const,
+  isActive: true,
+  belumDianggarkan: false,
+};
+const HPP_B = { ...HPP_A, id: 'h-2', code: '5-32100', name: 'Material' };
 
 const RINGKASAN: api.RingkasanKategori[] = [
   {
     category: 'carry_over',
     jumlahProyek: 0,
     nilaiProyek: '0.00',
+    hppProyek: '0.00',
+    margin: { margin: '0.00', persen: null, hppBelumDiisi: true },
   },
   {
     category: 'contracted',
     jumlahProyek: 0,
     nilaiProyek: '0.00',
+    hppProyek: '0.00',
+    margin: { margin: '0.00', persen: null, hppBelumDiisi: true },
   },
   {
     category: 'committed',
     jumlahProyek: 0,
     nilaiProyek: '0.00',
+    hppProyek: '0.00',
+    margin: { margin: '0.00', persen: null, hppBelumDiisi: true },
   },
   {
     category: 'leads',
     jumlahProyek: 1,
     nilaiProyek: '400000000.00',
+    hppProyek: '0.00',
+    margin: { margin: '400000000.00', persen: 1, hppBelumDiisi: true },
   },
 ];
 
@@ -81,21 +105,24 @@ beforeEach(() => {
       ],
     },
   });
-  vi.spyOn(api, 'ambilAkun').mockResolvedValue({
+  vi.spyOn(api, 'ambilAkun').mockImplementation(async (saringan) => ({
     sinkronTerakhir: null,
-    akun: [
-      {
-        id: 'a-1',
-        code: '4-40100',
-        name: 'Pendapatan Jasa',
-        type: 'revenue',
-        kelompok: null,
-        location: 'bersama',
-        isActive: true,
-        belumDianggarkan: false,
-      },
-    ],
-  });
+    akun:
+      saringan?.section === 'hpp'
+        ? [HPP_A, HPP_B]
+        : [
+            {
+              id: 'a-1',
+              code: '4-40100',
+              name: 'Pendapatan Jasa',
+              type: 'revenue',
+              kelompok: null,
+              location: 'bersama',
+              isActive: true,
+              belumDianggarkan: false,
+            },
+          ],
+  }));
 });
 afterEach(() => {
   window.location.hash = '';
@@ -205,7 +232,7 @@ describe('layar Proyek & Kategori', () => {
     await userEvent.click(await screen.findByRole('button', { name: '+ Tambah proyek' }));
     const dialog = screen.getByRole('dialog');
     await userEvent.type(within(dialog).getByLabelText('Nama proyek'), 'OOG Patimban');
-    await userEvent.type(within(dialog).getByLabelText('Maret'), '25.000.000');
+    await userEvent.type(within(dialog).getByLabelText('Nilai proyek Mar'), '25.000.000');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Simpan' }));
     expect(tambah).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -213,6 +240,113 @@ describe('layar Proyek & Kategori', () => {
         bulan: Array.from({ length: 12 }, (_, i) => (i === 2 ? '25000000.00' : '0.00')),
       }),
     );
+    expect(tambah.mock.calls[0]![0]).not.toHaveProperty('hpp');
+  });
+
+  it('tambah proyek dengan beberapa akun HPP: total dan margin dihitung ulang, hpp dikirim (US-93)', async () => {
+    gambarLayar('proyek', profil());
+    const tambah = vi
+      .spyOn(api, 'tambahProyek')
+      .mockResolvedValue({ ...P1, id: 'pr-2', code: 'P-27-02' });
+    await userEvent.click(await screen.findByRole('button', { name: '+ Tambah proyek' }));
+    const dialog = screen.getByRole('dialog');
+    await userEvent.type(within(dialog).getByLabelText('Nama proyek'), 'OOG Patimban');
+    await userEvent.type(within(dialog).getByLabelText('Nilai proyek Jan'), '1000000');
+    await userEvent.click(within(dialog).getByRole('button', { name: '+ Tambah akun HPP' }));
+    await userEvent.selectOptions(within(dialog).getByLabelText('Akun HPP 1'), 'h-1');
+    await userEvent.type(within(dialog).getByLabelText('HPP 1 Jan'), '300000');
+    await userEvent.click(within(dialog).getByRole('button', { name: '+ Tambah akun HPP' }));
+    await userEvent.selectOptions(within(dialog).getByLabelText('Akun HPP 2'), 'h-2');
+    await userEvent.type(within(dialog).getByLabelText('HPP 2 Feb'), '100000');
+    expect(dialog.querySelector('[data-uji="total-hpp"]')!.textContent).toBe('400.000');
+    expect(dialog.querySelector('[data-uji="margin-rencana"]')!.textContent).toContain('600.000');
+    expect(dialog.querySelector('[data-uji="margin-rencana"]')!.textContent).toContain('60%');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Simpan' }));
+    const nol = (i: number, v: string) =>
+      Array.from({ length: 12 }, (_, k) => (k === i ? v : '0.00'));
+    expect(tambah).toHaveBeenCalledWith(
+      expect.objectContaining({
+        hpp: [
+          { accountId: 'h-1', bulan: nol(0, '300000.00') },
+          { accountId: 'h-2', bulan: nol(1, '100000.00') },
+        ],
+      }),
+    );
+  });
+
+  it('baris HPP berisi tanpa akun ditolak; baris kosong diabaikan; baris dapat dihapus (US-93)', async () => {
+    gambarLayar('proyek', profil());
+    const tambah = vi.spyOn(api, 'tambahProyek');
+    await userEvent.click(await screen.findByRole('button', { name: '+ Tambah proyek' }));
+    const dialog = screen.getByRole('dialog');
+    await userEvent.type(within(dialog).getByLabelText('Nama proyek'), 'X Proyek');
+    await userEvent.click(within(dialog).getByRole('button', { name: '+ Tambah akun HPP' }));
+    await userEvent.type(within(dialog).getByLabelText('HPP 1 Jan'), '5');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Simpan' }));
+    expect(within(dialog).getByText('Pilih akun HPP untuk setiap baris HPP yang diisi')).toBeInTheDocument();
+    expect(tambah).not.toHaveBeenCalled();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Hapus akun HPP 1' }));
+    expect(within(dialog).queryByLabelText('Akun HPP 1')).toBeNull();
+  });
+
+  it('AMF mengisi HPP proyek lewat dialog: akun × bulan (US-93)', async () => {
+    gambarLayar('proyek', profil());
+    const isi = vi.spyOn(api, 'isiHppProyek').mockResolvedValue({ ...P1, hppTotal: '70.00' });
+    await userEvent.click(await screen.findByRole('button', { name: 'HPP proyek P-27-01' }));
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText(/Proyek Leads: biaya tersimpan/)).toBeInTheDocument();
+    await userEvent.type(within(dialog).getByLabelText('5-31100 Mar'), '70');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Simpan' }));
+    expect(isi).toHaveBeenCalledWith('pr-1', 2027, [
+      {
+        accountId: 'h-1',
+        bulan: Array.from({ length: 12 }, (_, i) => (i === 2 ? '70.00' : '0.00')),
+      },
+    ]);
+  });
+
+  it('HPP proyek yang sudah ada tampil di dialog dan dikirim apa adanya (US-93)', async () => {
+    const dasar = await api.ambilProyek();
+    const hpp = Array.from({ length: 12 }, (_, i) => (i === 0 ? '1500.50' : '0.00'));
+    vi.spyOn(api, 'ambilProyek').mockResolvedValue({
+      ...dasar,
+      proyek: [
+        {
+          ...P1,
+          hpp: [
+            {
+              accountId: 'h-1',
+              code: '5-31100',
+              name: 'Subkontraktor',
+              bulan: hpp,
+              total: '1500.50',
+            },
+          ],
+          hppTotal: '1500.50',
+          margin: { margin: '399998499.50', persen: 0.999, hppBelumDiisi: false },
+        },
+      ],
+    });
+    const isi = vi.spyOn(api, 'isiHppProyek').mockResolvedValue(P1);
+    gambarLayar('proyek', profil());
+    await userEvent.click(await screen.findByRole('button', { name: /HPP proyek P-27-01/ }));
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByLabelText('5-31100 Jan')).toHaveValue('1.500,50');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Simpan' }));
+    expect(isi).toHaveBeenCalledWith('pr-1', 2027, [{ accountId: 'h-1', bulan: hpp }]);
+  });
+
+  it('peran tanpa hak HPP proyek hanya melihat angkanya (US-93)', async () => {
+    gambarLayar('proyek', profil({ peran: ['ama'] }));
+    await screen.findByRole('combobox', { name: 'Kategori P-27-01' });
+    expect(screen.queryByRole('button', { name: 'HPP proyek P-27-01' })).not.toBeInTheDocument();
+    expect(screen.getByText('HPP belum diisi')).toBeInTheDocument();
+  });
+
+  it('terkunci: dialog HPP tidak tersedia (US-93)', async () => {
+    gambarLayar('proyek', profil(), 'diajukan');
+    await screen.findByRole('combobox', { name: 'Kategori P-27-01' });
+    expect(screen.queryByRole('button', { name: 'HPP proyek P-27-01' })).not.toBeInTheDocument();
   });
 
   it('GAF Manajer tidak melihat isian nilai di form tambah proyek (US-89)', async () => {
