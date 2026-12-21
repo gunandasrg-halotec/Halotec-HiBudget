@@ -197,7 +197,14 @@ describe('layar Proyek & Kategori', () => {
       within(ringkas)
         .getAllByRole('columnheader')
         .map((h) => h.textContent),
-    ).toEqual(['Kategori penjualan 2027', 'Jumlah proyek', 'Nilai proyek']);
+    ).toEqual([
+      'Kategori penjualan 2027',
+      'Jumlah proyek',
+      'Nilai proyek',
+      'HPP proyek',
+      'Margin (Rp)',
+      'Margin (%)',
+    ]);
     const leads = within(ringkas).getByText('Leads').closest('tr')!;
     expect(within(leads).getByText('1')).toBeInTheDocument();
     expect(within(leads).getByText('400.000.000')).toBeInTheDocument();
@@ -342,7 +349,56 @@ describe('layar Proyek & Kategori', () => {
     gambarLayar('proyek', profil({ peran: ['ama'] }));
     await screen.findByRole('combobox', { name: 'Kategori P-27-01' });
     expect(screen.queryByRole('button', { name: 'HPP proyek P-27-01' })).not.toBeInTheDocument();
-    expect(screen.getByText('HPP belum diisi')).toBeInTheDocument();
+    const baris = screen.getByText('Autogate Terminal K').closest('tr')!;
+    expect(within(baris).getByText('HPP belum diisi')).toBeInTheDocument();
+  });
+
+  it('margin per proyek dan per kategori: Rp dan %, total; HPP belum diisi bukan margin 100% (US-95)', async () => {
+    const dasar = await api.ambilProyek();
+    const lengkap: RingkasanProyek = {
+      ...P1,
+      id: 'pr-9',
+      code: 'P-27-09',
+      name: 'Proyek Lengkap',
+      category: 'contracted',
+      nilai: '1000000.00',
+      hppTotal: '700000.00',
+      hpp: [],
+      margin: { margin: '300000.00', persen: 0.3, hppBelumDiisi: false },
+    };
+    vi.spyOn(api, 'ambilProyek').mockResolvedValue({
+      ...dasar,
+      proyek: [P1, lengkap],
+      ringkasan: dasar.ringkasan.map((k) =>
+        k.category === 'contracted'
+          ? {
+              ...k,
+              jumlahProyek: 1,
+              nilaiProyek: '1000000.00',
+              hppProyek: '700000.00',
+              margin: { margin: '300000.00', persen: 0.3, hppBelumDiisi: false },
+            }
+          : k,
+      ),
+    });
+    gambarLayar('proyek', profil());
+    const baris = (await screen.findByText('Proyek Lengkap')).closest('tr')!;
+    expect(within(baris).getByText('300.000')).toBeInTheDocument();
+    expect(within(baris).getByText('30%')).toBeInTheDocument();
+    // Proyek tanpa HPP: margin "—", bukan 100%.
+    const kosong = screen.getByText('Autogate Terminal K').closest('tr')!;
+    expect(within(kosong).queryByText('100%')).not.toBeInTheDocument();
+    expect(within(kosong).getAllByText('—')).toHaveLength(2);
+    // Ringkasan kategori.
+    const ringkas = screen.getByRole('table', { name: 'Ringkasan per kategori' });
+    const kat = within(ringkas).getByText('Berkontrak (Contracted Work)').closest('tr')!;
+    expect(within(kat).getByText('700.000')).toBeInTheDocument();
+    expect(within(kat).getByText('30%')).toBeInTheDocument();
+    const leads = within(ringkas).getByText('Leads').closest('tr')!;
+    expect(within(leads).getByText('HPP belum diisi')).toBeInTheDocument();
+    // Total semua proyek.
+    const total = screen.getByText(/Total semua proyek/).closest('tr')!;
+    expect(within(total).getByText('401.000.000')).toBeInTheDocument();
   });
 
   it('terkunci: dialog HPP tidak tersedia (US-93)', async () => {
