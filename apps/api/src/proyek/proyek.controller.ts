@@ -11,6 +11,7 @@ import { Butuh, ButuhKeadaan } from '../akses/dekorator.js';
 import { PenggunaSaatIni } from '../auth/publik.decorator.js';
 import type { MuatanAkses } from '../auth/auth.service.js';
 import {
+  DtoHppProyek,
   DtoNilaiProyek,
   DtoSaringanProyek,
   DtoTambahProyek,
@@ -49,6 +50,7 @@ export class ProyekController {
     return this.proyek.tambah(
       {
         bulan: b.bulan,
+        hpp: b.hpp,
         year: b.year,
         name: b.name,
         category: b.category as KategoriPendapatan,
@@ -94,5 +96,20 @@ export class ProyekController {
     @PenggunaSaatIni() a: MuatanAkses,
   ): Promise<RingkasanProyek> {
     return this.proyek.isiNilai(id, b.year, b.bulan, aktorDari(a));
+  }
+
+  /**
+   * API-48 — HPP proyek per akun HPP × bulan (US-92, ENT-09a, K-58). Sumber proyeksi HPP
+   * dokumen tahunan; hak `ubah_hpp_proyek` (K1: AMF, GAF Manajer, Direktur).
+   */
+  @Patch(':id/cost')
+  @Butuh('ubah_hpp_proyek')
+  @ButuhKeadaan({ dokumen: 'tahun_anggaran', sumber: { dari: 'body', kunci: 'year' } })
+  isiHpp(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() b: DtoHppProyek,
+    @PenggunaSaatIni() a: MuatanAkses,
+  ): Promise<RingkasanProyek> {
+    return this.proyek.isiHpp(id, b.year, b.baris, aktorDari(a));
   }
 }

@@ -32,6 +32,8 @@ export interface HasilProyeksi {
   dokumenId: string | null;
   baris: number;
   total: Prisma.Decimal;
+  /** US-92 — total HPP proyek yang diproyeksikan ke baris HPP dokumen. */
+  totalHpp: Prisma.Decimal;
 }
 
 /**
@@ -45,7 +47,7 @@ export async function bangunUlangProyeksi(
 ): Promise<HasilProyeksi> {
   const dok = await dokumenTahun(klien, fiscalYearId);
   if (!dok || !bolehSuntingPadaKeadaan(dok.status)) {
-    return { dokumenId: null, baris: 0, total: NOL };
+    return { dokumenId: null, baris: 0, total: NOL, totalHpp: NOL };
   }
 
   const proyek = await klien.proyekTahun.findMany({
@@ -88,5 +90,67 @@ export async function bangunUlangProyeksi(
     }
   }
   if (data.length > 0) await klien.barisAnggaranTahunan.createMany({ data });
-  return { dokumenId: dok.id, baris: data.length, total };
+  const totalHpp = await bangunUlangProyeksiHpp(klien, fiscalYearId, dok.id, oleh);
+  return { dokumenId: dok.id, baris: data.length, total, totalHpp };
+}
+
+/**
+ * US-92 (K-58, RUL-35) — HPP proyek (ENT-09a) diproyeksikan ke baris HPP dokumen (ENT-15).
+ *
+ * Tiap sel HPP menyimpan nilai efektif di `amount` (yang dibaca semua laporan) dan bagian
+ * proyeksinya di `projectAmount`; sisanya (`amount − projectAmount`) adalah **HPP umum** manual.
+ * Penulisan ulang: (1) seluruh bagian proyeksi lama dikurangkan, (2) bagian proyeksi baru
+ * ditambahkan dari biaya proyek Carry Over, Berkontrak, dan Committed Work (Leads tidak).
+ * HPP umum tidak pernah tersentuh.
+ */
+async function bangunUlangProyeksiHpp(
+  klien: Klien,
+  fiscalYearId: string,
+  dokId: string,
+  oleh: string | null,
+): Promise<Prisma.Decimal> {
+  await klien.$executeRaw`
+    UPDATE annual_budget_line
+       SET amount = amount - project_amount, project_amount = 0, updated_at = now()
+     WHERE annual_budget_id = ${dokId}::uuid AND project_amount <> 0`;
+
+  const biaya = await klien.barisBiayaProyek.findMany({
+    where: { proyekTahun: { fiscalYearId, category: { in: [...KATEGORI_DIPROYEKSIKAN] } } },
+    select: { accountId: true, month: true, amount: true },
+  });
+  const jumlah = new Map<string, { accountId: string; month: number; amount: Prisma.Decimal }>();
+  for (const b of biaya) {
+    const k = `${b.accountId}|${b.month}`;
+    const ada = jumlah.get(k);
+    if (ada) ada.amount = ada.amount.add(b.amount);
+    else jumlah.set(k, { accountId: b.accountId, month: b.month, amount: b.amount });
+  }
+
+  let total = NOL;
+  for (const { accountId, month, amount } of jumlah.values()) {
+    if (amount.isZero()) continue;
+    total = total.add(amount);
+    const sel = await klien.barisAnggaranTahunan.findFirst({
+      where: { annualBudgetId: dokId, accountId, category: null, month },
+    });
+    if (sel) {
+      await klien.barisAnggaranTahunan.update({
+        where: { id: sel.id },
+        data: { amount: sel.amount.add(amount), projectAmount: amount, updatedBy: oleh },
+      });
+    } else {
+      await klien.barisAnggaranTahunan.create({
+        data: {
+          annualBudgetId: dokId,
+          accountId,
+          category: null,
+          month,
+          amount,
+          projectAmount: amount,
+          updatedBy: oleh,
+        },
+      });
+    }
+  }
+  return total;
 }

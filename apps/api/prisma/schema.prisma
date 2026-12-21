@@ -267,6 +267,7 @@ model ProyekTahun {
   proyek         Proyek                @relation(fields: [projectId], references: [id], onDelete: Cascade)
   tahun          TahunAnggaran         @relation(fields: [fiscalYearId], references: [id])
   anggaran       BarisAnggaranProyek[]
+  biaya          BarisBiayaProyek[]
   rencanaInvoice RencanaInvoice[]
 
   @@unique([projectId, fiscalYearId])
@@ -397,6 +398,25 @@ model BarisAnggaranProyek {
   @@map("project_budget_line")
 }
 
+/// ENT-09a — HPP proyek per akun HPP (5-xxxxx) × bulan (US-92, FR-07a, K-58). Sumber proyeksi
+/// HPP ke ENT-15; Leads tidak diproyeksikan namun biayanya tetap tersimpan.
+model BarisBiayaProyek {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectYearId String   @map("project_year_id") @db.Uuid
+  accountId     String   @map("account_id") @db.Uuid
+  month         Int      @db.SmallInt
+  amount        Decimal  @db.Decimal(18, 2)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedBy     String?  @map("updated_by") @db.Uuid
+
+  proyekTahun ProyekTahun @relation(fields: [projectYearId], references: [id], onDelete: Cascade)
+  akun        Akun        @relation(fields: [accountId], references: [id])
+
+  @@unique([projectYearId, accountId, month])
+  @@index([accountId])
+  @@map("project_cost_line")
+}
+
 /// ENT-15 — nilai anggaran akun × bulan (× kategori untuk akun pendapatan) dalam dokumen
 /// tahunan (FR-06, FR-08). Keunikan (dokumen, akun, kategori, bulan) dijaga dua indeks unik
 /// parsial pada migrasi `us_20`, karena `category` kosong untuk akun non-pendapatan.
@@ -406,7 +426,11 @@ model BarisAnggaranTahunan {
   accountId      String              @map("account_id") @db.Uuid
   category       KategoriPendapatan?
   month          Int                 @db.SmallInt
+  /// Nilai efektif sel (yang dibaca semua laporan). Untuk akun HPP = HPP umum (manual) +
+  /// `projectAmount` (proyeksi dari ENT-09a, US-92).
   amount         Decimal             @db.Decimal(18, 2)
+  /// Bagian `amount` yang berasal dari proyeksi HPP proyek; selalu 0 untuk akun selain HPP.
+  projectAmount  Decimal             @default(0) @map("project_amount") @db.Decimal(18, 2)
   note           String?
   updatedAt      DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
   updatedBy      String?             @map("updated_by") @db.Uuid
@@ -577,6 +601,7 @@ model Akun {
   barisKas        BarisKasTahunan[]
   barisKasBulanan BarisKasBulanan[]
   hutang          HutangTerbuka[]
+  biayaProyek     BarisBiayaProyek[]
 
   @@index([groupCode])
   @@index([type])

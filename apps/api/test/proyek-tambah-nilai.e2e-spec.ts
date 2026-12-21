@@ -103,7 +103,7 @@ describe('US-89 tambah proyek dengan nilai', () => {
     const amf = await masukSebagai(l, 'amf');
     const r = await minta(l, amf.kuki).get('projects?year=2027');
     const c = r.body.ringkasan.find((x: { category: string }) => x.category === 'contracted');
-    expect(c).toEqual({ category: 'contracted', jumlahProyek: 2, nilaiProyek: '350.00' });
+    expect(c).toMatchObject({ category: 'contracted', jumlahProyek: 2, nilaiProyek: '350.00' });
     expect(r.body.target).toBe('1000.00');
   });
 

@@ -17,6 +17,13 @@ const skemaBulanNilai = z
   .array(skemaUang.refine((v) => !v.startsWith('-'), 'Nilai proyek tidak boleh negatif.'))
   .length(12, 'Isi dua belas nilai bulan (Januari–Desember).');
 
+/** US-92 / API-48 — HPP proyek: baris akun HPP × dua belas bulan (akun yang sama dijumlahkan). */
+export const skemaBarisHpp = z.object({
+  accountId: z.string().uuid('Akun HPP wajib dipilih.'),
+  bulan: skemaBulanNilai,
+});
+export const skemaDaftarHpp = z.array(skemaBarisHpp).max(60);
+
 export const skemaSaringanProyek = z.object({ year: skemaTahun.optional() });
 export class DtoSaringanProyek extends createZodDto(skemaSaringanProyek) {}
 
@@ -28,6 +35,8 @@ export const skemaTambahProyek = z.object({
   jurnalProductName: skemaProdukJurnal,
   /** US-89 — nilai proyek per bulan (opsional); kosong = proyek bernilai 0. */
   bulan: skemaBulanNilai.optional(),
+  /** US-93 — HPP proyek awal (opsional). */
+  hpp: skemaDaftarHpp.optional(),
 });
 export class DtoTambahProyek extends createZodDto(skemaTambahProyek) {}
 
@@ -48,3 +57,6 @@ export const skemaNilaiProyek = z.object({
   bulan: skemaBulanNilai,
 });
 export class DtoNilaiProyek extends createZodDto(skemaNilaiProyek) {}
+
+export const skemaHppProyek = z.object({ year: skemaTahun, baris: skemaDaftarHpp });
+export class DtoHppProyek extends createZodDto(skemaHppProyek) {}

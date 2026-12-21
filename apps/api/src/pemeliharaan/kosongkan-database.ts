@@ -45,6 +45,7 @@ export const TABEL_DIHAPUS = [
   'real_capex',
   'annual_budget',
   'project_budget_line',
+  'project_cost_line',
   'project_year',
   'project',
   'monthly_cash_amount',
