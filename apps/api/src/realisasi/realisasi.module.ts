@@ -9,7 +9,17 @@ import { AktualProyekService } from './aktual-proyek.service.js';
 @Global()
 @Module({
   controllers: [GerbangRealisasiController],
-  providers: [GerbangRealisasiService, SalinanRealisasiService, PemetaanProdukService, AktualProyekService],
-  exports: [GerbangRealisasiService, SalinanRealisasiService, PemetaanProdukService, AktualProyekService],
+  providers: [
+    GerbangRealisasiService,
+    SalinanRealisasiService,
+    PemetaanProdukService,
+    AktualProyekService,
+  ],
+  exports: [
+    GerbangRealisasiService,
+    SalinanRealisasiService,
+    PemetaanProdukService,
+    AktualProyekService,
+  ],
 })
 export class RealisasiModule {}

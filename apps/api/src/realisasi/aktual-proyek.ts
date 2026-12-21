@@ -122,7 +122,10 @@ export async function muatMarginRealisasi(
   tahun: number,
 ): Promise<Map<string, MarginRealisasi>> {
   const baris = await prisma.aktualProyek.findMany({ where: { year: tahun } });
-  const per = new Map<string, { inv: Prisma.Decimal; hpp: Prisma.Decimal; biaya: Prisma.Decimal }>();
+  const per = new Map<
+    string,
+    { inv: Prisma.Decimal; hpp: Prisma.Decimal; biaya: Prisma.Decimal }
+  >();
   for (const b of baris) {
     const a = per.get(b.projectId) ?? { inv: NOL, hpp: NOL, biaya: NOL };
     if (b.kind === 'penjualan') a.inv = a.inv.plus(b.amount);
