@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { akunHppProyek, bersihkanBagianKode, hitungMargin, susunKodeProyek } from './proyek.js';
+import {
+  akunHppProyek,
+  bersihkanBagianKode,
+  hitungMargin,
+  hitungMarginRealisasi,
+  jumlahkanMarginRealisasi,
+  susunKodeProyek,
+} from './proyek.js';
 
 describe('akunHppProyek (US-92)', () => {
   it('menerima akun HPP daun, menolak kelompok 5-40000 dan non-HPP', () => {
@@ -63,14 +70,74 @@ describe('susunKodeProyek (US-97, K-59)', () => {
         tahun: 2027,
       }),
     ).toBe('#JICT_Autogate_Terminal3_2027');
-    expect(
-      susunKodeProyek({ client: 'X', jenis: 'BPA', nama: 'BPA_Gudang B', tahun: 2027 }),
-    ).toBe('#X_BPA_GudangB_2027');
+    expect(susunKodeProyek({ client: 'X', jenis: 'BPA', nama: 'BPA_Gudang B', tahun: 2027 })).toBe(
+      '#X_BPA_GudangB_2027',
+    );
   });
   it('bagian kosong dilewati dan satu-satunya pemisah adalah garis bawah', () => {
     expect(susunKodeProyek({ client: '', jenis: 'M2M', nama: 'Pilot.1/2', tahun: 2027 })).toBe(
       '#M2M_Pilot12_2027',
     );
     expect(bersihkanBagianKode('a.b/c-d e_f')).toBe('abcdef');
+  });
+});
+
+describe('margin realisasi (US-99, RUL-38)', () => {
+  it('tanpa transaksi bertag: tidak ada margin', () => {
+    const m = hitungMarginRealisasi({
+      adaTransaksi: false,
+      invoiceTanpaPpn: '0.00',
+      hppRealisasi: '0.00',
+      biaya: '0.00',
+    });
+    expect(m.margin).toBeNull();
+    expect(m.persen).toBeNull();
+  });
+  it('invoice tanpa biaya: margin penuh 100% (nyata, ada invoice)', () => {
+    const m = hitungMarginRealisasi({
+      adaTransaksi: true,
+      invoiceTanpaPpn: '1000.00',
+      hppRealisasi: '0.00',
+      biaya: '0.00',
+    });
+    expect(m.margin).toBe('1000.00');
+    expect(m.persen).toBe(1);
+  });
+  it('biaya melebihi invoice: margin negatif', () => {
+    const m = hitungMarginRealisasi({
+      adaTransaksi: true,
+      invoiceTanpaPpn: '1000.00',
+      hppRealisasi: '900.00',
+      biaya: '1250.00',
+    });
+    expect(m.margin).toBe('-250.00');
+    expect(m.persen).toBe(-0.25);
+  });
+  it('biaya tanpa invoice: persen "—" (pembagi nol), bukan angka palsu', () => {
+    const m = hitungMarginRealisasi({
+      adaTransaksi: true,
+      invoiceTanpaPpn: '0.00',
+      hppRealisasi: '300.00',
+      biaya: '300.00',
+    });
+    expect(m.margin).toBe('-300.00');
+    expect(m.persen).toBeNull();
+  });
+  it('jumlahkan kategori', () => {
+    const a = hitungMarginRealisasi({
+      adaTransaksi: true,
+      invoiceTanpaPpn: '100.00',
+      hppRealisasi: '10.00',
+      biaya: '40.00',
+    });
+    const b = hitungMarginRealisasi({
+      adaTransaksi: false,
+      invoiceTanpaPpn: '0.00',
+      hppRealisasi: '0.00',
+      biaya: '0.00',
+    });
+    const j = jumlahkanMarginRealisasi([a, b]);
+    expect(j.margin).toBe('60.00');
+    expect(j.persen).toBe(0.6);
   });
 });

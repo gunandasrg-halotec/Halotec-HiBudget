@@ -423,6 +423,16 @@ export interface MarginProyek {
   hppBelumDiisi: boolean;
 }
 
+/** US-99 / RUL-38 — margin realisasi dari transaksi Jurnal bertag kode proyek. */
+export interface MarginRealisasi {
+  adaTransaksi: boolean;
+  invoiceTanpaPpn: string;
+  hppRealisasi: string;
+  biaya: string;
+  margin: string | null;
+  persen: number | null;
+}
+
 export interface RingkasanProyek {
   id: string;
   /** US-97 — kode proyek `#Client_Jenis_Nama_Tahun`, juga tag transaksi di Jurnal (K-59). */
@@ -442,6 +452,7 @@ export interface RingkasanProyek {
   hppBulan: string[];
   hppTotal: string;
   margin: MarginProyek;
+  realisasi: MarginRealisasi;
 }
 
 export interface RingkasanKategori {
@@ -451,6 +462,7 @@ export interface RingkasanKategori {
   /** US-95 — jumlah HPP proyek dan margin rencana kategori. */
   hppProyek: string;
   margin: MarginProyek;
+  realisasi: MarginRealisasi;
 }
 
 /** US-88 A — pencapaian nilai proyek bertingkat terhadap Target Penjualan. */
@@ -1489,6 +1501,19 @@ export interface BarisProyekPendapatan {
   invoiceTanpaPpn: string | null;
   tertaut: boolean;
   rasioInvoice: number | null;
+  /** US-99 — HPP rencana, margin rencana, dan margin realisasi. */
+  hppRencana: string;
+  marginRencana: MarginProyek;
+  realisasi: MarginRealisasi;
+}
+
+/** US-99 — margin per kategori pada laporan Penjualan. */
+export interface RingkasanMarginKategori {
+  kategori: KategoriPendapatan;
+  nilaiProyek: string;
+  hppRencana: string;
+  marginRencana: MarginProyek;
+  realisasi: MarginRealisasi;
 }
 
 export interface RingkasanInvoiceProyek {
@@ -1542,6 +1567,7 @@ export interface LaporanPendapatan {
   proyek: {
     kosongSebab: string | null;
     baris: BarisProyekPendapatan[];
+    margin: RingkasanMarginKategori[];
     invoiceTakTerpetakan: string | null;
     jumlahInvoiceTakTerpetakan: number;
   };

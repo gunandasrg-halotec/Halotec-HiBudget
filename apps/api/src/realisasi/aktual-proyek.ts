@@ -6,7 +6,10 @@
  * dengan dua tag proyek dihitung ke tag proyek pertama; sisanya dicatat sebagai temuan.
  */
 import { Prisma } from '@prisma/client';
+import { hitungMarginRealisasi, type MarginRealisasi } from '@hibudget/shared';
 import type { TransaksiBertag } from '../jurnal/gateway/antarmuka.js';
+
+const NOL = new Prisma.Decimal(0);
 
 export interface KeluaranAktual {
   /** Per proyek × bulan × jenis × akun. */
@@ -112,3 +115,39 @@ export async function tulisAktualProyek(
   await trx.tagJurnalTerlihat.createMany({ data: hasil.tag });
   return hasil;
 }
+
+/** Margin realisasi per proyek untuk satu tahun, dari ENT-29 (US-99, RUL-38). */
+export async function muatMarginRealisasi(
+  prisma: Pick<Prisma.TransactionClient, 'aktualProyek'>,
+  tahun: number,
+): Promise<Map<string, MarginRealisasi>> {
+  const baris = await prisma.aktualProyek.findMany({ where: { year: tahun } });
+  const per = new Map<string, { inv: Prisma.Decimal; hpp: Prisma.Decimal; biaya: Prisma.Decimal }>();
+  for (const b of baris) {
+    const a = per.get(b.projectId) ?? { inv: NOL, hpp: NOL, biaya: NOL };
+    if (b.kind === 'penjualan') a.inv = a.inv.plus(b.amount);
+    else {
+      a.biaya = a.biaya.plus(b.amount);
+      if (b.accountCode.startsWith('5-')) a.hpp = a.hpp.plus(b.amount);
+    }
+    per.set(b.projectId, a);
+  }
+  return new Map(
+    [...per].map(([id, a]) => [
+      id,
+      hitungMarginRealisasi({
+        adaTransaksi: true,
+        invoiceTanpaPpn: a.inv.toFixed(2),
+        hppRealisasi: a.hpp.toFixed(2),
+        biaya: a.biaya.toFixed(2),
+      }),
+    ]),
+  );
+}
+
+export const BELUM_ADA_TRANSAKSI: MarginRealisasi = hitungMarginRealisasi({
+  adaTransaksi: false,
+  invoiceTanpaPpn: '0.00',
+  hppRealisasi: '0.00',
+  biaya: '0.00',
+});

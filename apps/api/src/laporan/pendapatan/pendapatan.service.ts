@@ -9,6 +9,10 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
   KATEGORI_PENDAPATAN,
+  hitungMargin,
+  jumlahkanMarginRealisasi,
+  type MarginProyek,
+  type MarginRealisasi,
   hitungSerapan,
   type GerbangRealisasi,
   type KategoriPendapatan,
@@ -17,6 +21,7 @@ import {
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { galat } from '../../galat.js';
 import { DataLaporanService, nolBulanLaporan } from '../data-laporan.service.js';
+import { BELUM_ADA_TRANSAKSI, muatMarginRealisasi } from '../../realisasi/aktual-proyek.js';
 import { muatPencapaian, type Pencapaian } from '../../proyek/pencapaian.js';
 import {
   blokKategori,
@@ -53,6 +58,20 @@ export interface BarisProyekPendapatan {
   tertaut: boolean;
   /** Invoice tanpa PPN ÷ nilai proyek; `null` bila tidak tertaut, nilai nol, atau realisasi kosong. */
   rasioInvoice: number | null;
+  /** US-99 — HPP rencana proyek (HPP proyek, ENT-09a) dan margin rencana (RUL-36). */
+  hppRencana: string;
+  marginRencana: MarginProyek;
+  /** US-99 — HPP realisasi dan margin realisasi dari transaksi bertag (RUL-38). */
+  realisasi: MarginRealisasi;
+}
+
+/** US-99 — margin rencana dan realisasi per kategori. */
+export interface RingkasanMarginKategori {
+  kategori: KategoriPendapatan;
+  nilaiProyek: string;
+  hppRencana: string;
+  marginRencana: MarginProyek;
+  realisasi: MarginRealisasi;
 }
 
 /** US-88 C — ringkasan invoice terhadap nilai proyek per kategori (Carry Over dan Berkontrak). */
@@ -124,6 +143,8 @@ export interface LaporanPendapatan {
     /** Sebab tabel kosong; `null` bila ada isi. */
     kosongSebab: string | null;
     baris: BarisProyekPendapatan[];
+    /** US-99 — ringkasan margin per kategori. */
+    margin: RingkasanMarginKategori[];
     invoiceTakTerpetakan: string | null;
     jumlahInvoiceTakTerpetakan: number;
   };
@@ -191,6 +212,7 @@ export class PendapatanService {
           category: true,
           proyek: { select: { code: true, name: true, jurnalProductName: true } },
           anggaran: { select: { amount: true } },
+          biaya: { select: { amount: true } },
         },
       }),
       this.prisma.piutangTerbuka.findMany({
@@ -306,6 +328,7 @@ export class PendapatanService {
 
     const takDikenal = omzet ? jumlahRentang(omzet.takDikenal, dari, sampai) : null;
 
+    const aktualProyek = await muatMarginRealisasi(this.prisma, tahun.year);
     const baris: BarisProyekPendapatan[] = proyekTahun
       .map((pt) => {
         const v = perProyek.get(pt.projectId);
@@ -317,8 +340,12 @@ export class PendapatanService {
           nilaiProyek,
           invoiceTanpaPpn: tanpaPpn,
         });
+        const hppRencana = pt.biaya.reduce((t, c) => t.add(c.amount), NOL);
         return {
           id: pt.projectId,
+          hppRencana: hppRencana.toFixed(2),
+          marginRencana: hitungMargin(nilaiProyek.toFixed(2), hppRencana.toFixed(2)),
+          realisasi: aktualProyek.get(pt.projectId) ?? BELUM_ADA_TRANSAKSI,
           kode: pt.proyek.code,
           nama: pt.proyek.name,
           kategori: pt.category,
@@ -339,6 +366,20 @@ export class PendapatanService {
       kosongSebab =
         'Invoice dari Jurnal belum terpetakan ke proyek (ekspor tanpa kolom produk atau produk belum dipetakan). Petakan produk pada layar Sinkronisasi Jurnal; invoice tetap tersimpan dan terhitung pada total.';
     }
+
+    // US-99 — margin rencana dan realisasi per kategori (semua kategori).
+    const marginKategori: RingkasanMarginKategori[] = KATEGORI_PENDAPATAN.map((k) => {
+      const milik = baris.filter((b) => b.kategori === k);
+      const nilai = milik.reduce((t, b) => t.add(b.nilaiProyek), NOL);
+      const hpp = milik.reduce((t, b) => t.add(b.hppRencana), NOL);
+      return {
+        kategori: k,
+        nilaiProyek: nilai.toFixed(2),
+        hppRencana: hpp.toFixed(2),
+        marginRencana: hitungMargin(nilai.toFixed(2), hpp.toFixed(2)),
+        realisasi: jumlahkanMarginRealisasi(milik.map((b) => b.realisasi)),
+      };
+    });
 
     // US-88 C — ringkasan per kategori (Carry Over dan Berkontrak).
     const invoiceProyek: RingkasanInvoiceProyek[] = (['carry_over', 'contracted'] as const).map(
@@ -435,6 +476,7 @@ export class PendapatanService {
       proyek: {
         kosongSebab,
         baris,
+        margin: marginKategori,
         invoiceTakTerpetakan: gerbang.akrual.terbuka ? takInvoice.toFixed(2) : null,
         jumlahInvoiceTakTerpetakan: jumlahTak,
       },

@@ -20,6 +20,7 @@ import {
   ambilLaporanPendapatan,
   type BlokKategoriPendapatan,
   type DeretPendapatan,
+  type MarginRealisasi,
 } from '../api';
 import {
   BungkusTabel,
@@ -41,6 +42,26 @@ const SEL = 'text-right tabular-nums';
 const jt = (v: string | null) => (v === null ? '—' : formatUang(v));
 const rasio = (r: number | null) => (r === null ? '—' : formatPersen(r));
 const angka = (v: string | null) => (v === null ? null : Number(v));
+
+/** US-99 (RUL-38) — HPP realisasi, margin realisasi (Rp) dan (%) dari transaksi bertag. */
+function CelMarginRealisasi({ r }: { r: MarginRealisasi }) {
+  if (!r.adaTransaksi) {
+    return (
+      <td colSpan={3} className="text-center text-xs text-redup">
+        belum ada transaksi bertag
+      </td>
+    );
+  }
+  return (
+    <>
+      <td className={SEL}>{jt(r.hppRealisasi)}</td>
+      <td className={`${SEL} ${r.margin !== null && Number(r.margin) < 0 ? 'text-bahaya' : ''}`}>
+        {jt(r.margin)}
+      </td>
+      <td className={SEL}>{rasio(r.persen)}</td>
+    </>
+  );
+}
 
 function Sel({ d, bulan }: { d: DeretPendapatan; bulan: number[] }) {
   return (
@@ -389,12 +410,17 @@ export function HalamanPendapatan() {
                   <th className={SEL}>Nilai proyek</th>
                   <th className={SEL}>Invoice tanpa PPN</th>
                   <th className={SEL}>Invoice ÷ nilai proyek</th>
+                  <th className={SEL}>HPP rencana</th>
+                  <th className={SEL}>Margin rencana</th>
+                  <th className={SEL}>HPP realisasi</th>
+                  <th className={SEL}>Margin realisasi</th>
+                  <th className={SEL}>Margin realisasi (%)</th>
                 </tr>
               </thead>
               <tbody>
                 {data.proyek.baris.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="text-center text-redup">
+                    <td colSpan={13} className="text-center text-redup">
                       Belum ada proyek bertahun anggaran ini.
                     </td>
                   </tr>
@@ -429,12 +455,68 @@ export function HalamanPendapatan() {
                           <span className="text-xs text-redup">belum tertaut ke Jurnal</span>
                         )}
                       </td>
+                      <td className={SEL}>{jt(p.hppRencana)}</td>
+                      <td className={SEL}>
+                        {p.marginRencana.hppBelumDiisi ? (
+                          <span className="text-xs text-redup">HPP belum diisi</span>
+                        ) : (
+                          jt(p.marginRencana.margin)
+                        )}
+                      </td>
+                      <CelMarginRealisasi r={p.realisasi} />
                     </tr>
                   ))
                 )}
               </tbody>
             </Tabel>
           </BungkusTabel>
+          <h3 className="mt-4 mb-1 text-sm font-semibold">Margin per kategori</h3>
+          <BungkusTabel className="max-h-none border-0">
+            <Tabel aria-label="Margin per kategori">
+              <thead>
+                <tr>
+                  <th>Kategori</th>
+                  <th className={SEL}>Nilai proyek</th>
+                  <th className={SEL}>HPP rencana</th>
+                  <th className={SEL}>Margin rencana</th>
+                  <th className={SEL}>Invoice bertag</th>
+                  <th className={SEL}>HPP realisasi</th>
+                  <th className={SEL}>Margin realisasi</th>
+                  <th className={SEL}>Margin realisasi (%)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.proyek.margin.map((m) => (
+                  <tr key={m.kategori}>
+                    <td>{NAMA_KATEGORI[m.kategori]}</td>
+                    <td className={SEL}>{jt(m.nilaiProyek)}</td>
+                    <td className={SEL}>{jt(m.hppRencana)}</td>
+                    <td className={SEL}>
+                      {m.marginRencana.hppBelumDiisi ? (
+                        <span className="text-xs text-redup">HPP belum diisi</span>
+                      ) : (
+                        jt(m.marginRencana.margin)
+                      )}
+                    </td>
+                    {m.realisasi.adaTransaksi ? (
+                      <>
+                        <td className={SEL}>{jt(m.realisasi.invoiceTanpaPpn)}</td>
+                        <CelMarginRealisasi r={m.realisasi} />
+                      </>
+                    ) : (
+                      <td colSpan={4} className="text-center text-xs text-redup">
+                        belum ada transaksi bertag
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </Tabel>
+          </BungkusTabel>
+          <p className="mt-2 text-xs text-redup">
+            Margin realisasi = invoice tanpa PPN − biaya pada transaksi Jurnal yang diberi tag sama
+            dengan kode proyek. Dasbor tidak memuat margin pada sprint ini.
+          </p>
         </IsiKartu>
       </Kartu>
       <Kartu className="mt-3.5">

@@ -22,6 +22,14 @@ const P1: RingkasanProyek = {
   hppBulan: Array.from({ length: 12 }, () => '0.00'),
   hppTotal: '0.00',
   margin: { margin: '400000000.00', persen: 1, hppBelumDiisi: true },
+  realisasi: {
+    adaTransaksi: false,
+    invoiceTanpaPpn: '0.00',
+    hppRealisasi: '0.00',
+    biaya: '0.00',
+    margin: null,
+    persen: null,
+  },
 };
 
 const HPP_A = {
@@ -43,6 +51,14 @@ const RINGKASAN: api.RingkasanKategori[] = [
     nilaiProyek: '0.00',
     hppProyek: '0.00',
     margin: { margin: '0.00', persen: null, hppBelumDiisi: true },
+    realisasi: {
+      adaTransaksi: false,
+      invoiceTanpaPpn: '0.00',
+      hppRealisasi: '0.00',
+      biaya: '0.00',
+      margin: null,
+      persen: null,
+    },
   },
   {
     category: 'contracted',
@@ -50,6 +66,14 @@ const RINGKASAN: api.RingkasanKategori[] = [
     nilaiProyek: '0.00',
     hppProyek: '0.00',
     margin: { margin: '0.00', persen: null, hppBelumDiisi: true },
+    realisasi: {
+      adaTransaksi: false,
+      invoiceTanpaPpn: '0.00',
+      hppRealisasi: '0.00',
+      biaya: '0.00',
+      margin: null,
+      persen: null,
+    },
   },
   {
     category: 'committed',
@@ -57,6 +81,14 @@ const RINGKASAN: api.RingkasanKategori[] = [
     nilaiProyek: '0.00',
     hppProyek: '0.00',
     margin: { margin: '0.00', persen: null, hppBelumDiisi: true },
+    realisasi: {
+      adaTransaksi: false,
+      invoiceTanpaPpn: '0.00',
+      hppRealisasi: '0.00',
+      biaya: '0.00',
+      margin: null,
+      persen: null,
+    },
   },
   {
     category: 'leads',
@@ -64,6 +96,14 @@ const RINGKASAN: api.RingkasanKategori[] = [
     nilaiProyek: '400000000.00',
     hppProyek: '0.00',
     margin: { margin: '400000000.00', persen: 1, hppBelumDiisi: true },
+    realisasi: {
+      adaTransaksi: false,
+      invoiceTanpaPpn: '0.00',
+      hppRealisasi: '0.00',
+      biaya: '0.00',
+      margin: null,
+      persen: null,
+    },
   },
 ];
 
@@ -269,6 +309,10 @@ describe('layar Proyek & Kategori', () => {
       'HPP proyek',
       'Margin (Rp)',
       'Margin (%)',
+      'Invoice bertag',
+      'HPP realisasi',
+      'Margin realisasi (Rp)',
+      'Margin realisasi (%)',
     ]);
     const leads = within(ringkas).getByText('Leads').closest('tr')!;
     expect(within(leads).getByText('1')).toBeInTheDocument();
@@ -401,6 +445,14 @@ describe('layar Proyek & Kategori', () => {
           ],
           hppTotal: '1500.50',
           margin: { margin: '399998499.50', persen: 0.999, hppBelumDiisi: false },
+          realisasi: {
+            adaTransaksi: false,
+            invoiceTanpaPpn: '0.00',
+            hppRealisasi: '0.00',
+            biaya: '0.00',
+            margin: null,
+            persen: null,
+          },
         },
       ],
     });
@@ -411,6 +463,34 @@ describe('layar Proyek & Kategori', () => {
     expect(within(dialog).getByLabelText('5-31100 Jan')).toHaveValue('1.500,50');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Simpan' }));
     expect(isi).toHaveBeenCalledWith('pr-1', 2027, [{ accountId: 'h-1', bulan: hpp }]);
+  });
+
+  it('margin realisasi: angka bila ada transaksi bertag, keterangan bila tidak (US-99)', async () => {
+    const dasar = await api.ambilProyek();
+    const realisasi = {
+      adaTransaksi: true,
+      invoiceTanpaPpn: '1000000.00',
+      hppRealisasi: '300000.00',
+      biaya: '1250000.00',
+      margin: '-250000.00',
+      persen: -0.25,
+    };
+    vi.spyOn(api, 'ambilProyek').mockResolvedValue({
+      ...dasar,
+      proyek: [
+        { ...P1, realisasi },
+        { ...P1, id: 'pr-2', code: '#B_C_D_2027', name: 'Kedua' },
+      ],
+      ringkasan: dasar.ringkasan.map((k) => (k.category === 'leads' ? { ...k, realisasi } : k)),
+    });
+    gambarLayar('proyek', profil());
+    const baris = (await screen.findByText(P1.code)).closest('tr')!;
+    expect(within(baris).getByText('1.000.000')).toBeInTheDocument();
+    expect(within(baris).getByText('300.000')).toBeInTheDocument();
+    expect(within(baris).getByText('-250.000')).toBeInTheDocument();
+    expect(within(baris).getByText('-25%')).toBeInTheDocument();
+    const kosong = screen.getByText('#B_C_D_2027').closest('tr')!;
+    expect(within(kosong).getByText('belum ada transaksi bertag')).toBeInTheDocument();
   });
 
   it('peran tanpa hak HPP proyek hanya melihat angkanya (US-93)', async () => {
@@ -433,6 +513,14 @@ describe('layar Proyek & Kategori', () => {
       hppTotal: '700000.00',
       hpp: [],
       margin: { margin: '300000.00', persen: 0.3, hppBelumDiisi: false },
+      realisasi: {
+        adaTransaksi: false,
+        invoiceTanpaPpn: '0.00',
+        hppRealisasi: '0.00',
+        biaya: '0.00',
+        margin: null,
+        persen: null,
+      },
     };
     vi.spyOn(api, 'ambilProyek').mockResolvedValue({
       ...dasar,
@@ -445,6 +533,14 @@ describe('layar Proyek & Kategori', () => {
               nilaiProyek: '1000000.00',
               hppProyek: '700000.00',
               margin: { margin: '300000.00', persen: 0.3, hppBelumDiisi: false },
+              realisasi: {
+                adaTransaksi: false,
+                invoiceTanpaPpn: '0.00',
+                hppRealisasi: '0.00',
+                biaya: '0.00',
+                margin: null,
+                persen: null,
+              },
             }
           : k,
       ),

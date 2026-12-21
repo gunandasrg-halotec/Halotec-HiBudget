@@ -20,6 +20,7 @@ import {
   bolehKemampuan,
   formatPersen,
   hitungMargin,
+  jumlahkanMarginRealisasi,
   JENIS_PROYEK,
   bersihkanBagianKode,
   isianRupiah,
@@ -39,6 +40,7 @@ import {
   petakanJenisProyek,
   tambahProyek,
   ubahKategoriProyek,
+  type MarginRealisasi,
   type RingkasanProyek,
 } from '../api';
 import {
@@ -102,6 +104,31 @@ function SelMargin({
       </td>
       <td className="text-right tabular-nums">
         {margin.persen === null ? '—' : formatPersen(margin.persen)}
+      </td>
+    </>
+  );
+}
+
+/** US-99 — empat sel realisasi: invoice bertag, HPP realisasi, margin (Rp) dan (%); RUL-38. */
+export function SelMarginRealisasi({ r }: { r: MarginRealisasi }) {
+  if (!r.adaTransaksi) {
+    return (
+      <td colSpan={4} className="text-center text-redup">
+        belum ada transaksi bertag
+      </td>
+    );
+  }
+  return (
+    <>
+      <td className="text-right tabular-nums">{rp(r.invoiceTanpaPpn)}</td>
+      <td className="text-right tabular-nums">{rp(r.hppRealisasi)}</td>
+      <td
+        className={`text-right tabular-nums ${r.margin !== null && Number(r.margin) < 0 ? 'text-bahaya' : ''}`}
+      >
+        {r.margin === null ? '—' : rp(r.margin)}
+      </td>
+      <td className="text-right tabular-nums">
+        {r.persen === null ? '—' : formatPersen(r.persen)}
       </td>
     </>
   );
@@ -288,6 +315,7 @@ export function HalamanProyek() {
   const ringkasan = data?.ringkasan ?? [];
   const jumlahNilai = ringkasan.reduce((s, r) => s + Number(r.nilaiProyek), 0);
   const jumlahHpp = ringkasan.reduce((s, r) => s + Number(r.hppProyek), 0);
+  const marginRealisasiTotal = jumlahkanMarginRealisasi(ringkasan.map((r) => r.realisasi));
   const marginTotal = hitungMargin(jumlahNilai.toFixed(2), jumlahHpp.toFixed(2));
   const totalProyekNilai = proyek.reduce((s, p) => s + Number(p.nilai), 0);
   const totalProyekHpp = proyek.reduce((s, p) => s + Number(p.hppTotal), 0);
@@ -342,6 +370,10 @@ export function HalamanProyek() {
                 <th className="text-right">HPP proyek</th>
                 <th className="text-right">Margin (Rp)</th>
                 <th className="text-right">Margin (%)</th>
+                <th className="text-right">Invoice bertag</th>
+                <th className="text-right">HPP realisasi</th>
+                <th className="text-right">Margin realisasi (Rp)</th>
+                <th className="text-right">Margin realisasi (%)</th>
               </tr>
             </thead>
             <tbody>
@@ -372,6 +404,13 @@ export function HalamanProyek() {
                   ) : (
                     <SelMargin margin={r.margin} />
                   )}
+                  {r.jumlahProyek === 0 ? (
+                    <td colSpan={4} className="text-center text-redup">
+                      —
+                    </td>
+                  ) : (
+                    <SelMarginRealisasi r={r.realisasi} />
+                  )}
                 </tr>
               ))}
               <tr className="jumlah">
@@ -382,6 +421,7 @@ export function HalamanProyek() {
                 <td className="text-right tabular-nums">{rp(jumlahNilai)}</td>
                 <td className="text-right tabular-nums">{jumlahHpp === 0 ? '—' : rp(jumlahHpp)}</td>
                 <SelMargin margin={marginTotal} />
+                <SelMarginRealisasi r={marginRealisasiTotal} />
               </tr>
             </tbody>
           </Tabel>
@@ -401,13 +441,17 @@ export function HalamanProyek() {
               <th className="text-right">HPP proyek {tahunIni ?? ''}</th>
               <th className="text-right">Margin (Rp)</th>
               <th className="text-right">Margin (%)</th>
+              <th className="text-right">Invoice bertag</th>
+              <th className="text-right">HPP realisasi</th>
+              <th className="text-right">Margin realisasi (Rp)</th>
+              <th className="text-right">Margin realisasi (%)</th>
               <th>Kategori penjualan {tahunIni ?? ''}</th>
             </tr>
           </thead>
           <tbody>
             {proyek.length === 0 ? (
               <tr>
-                <td colSpan={10}>Belum ada proyek pada tahun ini.</td>
+                <td colSpan={14}>Belum ada proyek pada tahun ini.</td>
               </tr>
             ) : (
               proyek.map((p) => (
@@ -459,6 +503,7 @@ export function HalamanProyek() {
                     )}
                   </td>
                   <SelMargin margin={p.margin} />
+                  <SelMarginRealisasi r={p.realisasi} />
                   <td>
                     <Pilihan
                       aria-label={`Kategori ${p.code}`}
@@ -487,6 +532,7 @@ export function HalamanProyek() {
                   {totalProyekHpp === 0 ? '—' : rp(totalProyekHpp)}
                 </td>
                 <SelMargin margin={marginProyekTotal} />
+                <SelMarginRealisasi r={marginRealisasiTotal} />
                 <td />
               </tr>
             ) : null}
@@ -497,7 +543,8 @@ export function HalamanProyek() {
         Mengubah kategori memindahkan <b>nilai proyek</b> dari kategori lama ke kategori baru pada
         akun yang sama, bulan per bulan. Total nilai proyek tidak berubah. Nilai proyek bukan
         target; Target Penjualan diisi Direktur di Anggaran Tahunan. Margin = nilai proyek − HPP
-        proyek (rencana, tanpa PPN). Perubahan tercatat di Log Audit.
+        proyek (rencana, tanpa PPN). Margin realisasi = invoice tanpa PPN − biaya pada transaksi
+        Jurnal yang diberi tag sama dengan kode proyek. Perubahan tercatat di Log Audit.
       </p>
 
       <Modal

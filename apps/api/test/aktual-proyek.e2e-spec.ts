@@ -168,4 +168,38 @@ describe('US-98 realisasi per proyek dari tag Jurnal', () => {
     gateway.gagalPada = null;
     expect(await l.prisma.aktualProyek.count()).toBe(1);
   });
+
+  it('US-99: daftar proyek memuat margin realisasi; proyek tanpa transaksi bertag tanpa margin', async () => {
+    const thn = await l.prisma.tahunAnggaran.findUniqueOrThrow({ where: { year: 2027 } });
+    const bsd = await l.prisma.proyek.findFirstOrThrow({ where: { client: 'Bsd' } });
+    await l.prisma.proyekTahun.create({
+      data: { projectId: bsd.id, fiscalYearId: thn.id, category: 'contracted' },
+    });
+    gateway.data.transaksiBertag = [
+      tx('penjualan', 1, '4-10000', 1_000, '#Bsd_BPA_Gerbang_2027'),
+      tx('biaya', 1, '5-10000', 300, '#Bsd_BPA_Gerbang_2027'),
+      tx('biaya', 2, '6-56000', 100, '#Bsd_BPA_Gerbang_2027'),
+    ];
+    await tarik();
+    const d = await proyekService.daftar(2027);
+    const p = d.proyek.find((x) => x.id === bsd.id)!;
+    expect(p.realisasi).toMatchObject({
+      adaTransaksi: true,
+      invoiceTanpaPpn: '1000.00',
+      hppRealisasi: '300.00',
+      biaya: '400.00',
+      margin: '600.00',
+      persen: 0.6,
+    });
+    const kat = d.ringkasan.find((k) => k.category === 'contracted')!;
+    expect(kat.realisasi.margin).toBe('600.00');
+    expect(d.ringkasan.find((k) => k.category === 'leads')!.realisasi.adaTransaksi).toBe(false);
+
+    // Tanpa transaksi bertag: tidak ada margin (bukan 100% palsu).
+    gateway.data.transaksiBertag = [];
+    await tarik();
+    const lagi = (await proyekService.daftar(2027)).proyek.find((x) => x.id === bsd.id)!;
+    expect(lagi.realisasi.adaTransaksi).toBe(false);
+    expect(lagi.realisasi.margin).toBeNull();
+  });
 });

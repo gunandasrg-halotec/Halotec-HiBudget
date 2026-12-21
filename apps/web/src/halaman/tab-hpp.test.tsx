@@ -78,6 +78,14 @@ function proyek(
     hppBulan: bulan(hppJan),
     hppTotal: hppJan,
     margin: { margin: '0.00', persen: null, hppBelumDiisi: !adaHpp },
+    realisasi: {
+      adaTransaksi: false,
+      invoiceTanpaPpn: '0.00',
+      hppRealisasi: '0.00',
+      biaya: '0.00',
+      margin: null,
+      persen: null,
+    },
   };
 }
 

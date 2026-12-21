@@ -57,6 +57,14 @@ function proyek(
     hppBulan: Array.from({ length: 12 }, () => '0.00'),
     hppTotal: '0.00',
     margin: { margin: jan, persen: null, hppBelumDiisi: true },
+    realisasi: {
+      adaTransaksi: false,
+      invoiceTanpaPpn: '0.00',
+      hppRealisasi: '0.00',
+      biaya: '0.00',
+      margin: null,
+      persen: null,
+    },
   };
 }
 

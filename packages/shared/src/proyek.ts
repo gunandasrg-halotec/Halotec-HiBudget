@@ -112,3 +112,55 @@ export function hitungMargin(nilaiProyek: string, hppProyek: string): MarginProy
 export function kurangiUang(a: string, b: string): string {
   return dariSen(keSen(a) - keSen(b));
 }
+
+/**
+ * US-99 / RUL-38 — margin realisasi satu proyek (atau kategori): `Σ invoice tanpa PPN − Σ biaya`
+ * bertag, persen `÷ Σ invoice tanpa PPN`.
+ *
+ * - `adaTransaksi` false → "belum ada transaksi bertag" (tidak ada margin).
+ * - `persen` `null` bila invoice nol (pembagi nol): biaya tanpa invoice tidak menjadi persen palsu.
+ */
+export interface MarginRealisasi {
+  adaTransaksi: boolean;
+  invoiceTanpaPpn: string;
+  /** Biaya bertag pada akun HPP (5-*). */
+  hppRealisasi: string;
+  /** Seluruh biaya bertag (HPP 5-* dan beban 6-*), pengurang pada margin. */
+  biaya: string;
+  margin: string | null;
+  persen: number | null;
+}
+
+export function hitungMarginRealisasi(m: {
+  adaTransaksi: boolean;
+  invoiceTanpaPpn: string;
+  hppRealisasi: string;
+  biaya: string;
+}): MarginRealisasi {
+  if (!m.adaTransaksi) return { ...m, margin: null, persen: null };
+  const inv = keSen(m.invoiceTanpaPpn);
+  const margin = inv - keSen(m.biaya);
+  return {
+    ...m,
+    margin: dariSen(margin),
+    persen: inv === BigInt(0) ? null : Number((margin * BigInt(10000)) / inv) / 10000,
+  };
+}
+
+/** Menjumlahkan beberapa `MarginRealisasi` (ringkasan kategori / total). */
+export function jumlahkanMarginRealisasi(daftar: readonly MarginRealisasi[]): MarginRealisasi {
+  let inv = BigInt(0);
+  let hpp = BigInt(0);
+  let biaya = BigInt(0);
+  for (const d of daftar) {
+    inv += keSen(d.invoiceTanpaPpn);
+    hpp += keSen(d.hppRealisasi);
+    biaya += keSen(d.biaya);
+  }
+  return hitungMarginRealisasi({
+    adaTransaksi: daftar.some((d) => d.adaTransaksi),
+    invoiceTanpaPpn: dariSen(inv),
+    hppRealisasi: dariSen(hpp),
+    biaya: dariSen(biaya),
+  });
+}

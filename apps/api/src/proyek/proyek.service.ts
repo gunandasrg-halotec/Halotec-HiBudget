@@ -17,6 +17,8 @@ import {
   KATEGORI_PENDAPATAN,
   akunHppProyek,
   hitungMargin,
+  jumlahkanMarginRealisasi,
+  type MarginRealisasi,
   type MarginProyek,
   NAMA_KATEGORI,
   JENIS_PROYEK,
@@ -24,6 +26,7 @@ import {
   tahunAktif,
   type KategoriPendapatan,
 } from '@hibudget/shared';
+import { BELUM_ADA_TRANSAKSI, muatMarginRealisasi } from '../realisasi/aktual-proyek.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { galat } from '../galat.js';
@@ -66,6 +69,8 @@ export interface RingkasanProyek {
   hppTotal: string;
   /** US-95 / RUL-36 — margin rencana (nilai proyek − HPP proyek). */
   margin: MarginProyek;
+  /** US-99 / RUL-38 — margin realisasi dari transaksi Jurnal bertag kode proyek. */
+  realisasi: MarginRealisasi;
 }
 
 /** Ringkasan per kategori (mockup `P.proyek`, FR-04a). */
@@ -77,6 +82,7 @@ export interface RingkasanKategori {
   /** US-95 — jumlah HPP proyek kategori itu dan margin rencananya. */
   hppProyek: string;
   margin: MarginProyek;
+  realisasi: MarginRealisasi;
 }
 
 export interface DaftarProyek {
@@ -139,6 +145,8 @@ export class ProyekService {
       orderBy: { proyek: { code: 'asc' } },
     });
     const dok = await dokumenTahun(this.prisma, tahun.id);
+    const aktual = await muatMarginRealisasi(this.prisma, tahun.year);
+    const realisasiProyek = (id: string) => aktual.get(id) ?? BELUM_ADA_TRANSAKSI;
     const nilaiKategori = Object.fromEntries(
       KATEGORI_PENDAPATAN.map((k) => [
         k,
@@ -159,6 +167,7 @@ export class ProyekService {
         nilaiProyek: nilaiProyek.toFixed(2),
         hppProyek: hppProyek.toFixed(2),
         margin: hitungMargin(nilaiProyek.toFixed(2), hppProyek.toFixed(2)),
+        realisasi: jumlahkanMarginRealisasi(milik.map((b) => realisasiProyek(b.projectId))),
       };
     });
     return {
@@ -204,6 +213,7 @@ export class ProyekService {
           hppBulan: hppBulan.map((v) => v.toFixed(2)),
           hppTotal,
           margin: hitungMargin(nilai, hppTotal),
+          realisasi: realisasiProyek(b.projectId),
         };
       }),
     };

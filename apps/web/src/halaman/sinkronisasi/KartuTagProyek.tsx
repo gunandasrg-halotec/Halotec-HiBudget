@@ -20,8 +20,7 @@ export function KartuTagProyek() {
       <IsiKartu>
         <p className="mb-2 text-sm text-redup">
           Realisasi per proyek dihitung dari tag transaksi di Jurnal yang sama persis dengan kode
-          proyek. Impor CSV tidak membawa tag, jadi data ini hanya diperbarui oleh sinkronisasi
-          MCP.
+          proyek. Impor CSV tidak membawa tag, jadi data ini hanya diperbarui oleh sinkronisasi MCP.
         </p>
         {isPending ? (
           <p>Memuat…</p>
