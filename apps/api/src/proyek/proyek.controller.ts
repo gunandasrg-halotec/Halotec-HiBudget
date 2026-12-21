@@ -5,7 +5,17 @@
  * proyek"), Direktur lewat Super User; hanya selama tahun anggarannya dapat disunting
  * (mockup `annualLocked`, SRS-S06).
  */
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common';
 import { peranAktor, type KategoriPendapatan, type KodePeran } from '@hibudget/shared';
 import { Butuh, ButuhKeadaan } from '../akses/dekorator.js';
 import { PenggunaSaatIni } from '../auth/publik.decorator.js';
@@ -13,6 +23,7 @@ import type { MuatanAkses } from '../auth/auth.service.js';
 import {
   DtoHppProyek,
   DtoNilaiProyek,
+  DtoPetaJenis,
   DtoSaringanProyek,
   DtoTambahProyek,
   DtoUbahKategori,
@@ -43,6 +54,23 @@ export class ProyekController {
     return this.proyek.daftar(q.year);
   }
 
+  /** US-97 — pemetaan jenis proyek → akun penjualan (konfigurasi). */
+  @Get('types')
+  @Butuh('lihat_anggaran')
+  jenis() {
+    return this.proyek.petaJenis();
+  }
+
+  @Put('types/:jenis')
+  @Butuh('kelola_master')
+  petakanJenis(
+    @Param('jenis') jenis: string,
+    @Body() b: DtoPetaJenis,
+    @PenggunaSaatIni() a: MuatanAkses,
+  ) {
+    return this.proyek.setPetaJenis(jenis, b.revenueAccountId, aktorDari(a));
+  }
+
   @Post()
   @Butuh('kelola_master')
   @ButuhKeadaan({ dokumen: 'tahun_anggaran', sumber: { dari: 'body', kunci: 'year' } })
@@ -52,9 +80,12 @@ export class ProyekController {
         bulan: b.bulan,
         hpp: b.hpp,
         year: b.year,
+        client: b.client,
+        projectType: b.projectType,
+        ...(b.tahun !== undefined ? { tahun: b.tahun } : {}),
         name: b.name,
         category: b.category as KategoriPendapatan,
-        revenueAccountId: b.revenueAccountId,
+        ...(b.revenueAccountId ? { revenueAccountId: b.revenueAccountId } : {}),
         jurnalProductName: b.jurnalProductName ?? null,
       },
       aktorDari(a),

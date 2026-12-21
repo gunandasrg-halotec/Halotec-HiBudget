@@ -99,6 +99,8 @@ describe('API-12/API-13 tab Pendapatan (FR-08, US-86)', () => {
     const amf = await masukSebagai(l, 'amf');
     const proyek = await minta(l, amf.kuki).post('projects', {
       year: 2027,
+      client: 'UJI',
+      projectType: 'Lainnya',
       name: 'Autogate Terminal K',
       category: 'contracted',
       revenueAccountId: autogate,

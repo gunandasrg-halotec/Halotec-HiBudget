@@ -20,18 +20,23 @@ import {
   bolehKemampuan,
   formatPersen,
   hitungMargin,
+  JENIS_PROYEK,
+  bersihkanBagianKode,
   isianRupiah,
   rupiahDariIsian,
+  susunKodeProyek,
   type KategoriPendapatan,
   type KodePeran,
 } from '@hibudget/shared';
 import {
   GalatApi,
   ambilAkun,
+  ambilJenisProyek,
   ambilProyek,
   ambilTahunAnggaran,
   isiHppProyek,
   isiNilaiProyek,
+  petakanJenisProyek,
   tambahProyek,
   ubahKategoriProyek,
   type RingkasanProyek,
@@ -62,6 +67,10 @@ function pesanGalat(e: unknown): string {
 }
 
 interface IsianProyek {
+  /** US-97 — bagian kode proyek; kode disusun otomatis dan ditampilkan hanya-baca. */
+  client: string;
+  projectType: string;
+  tahun: string;
   name: string;
   category: KategoriPendapatan;
   revenueAccountId: string;
@@ -140,6 +149,7 @@ export function HalamanProyek() {
     queryFn: () => ambilAkun({ section: 'pendapatan' }),
   });
 
+  const { data: petaJenis } = useQuery({ queryKey: ['jenis-proyek'], queryFn: ambilJenisProyek });
   const { data: akunCogs } = useQuery({
     queryKey: ['akun', 'hpp'],
     queryFn: () => ambilAkun({ section: 'hpp' }),
@@ -176,9 +186,10 @@ export function HalamanProyek() {
       bulan?: string[];
       hpp?: { accountId: string; bulan: string[] }[];
     }) => {
-      const { bulan: _abaikan, hpp: _hpp, ...dasar } = v.i;
+      const { bulan: _abaikan, hpp: _hpp, tahun, ...dasar } = v.i;
       return tambahProyek({
         ...dasar,
+        tahun: Number(tahun),
         year: tahunIni ?? 0,
         ...(v.bulan ? { bulan: v.bulan } : {}),
         ...(v.hpp && v.hpp.length > 0 ? { hpp: v.hpp } : {}),
@@ -247,11 +258,27 @@ export function HalamanProyek() {
     mutasiNilai.mutate({ id: nilaiProyek.p.id, bulan: bulan as string[] });
   };
 
+  const akunJenis = (jenis: string) =>
+    petaJenis?.jenis.find((j) => j.jenis === jenis)?.akun?.id ?? akun?.akun[0]?.id ?? '';
+
+  const mutasiPeta = useMutation({
+    mutationFn: (v: { jenis: string; akunId: string | null }) =>
+      petakanJenisProyek(v.jenis, v.akunId),
+    onSuccess: () => {
+      void klien.invalidateQueries({ queryKey: ['jenis-proyek'] });
+      tampilkan('Pemetaan jenis proyek disimpan');
+    },
+    onError: (e) => tampilkan(pesanGalat(e)),
+  });
+
   const bukaTambah = () =>
     setIsian({
+      client: '',
+      projectType: 'Autogate',
+      tahun: String(tahunIni ?? ''),
       name: '',
       category: 'leads',
-      revenueAccountId: akun?.akun[0]?.id ?? '',
+      revenueAccountId: akunJenis('Autogate'),
       jurnalProductName: '',
       bulan: BULAN_KOSONG(),
       hpp: [],
@@ -365,7 +392,7 @@ export function HalamanProyek() {
         <Tabel>
           <thead>
             <tr>
-              <th>Kode</th>
+              <th className="min-w-[170px]">Kode proyek (tag Jurnal)</th>
               <th>Proyek</th>
               <th>Mulai</th>
               <th>Produk di Jurnal</th>
@@ -385,7 +412,7 @@ export function HalamanProyek() {
             ) : (
               proyek.map((p) => (
                 <tr key={p.id}>
-                  <td className="font-mono text-xs text-[#5b6c82]">{p.code}</td>
+                  <td className="break-all font-mono text-xs text-[#5b6c82]">{p.code}</td>
                   <td>{p.name}</td>
                   <td>{p.startYear}</td>
                   <td>
@@ -502,6 +529,43 @@ export function HalamanProyek() {
         ) : null}
       </Modal>
 
+      {bolehUbah ? (
+        <section
+          aria-label="Pemetaan jenis proyek ke akun penjualan"
+          className="mt-4 rounded-kartu border border-garis bg-kartu p-3 shadow-kartu"
+        >
+          <h3 className="m-0 mb-1 text-sm font-bold">Jenis proyek → akun penjualan</h3>
+          <p className="m-0 mb-2 text-xs text-redup">
+            Jenis proyek menentukan akun penjualan proyek baru. Pemetaan ini konfigurasi dan dapat
+            diubah Asisten Manajer Finance.
+          </p>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            {JENIS_PROYEK.map((j) => (
+              <Bidang key={j} label={j}>
+                {(prop) => (
+                  <Pilihan
+                    {...prop}
+                    value={petaJenis?.jenis.find((x) => x.jenis === j)?.akun?.id ?? ''}
+                    disabled={mutasiPeta.isPending}
+                    onChange={(e) => {
+                      const v = e.currentTarget.value;
+                      mutasiPeta.mutate({ jenis: j, akunId: v === '' ? null : v });
+                    }}
+                  >
+                    <option value="">(belum diatur)</option>
+                    {(akun?.akun ?? []).map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.code} {a.name}
+                      </option>
+                    ))}
+                  </Pilihan>
+                )}
+              </Bidang>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
       {dialogHpp ? (
         <DialogHppProyek
           key={dialogHpp.id}
@@ -529,8 +593,16 @@ export function HalamanProyek() {
               disabled={mutasiTambah.isPending}
               onClick={() => {
                 if (!isian) return;
-                if (isian.name.trim() === '') {
+                if (bersihkanBagianKode(isian.client) === '') {
+                  setGalatIsian('Nama client wajib diisi');
+                  return;
+                }
+                if (bersihkanBagianKode(isian.name) === '') {
                   setGalatIsian('Nama proyek wajib diisi');
+                  return;
+                }
+                if (!/^\d{4}$/.test(isian.tahun.trim())) {
+                  setGalatIsian('Tahun pada kode proyek harus empat angka');
                   return;
                 }
                 const nilaiKosong = kosong(isian.bulan);
@@ -563,18 +635,94 @@ export function HalamanProyek() {
       >
         {isian ? (
           <div className="grid gap-3">
-            <Bidang label="Nama proyek" galat={galatIsian ?? undefined}>
+            {galatIsian ? <Catatan ragam="bahaya">{galatIsian}</Catatan> : null}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+              <Bidang label="Nama client *">
+                {(prop) => (
+                  <Isian
+                    {...prop}
+                    placeholder="mis. JICT"
+                    value={isian.client}
+                    onChange={(e) => {
+                      const client = e.currentTarget.value;
+                      setIsian({ ...isian, client });
+                    }}
+                  />
+                )}
+              </Bidang>
+              <Bidang label="Jenis proyek *">
+                {(prop) => (
+                  <Pilihan
+                    {...prop}
+                    value={isian.projectType}
+                    onChange={(e) => {
+                      const projectType = e.currentTarget.value;
+                      setIsian({
+                        ...isian,
+                        projectType,
+                        revenueAccountId: akunJenis(projectType),
+                      });
+                    }}
+                  >
+                    {JENIS_PROYEK.map((j) => (
+                      <option key={j} value={j}>
+                        {j}
+                      </option>
+                    ))}
+                  </Pilihan>
+                )}
+              </Bidang>
+              <Bidang label="Nama proyek *">
+                {(prop) => (
+                  <Isian
+                    {...prop}
+                    placeholder="mis. JAGS"
+                    value={isian.name}
+                    onChange={(e) => {
+                      const name = e.currentTarget.value;
+                      setIsian({ ...isian, name });
+                    }}
+                  />
+                )}
+              </Bidang>
+              <Bidang label="Tahun">
+                {(prop) => (
+                  <Isian
+                    {...prop}
+                    inputMode="numeric"
+                    value={isian.tahun}
+                    onChange={(e) => {
+                      const tahun = e.currentTarget.value;
+                      setIsian({ ...isian, tahun });
+                    }}
+                  />
+                )}
+              </Bidang>
+            </div>
+            <Bidang label="Kode proyek (otomatis, tag Jurnal)">
               {(prop) => (
                 <Isian
                   {...prop}
-                  value={isian.name}
-                  onChange={(e) => {
-                    const name = e.currentTarget.value;
-                    setIsian({ ...isian, name });
-                  }}
+                  readOnly
+                  className="bg-[#f3f6f5] font-mono text-xs"
+                  value={susunKodeProyek({
+                    client: isian.client,
+                    jenis: isian.projectType,
+                    nama: isian.name,
+                    tahun: isian.tahun,
+                  })}
                 />
               )}
             </Bidang>
+            <Catatan>
+              Kode disusun dari <b>Client, Jenis proyek, Nama proyek, dan Tahun</b> menjadi{' '}
+              <span className="font-mono">#Client_Jenis_Nama_Tahun</span> (mis.{' '}
+              <span className="font-mono">#JICT_Maintenance_JAGS_2027</span>; tiap bagian digabung
+              tanpa spasi dan tanda baca), mengikuti pola tag yang sudah dipakai Halotec di Jurnal,
+              dan dipakai sebagai <b>tag transaksi di Mekari Jurnal</b>. Invoice dan biaya proyek
+              yang diberi tag ini dapat dipisahkan per proyek dan ditarik kembali ke HiBudget. Kode
+              harus unik dan tidak diubah setelah dipakai di Jurnal.
+            </Catatan>
             <Bidang label={`Kategori penjualan ${tahunIni ?? ''}`}>
               {(prop) => (
                 <Pilihan

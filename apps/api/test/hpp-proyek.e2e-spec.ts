@@ -59,6 +59,8 @@ beforeAll(async () => {
   const amf = await masukSebagai(l, 'amf');
   const p = await minta(l, amf.kuki).post('projects', {
     year: 2027,
+    client: 'UJI',
+    projectType: 'Lainnya',
     name: 'Autogate Terminal K',
     category: 'leads',
     revenueAccountId: pendapatan,
@@ -189,6 +191,8 @@ describe('US-92 proyeksi HPP proyek', () => {
     const amf = await masukSebagai(l, 'amf');
     const res = await minta(l, amf.kuki).post('projects', {
       year: 2027,
+      client: 'UJI',
+      projectType: 'Lainnya',
       name: 'Proyek Baru',
       category: 'committed',
       revenueAccountId: pendapatan,

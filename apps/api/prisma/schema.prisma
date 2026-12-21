@@ -235,8 +235,13 @@ enum KategoriPendapatan {
 /// punya produk di Jurnal; tautannya diisi setelah kontrak terbit.
 model Proyek {
   id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// US-97 (K-59) — kode proyek `#Client_Jenis_Nama_Tahun`, juga tag transaksi di Mekari Jurnal.
+  /// Keunikan tanpa membedakan huruf besar-kecil dijaga indeks `project_code_lower_key`.
   code                  String   @unique
   name                  String
+  /// Nama client dan jenis proyek (bagian kode); kosong pada proyek lama bergaya `P-27-01`.
+  client                String?
+  projectType           String?  @map("project_type")
   startYear             Int      @map("start_year")
   jurnalProductId       String?  @map("jurnal_product_id")
   jurnalProductName     String?  @map("jurnal_product_name")
@@ -252,6 +257,18 @@ model Proyek {
   invoice        RealisasiInvoice[]
 
   @@map("project")
+}
+
+/// US-97 — pemetaan jenis proyek → akun penjualan (konfigurasi, bukan ditanam di kode).
+model JenisProyekAkun {
+  projectType      String   @id @map("project_type")
+  revenueAccountId String   @map("revenue_account_id") @db.Uuid
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedBy        String?  @map("updated_by") @db.Uuid
+
+  akunPendapatan Akun @relation(fields: [revenueAccountId], references: [id])
+
+  @@map("project_type_account")
 }
 
 /// ENT-08 — kategori proyek per tahun anggaran (FR-04, K-26).
@@ -602,6 +619,7 @@ model Akun {
   barisKasBulanan BarisKasBulanan[]
   hutang          HutangTerbuka[]
   biayaProyek     BarisBiayaProyek[]
+  jenisProyek     JenisProyekAkun[]
 
   @@index([groupCode])
   @@index([type])

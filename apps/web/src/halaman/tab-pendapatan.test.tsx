@@ -45,6 +45,8 @@ function proyek(
     id: `p-${code}`,
     code,
     name,
+    client: null,
+    projectType: null,
     startYear: 2027,
     jurnalProductName: null,
     akun: { id: 'a-1', code: '4-10000', name: 'Autogate System Sales' },

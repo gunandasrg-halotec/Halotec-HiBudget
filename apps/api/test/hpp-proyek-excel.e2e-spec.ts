@@ -84,6 +84,8 @@ beforeAll(async () => {
   ama = await masukSebagai(l, 'ama');
   const p = await minta(l, amf.kuki).post('projects', {
     year: 2027,
+    client: 'UJI',
+    projectType: 'Lainnya',
     name: 'Terminal K',
     category: 'contracted',
     revenueAccountId: id.jual,

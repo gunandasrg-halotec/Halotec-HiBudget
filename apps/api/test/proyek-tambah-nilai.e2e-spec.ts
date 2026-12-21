@@ -42,6 +42,8 @@ describe('US-89 tambah proyek dengan nilai', () => {
     const amf = await masukSebagai(l, 'amf');
     const r = await minta(l, amf.kuki).post('projects', {
       year: 2027,
+      client: 'UJI',
+      projectType: 'Lainnya',
       name: 'Tanpa Nilai',
       category: 'contracted',
       revenueAccountId: akun,
@@ -59,6 +61,8 @@ describe('US-89 tambah proyek dengan nilai', () => {
     const amf = await masukSebagai(l, 'amf');
     const r = await minta(l, amf.kuki).post('projects', {
       year: 2027,
+      client: 'UJI',
+      projectType: 'Lainnya',
       name: 'Dengan Nilai',
       category: 'contracted',
       revenueAccountId: akun,
@@ -79,6 +83,8 @@ describe('US-89 tambah proyek dengan nilai', () => {
     const sebelum = await l.prisma.barisAnggaranTahunan.count({ where: { annualBudgetId: dok } });
     const r = await minta(l, amf.kuki).post('projects', {
       year: 2027,
+      client: 'UJI',
+      projectType: 'Lainnya',
       name: 'Prospek',
       category: 'leads',
       revenueAccountId: akun,
@@ -92,7 +98,14 @@ describe('US-89 tambah proyek dengan nilai', () => {
 
   it('nilai negatif atau jumlah bulan salah ditolak', async () => {
     const amf = await masukSebagai(l, 'amf');
-    const dasar = { year: 2027, name: 'Salah', category: 'leads', revenueAccountId: akun };
+    const dasar = {
+      year: 2027,
+      client: 'UJI',
+      projectType: 'Lainnya',
+      name: 'Salah',
+      category: 'leads',
+      revenueAccountId: akun,
+    };
     const a = await minta(l, amf.kuki).post('projects', { ...dasar, bulan: bulan('-1', '0') });
     expect(a.status).toBe(400);
     const b = await minta(l, amf.kuki).post('projects', { ...dasar, bulan: ['1', '2'] });

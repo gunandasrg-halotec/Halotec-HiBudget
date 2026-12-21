@@ -44,6 +44,8 @@ beforeAll(async () => {
   await api.post('annual/2027/lines/add-account', { accountId: listrik });
   const p = await api.post('projects', {
     year: 2027,
+    client: 'UJI',
+    projectType: 'Lainnya',
     name: 'Autogate Terminal K',
     category: 'leads',
     revenueAccountId: autogate,

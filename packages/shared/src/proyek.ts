@@ -22,9 +22,41 @@ export const WARNA_KATEGORI: Record<KategoriPendapatan, string> = {
   leads: '#8795a8',
 };
 
-/** Kode proyek mengikuti mockup: `P-27-03` = proyek ketiga yang dimulai 2027. */
-export function kodeProyek(tahunMulai: number, urutan: number): string {
-  return `P-${String(tahunMulai % 100).padStart(2, '0')}-${String(urutan).padStart(2, '0')}`;
+/** Jenis proyek (US-97, mockup `JENIS`): bagian kedua kode proyek dan penentu akun penjualan. */
+export const JENIS_PROYEK = ['Autogate', 'BPA', 'Maintenance', 'M2M', 'Lainnya'] as const;
+export type JenisProyek = (typeof JENIS_PROYEK)[number];
+export const skemaJenisProyek = z.enum(JENIS_PROYEK);
+
+/** Satu bagian kode: huruf dan angka saja ("PT. Semen Padang" → "PTSemenPadang"), K-59. */
+export function bersihkanBagianKode(teks: string): string {
+  return teks
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^0-9A-Za-z]/g, '');
+}
+
+/**
+ * US-97 (K-59, FR-03a) — kode proyek `#Client_Jenis_Nama_Tahun`: tiap bagian dibersihkan menjadi
+ * huruf dan angka, bagian kosong dilewati, garis bawah satu-satunya pemisah. Nama proyek yang
+ * berawalan jenis proyek tidak mengulang jenis itu, dan keterangan dalam kurung dibuang
+ * (`Autogate Terminal 3 (fase 2)` → `Terminal3`).
+ */
+export function susunKodeProyek(bagian: {
+  client: string;
+  jenis: string;
+  nama: string;
+  tahun: string | number;
+}): string {
+  let nama = bagian.nama.replace(/\s*\(.*$/, '').trim();
+  const jenis = bagian.jenis.trim();
+  if (jenis) {
+    const lolos = jenis.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    nama = nama.replace(new RegExp(`^${lolos}[\\s_]+`, 'i'), '');
+  }
+  const bagianBersih = [bagian.client, jenis, nama, String(bagian.tahun)]
+    .map(bersihkanBagianKode)
+    .filter((b) => b !== '');
+  return `#${bagianBersih.join('_')}`;
 }
 
 /**

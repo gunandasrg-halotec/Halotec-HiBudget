@@ -10,6 +10,8 @@ const P1: RingkasanProyek = {
   id: 'pr-1',
   code: 'P-27-01',
   name: 'Autogate Terminal K',
+  client: null,
+  projectType: null,
   startYear: 2027,
   jurnalProductName: null,
   akun: { id: 'a-1', code: '4-40100', name: 'Pendapatan Jasa' },
@@ -105,6 +107,12 @@ beforeEach(() => {
       ],
     },
   });
+  vi.spyOn(api, 'ambilJenisProyek').mockResolvedValue({
+    jenis: [
+      { jenis: 'Autogate', akun: { id: 'a-1', code: '4-40100', name: 'Pendapatan Jasa' } },
+      { jenis: 'BPA', akun: null },
+    ],
+  });
   vi.spyOn(api, 'ambilAkun').mockImplementation(async (saringan) => ({
     sinkronTerakhir: null,
     akun:
@@ -154,16 +162,73 @@ describe('layar Proyek & Kategori', () => {
       .spyOn(api, 'tambahProyek')
       .mockResolvedValue({ ...P1, id: 'pr-2', code: 'P-27-02' });
     await userEvent.click(await screen.findByRole('button', { name: '+ Tambah proyek' }));
-    await userEvent.type(screen.getByLabelText('Nama proyek'), 'OOG Patimban');
+    await userEvent.type(screen.getByLabelText('Nama client *'), 'JICT');
+    await userEvent.type(screen.getByLabelText('Nama proyek *'), 'OOG Patimban');
     await userEvent.selectOptions(screen.getByLabelText('Kategori penjualan 2027'), 'committed');
     await userEvent.click(screen.getByRole('button', { name: 'Simpan' }));
     expect(tambah).toHaveBeenCalledWith({
+      client: 'JICT',
+      projectType: 'Autogate',
+      tahun: 2027,
       name: 'OOG Patimban',
       category: 'committed',
       revenueAccountId: 'a-1',
       jurnalProductName: '',
       year: 2027,
     });
+  });
+
+  it('kode proyek tersusun otomatis dan tampil hanya-baca saat mengetik (US-97)', async () => {
+    gambarLayar('proyek', profil());
+    await userEvent.click(await screen.findByRole('button', { name: '+ Tambah proyek' }));
+    const dialog = screen.getByRole('dialog');
+    await userEvent.type(within(dialog).getByLabelText('Nama client *'), 'PT. Semen Padang');
+    await userEvent.selectOptions(within(dialog).getByLabelText('Jenis proyek *'), 'Maintenance');
+    await userEvent.type(within(dialog).getByLabelText('Nama proyek *'), 'Terminal 3');
+    const kode = within(dialog).getByLabelText('Kode proyek (otomatis, tag Jurnal)');
+    expect(kode).toHaveAttribute('readonly');
+    expect(kode).toHaveValue('#PTSemenPadang_Maintenance_Terminal3_2027');
+    const tahun = within(dialog).getByLabelText('Tahun');
+    await userEvent.clear(tahun);
+    await userEvent.type(tahun, '2028');
+    expect(kode).toHaveValue('#PTSemenPadang_Maintenance_Terminal3_2028');
+  });
+
+  it('jenis proyek memilih akun penjualan dari pemetaan (US-97)', async () => {
+    gambarLayar('proyek', profil());
+    await userEvent.click(await screen.findByRole('button', { name: '+ Tambah proyek' }));
+    const dialog = screen.getByRole('dialog');
+    await userEvent.selectOptions(within(dialog).getByLabelText('Jenis proyek *'), 'Autogate');
+    expect(within(dialog).getByLabelText('Akun penjualan')).toHaveValue('a-1');
+  });
+
+  it('client atau nama kosong ditolak sebelum memanggil API (US-97)', async () => {
+    gambarLayar('proyek', profil());
+    const tambah = vi.spyOn(api, 'tambahProyek');
+    await userEvent.click(await screen.findByRole('button', { name: '+ Tambah proyek' }));
+    const dialog = screen.getByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Simpan' }));
+    expect(within(dialog).getByText('Nama client wajib diisi')).toBeInTheDocument();
+    await userEvent.type(within(dialog).getByLabelText('Nama client *'), 'JICT');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Simpan' }));
+    expect(within(dialog).getByText('Nama proyek wajib diisi')).toBeInTheDocument();
+    expect(tambah).not.toHaveBeenCalled();
+  });
+
+  it('kolom kode berjudul "Kode proyek (tag Jurnal)" (US-97)', async () => {
+    gambarLayar('proyek', profil());
+    expect(await screen.findByText('Kode proyek (tag Jurnal)')).toBeInTheDocument();
+  });
+
+  it('AMF memetakan jenis proyek ke akun penjualan (US-97)', async () => {
+    gambarLayar('proyek', profil());
+    const petakan = vi.spyOn(api, 'petakanJenisProyek').mockResolvedValue({ jenis: [] });
+    const peta = await screen.findByRole('region', {
+      name: 'Pemetaan jenis proyek ke akun penjualan',
+    });
+    await within(peta).findAllByRole('option', { name: /4-40100/ });
+    await userEvent.selectOptions(within(peta).getByLabelText('BPA'), 'a-1');
+    expect(petakan).toHaveBeenCalledWith('BPA', 'a-1');
   });
 
   it('GAF Manajer hanya melihat; kategori terkunci', async () => {
@@ -238,7 +303,8 @@ describe('layar Proyek & Kategori', () => {
       .mockResolvedValue({ ...P1, id: 'pr-2', code: 'P-27-02' });
     await userEvent.click(await screen.findByRole('button', { name: '+ Tambah proyek' }));
     const dialog = screen.getByRole('dialog');
-    await userEvent.type(within(dialog).getByLabelText('Nama proyek'), 'OOG Patimban');
+    await userEvent.type(within(dialog).getByLabelText('Nama client *'), 'JICT');
+    await userEvent.type(within(dialog).getByLabelText('Nama proyek *'), 'OOG Patimban');
     await userEvent.type(within(dialog).getByLabelText('Nilai proyek Mar'), '25.000.000');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Simpan' }));
     expect(tambah).toHaveBeenCalledWith(
@@ -257,7 +323,8 @@ describe('layar Proyek & Kategori', () => {
       .mockResolvedValue({ ...P1, id: 'pr-2', code: 'P-27-02' });
     await userEvent.click(await screen.findByRole('button', { name: '+ Tambah proyek' }));
     const dialog = screen.getByRole('dialog');
-    await userEvent.type(within(dialog).getByLabelText('Nama proyek'), 'OOG Patimban');
+    await userEvent.type(within(dialog).getByLabelText('Nama client *'), 'JICT');
+    await userEvent.type(within(dialog).getByLabelText('Nama proyek *'), 'OOG Patimban');
     await userEvent.type(within(dialog).getByLabelText('Nilai proyek Jan'), '1000000');
     await userEvent.click(within(dialog).getByRole('button', { name: '+ Tambah akun HPP' }));
     await userEvent.selectOptions(within(dialog).getByLabelText('Akun HPP 1'), 'h-1');
@@ -286,7 +353,8 @@ describe('layar Proyek & Kategori', () => {
     const tambah = vi.spyOn(api, 'tambahProyek');
     await userEvent.click(await screen.findByRole('button', { name: '+ Tambah proyek' }));
     const dialog = screen.getByRole('dialog');
-    await userEvent.type(within(dialog).getByLabelText('Nama proyek'), 'X Proyek');
+    await userEvent.type(within(dialog).getByLabelText('Nama client *'), 'JICT');
+    await userEvent.type(within(dialog).getByLabelText('Nama proyek *'), 'X Proyek');
     await userEvent.click(within(dialog).getByRole('button', { name: '+ Tambah akun HPP' }));
     await userEvent.type(within(dialog).getByLabelText('HPP 1 Jan'), '5');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Simpan' }));

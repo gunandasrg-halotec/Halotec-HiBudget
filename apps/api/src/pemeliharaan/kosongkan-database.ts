@@ -30,6 +30,7 @@ export const TABEL_DIPERTAHANKAN = [
   'cash_rule',
   'cash_rule_account',
   'csv_import_profile',
+  'project_type_account',
 ] as const;
 
 /** Riwayat tak-dapat-diubah; dipertahankan kecuali diminta. */

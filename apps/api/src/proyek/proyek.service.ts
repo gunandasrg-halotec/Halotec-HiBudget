@@ -5,7 +5,12 @@
  * sama dapat berstatus Leads pada 2027 dan Berkontrak pada 2028. Proyek tanpa produk Jurnal
  * diperbolehkan (K-16); tautannya diisi setelah kontrak terbit (BR-10).
  */
-import { Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
   BULAN_PENDEK,
@@ -14,7 +19,8 @@ import {
   hitungMargin,
   type MarginProyek,
   NAMA_KATEGORI,
-  kodeProyek,
+  JENIS_PROYEK,
+  susunKodeProyek,
   tahunAktif,
   type KategoriPendapatan,
 } from '@hibudget/shared';
@@ -44,6 +50,9 @@ export interface RingkasanProyek {
   id: string;
   code: string;
   name: string;
+  /** US-97 — bagian kode; kosong pada proyek lama bergaya `P-27-01`. */
+  client: string | null;
+  projectType: string | null;
   startYear: number;
   jurnalProductName: string | null;
   akun: { id: string; code: string; name: string };
@@ -179,6 +188,8 @@ export class ProyekService {
           id: b.proyek.id,
           code: b.proyek.code,
           name: b.proyek.name,
+          client: b.proyek.client,
+          projectType: b.proyek.projectType,
           startYear: b.proyek.startYear,
           jurnalProductName: b.proyek.jurnalProductName,
           akun: {
@@ -207,6 +218,86 @@ export class ProyekService {
     }
   }
 
+  /** Kode unik tanpa membedakan huruf besar-kecil (K-59); `kecuali` = proyek yang sedang diubah. */
+  private async pastikanKodeBebas(klien: Klien, kode: string, kecuali?: string): Promise<void> {
+    const ada = await klien.proyek.findFirst({
+      where: {
+        code: { equals: kode, mode: 'insensitive' },
+        ...(kecuali ? { id: { not: kecuali } } : {}),
+      },
+      select: { code: true, name: true },
+    });
+    if (ada) {
+      throw new ConflictException(
+        galat('ERR-03', `Kode proyek ${ada.code} sudah dipakai oleh proyek "${ada.name}".`),
+      );
+    }
+  }
+
+  private async akunDariJenis(klien: Klien, jenis: string): Promise<string> {
+    const peta = await klien.jenisProyekAkun.findUnique({ where: { projectType: jenis } });
+    if (!peta) {
+      throw new UnprocessableEntityException(
+        galat(
+          'ERR-04',
+          `Akun penjualan untuk jenis proyek ${jenis} belum diatur; pilih akun penjualan atau atur pemetaan jenis proyek.`,
+        ),
+      );
+    }
+    return peta.revenueAccountId;
+  }
+
+  /** US-97 — pemetaan jenis proyek → akun penjualan (kosong bila belum diatur). */
+  async petaJenis(): Promise<{
+    jenis: { jenis: string; akun: { id: string; code: string; name: string } | null }[];
+  }> {
+    const peta = await this.prisma.jenisProyekAkun.findMany({ include: { akunPendapatan: true } });
+    const per = new Map(peta.map((p) => [p.projectType, p.akunPendapatan]));
+    return {
+      jenis: JENIS_PROYEK.map((j) => {
+        const a = per.get(j);
+        return { jenis: j, akun: a ? { id: a.id, code: a.code, name: a.name } : null };
+      }),
+    };
+  }
+
+  async setPetaJenis(jenis: string, akunId: string | null, aktor: Aktor) {
+    if (!(JENIS_PROYEK as readonly string[]).includes(jenis)) {
+      throw new NotFoundException(galat('ERR-04', `Jenis proyek ${jenis} tidak dikenal.`));
+    }
+    await this.prisma.$transaction(async (trx) => {
+      const lama = await trx.jenisProyekAkun.findUnique({
+        where: { projectType: jenis },
+        include: { akunPendapatan: true },
+      });
+      if (akunId) await this.pastikanAkunPendapatan(trx, akunId);
+      const baru = akunId ? await trx.akun.findUniqueOrThrow({ where: { id: akunId } }) : null;
+      if (akunId) {
+        await trx.jenisProyekAkun.upsert({
+          where: { projectType: jenis },
+          create: { projectType: jenis, revenueAccountId: akunId, updatedBy: aktor.id },
+          update: { revenueAccountId: akunId, updatedBy: aktor.id },
+        });
+      } else if (lama) {
+        await trx.jenisProyekAkun.delete({ where: { projectType: jenis } });
+      }
+      await this.audit.catat(
+        {
+          actorUserId: aktor.id,
+          actorRole: aktor.peran,
+          action: 'proyek.jenis_dipetakan',
+          entity: 'project_type',
+          entityId: jenis,
+          summary: `Memetakan jenis proyek ${jenis} ke akun penjualan ${baru ? `${baru.code} ${baru.name}` : '(kosong)'}`,
+          before: { akun: lama?.akunPendapatan.code ?? null },
+          after: { akun: baru?.code ?? null },
+        },
+        trx,
+      );
+    });
+    return this.petaJenis();
+  }
+
   private async tahunWajib(klien: Klien, year: number) {
     const tahun = await klien.tahunAnggaran.findUnique({ where: { year } });
     if (!tahun) throw new NotFoundException(galat('ERR-04', `Tahun anggaran ${year} tidak ada.`));
@@ -216,9 +307,14 @@ export class ProyekService {
   async tambah(
     masukan: {
       year: number;
+      /** US-97 — bagian kode proyek (K-59). */
+      client: string;
+      projectType: string;
+      tahun?: number;
       name: string;
       category: KategoriPendapatan;
-      revenueAccountId: string;
+      /** Bawaan: akun dari pemetaan jenis proyek. */
+      revenueAccountId?: string;
       jurnalProductName?: string | null;
       /** US-89 — nilai proyek per bulan; kosong = 0. */
       bulan?: string[];
@@ -229,17 +325,27 @@ export class ProyekService {
   ): Promise<RingkasanProyek> {
     const id = await this.prisma.$transaction(async (trx) => {
       const tahun = await this.tahunWajib(trx, masukan.year);
-      await this.pastikanAkunPendapatan(trx, masukan.revenueAccountId);
+      const akunId =
+        masukan.revenueAccountId ?? (await this.akunDariJenis(trx, masukan.projectType));
+      await this.pastikanAkunPendapatan(trx, akunId);
 
-      const awalan = kodeProyek(masukan.year, 0).slice(0, -2);
-      const sudah = await trx.proyek.count({ where: { code: { startsWith: awalan } } });
+      const startYear = masukan.tahun ?? masukan.year;
+      const kode = susunKodeProyek({
+        client: masukan.client,
+        jenis: masukan.projectType,
+        nama: masukan.name,
+        tahun: startYear,
+      });
+      await this.pastikanKodeBebas(trx, kode);
       const proyek = await trx.proyek.create({
         data: {
-          code: kodeProyek(masukan.year, sudah + 1),
+          code: kode,
           name: masukan.name,
-          startYear: masukan.year,
+          client: masukan.client,
+          projectType: masukan.projectType,
+          startYear,
           jurnalProductName: masukan.jurnalProductName ?? null,
-          revenueAccountId: masukan.revenueAccountId,
+          revenueAccountId: akunId,
           createdBy: aktor.id,
           updatedBy: aktor.id,
           perTahun: {
@@ -291,7 +397,14 @@ export class ProyekService {
 
   async ubah(
     id: string,
-    perubahan: { name?: string; revenueAccountId?: string; jurnalProductName?: string | null },
+    perubahan: {
+      name?: string;
+      client?: string;
+      projectType?: string;
+      tahun?: number;
+      revenueAccountId?: string;
+      jurnalProductName?: string | null;
+    },
     aktor: Aktor,
   ): Promise<RingkasanProyek> {
     const lama = await this.prisma.proyek.findUnique({ where: { id } });
@@ -300,9 +413,26 @@ export class ProyekService {
     await this.prisma.$transaction(async (trx) => {
       if (perubahan.revenueAccountId)
         await this.pastikanAkunPendapatan(trx, perubahan.revenueAccountId);
+      // US-97: kode disusun ulang dari client, jenis, nama, dan tahun; proyek lama tanpa client/
+      // jenis tetap berkode lama sampai keduanya dilengkapi.
+      const client = perubahan.client ?? lama.client;
+      const projectType = perubahan.projectType ?? lama.projectType;
+      const nama = perubahan.name ?? lama.name;
+      const tahunMulai = perubahan.tahun ?? lama.startYear;
+      const kodeBaru =
+        client && projectType
+          ? susunKodeProyek({ client, jenis: projectType, nama, tahun: tahunMulai })
+          : lama.code;
+      if (kodeBaru !== lama.code) {
+        await this.pastikanKodeBebas(trx, kodeBaru, id);
+      }
       const baru = await trx.proyek.update({
         where: { id },
         data: {
+          code: kodeBaru,
+          ...(perubahan.client !== undefined ? { client: perubahan.client } : {}),
+          ...(perubahan.projectType !== undefined ? { projectType: perubahan.projectType } : {}),
+          ...(perubahan.tahun !== undefined ? { startYear: perubahan.tahun } : {}),
           ...(perubahan.name !== undefined ? { name: perubahan.name } : {}),
           ...(perubahan.revenueAccountId ? { revenueAccountId: perubahan.revenueAccountId } : {}),
           ...(perubahan.jurnalProductName !== undefined
@@ -320,11 +450,13 @@ export class ProyekService {
           entityId: id,
           summary: `Mengubah proyek ${baru.code} ${baru.name}`,
           before: {
+            code: lama.code,
             name: lama.name,
             revenueAccountId: lama.revenueAccountId,
             jurnalProductName: lama.jurnalProductName,
           },
           after: {
+            code: baru.code,
             name: baru.name,
             revenueAccountId: baru.revenueAccountId,
             jurnalProductName: baru.jurnalProductName,

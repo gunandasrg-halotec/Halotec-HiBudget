@@ -78,6 +78,8 @@ beforeAll(async () => {
   idProyek = (
     await api.post('projects', {
       year: 2027,
+      client: 'UJI',
+      projectType: 'Lainnya',
       name: 'Autogate Terminal K',
       category: 'leads',
       revenueAccountId: autogate,

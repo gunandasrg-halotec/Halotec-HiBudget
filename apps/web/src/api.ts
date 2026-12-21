@@ -425,8 +425,11 @@ export interface MarginProyek {
 
 export interface RingkasanProyek {
   id: string;
+  /** US-97 — kode proyek `#Client_Jenis_Nama_Tahun`, juga tag transaksi di Jurnal (K-59). */
   code: string;
   name: string;
+  client: string | null;
+  projectType: string | null;
   startYear: number;
   jurnalProductName: string | null;
   akun: { id: string; code: string; name: string };
@@ -504,8 +507,31 @@ export function ambilProyek(year?: number): Promise<DaftarProyek> {
   return panggil<DaftarProyek>(`/projects${year ? `?year=${year}` : ''}`);
 }
 
+/** US-97 — pemetaan jenis proyek → akun penjualan. */
+export interface PetaJenisProyek {
+  jenis: { jenis: string; akun: { id: string; code: string; name: string } | null }[];
+}
+
+export function ambilJenisProyek(): Promise<PetaJenisProyek> {
+  return panggil<PetaJenisProyek>('/projects/types');
+}
+
+export function petakanJenisProyek(
+  jenis: string,
+  revenueAccountId: string | null,
+): Promise<PetaJenisProyek> {
+  return panggil<PetaJenisProyek>(`/projects/types/${encodeURIComponent(jenis)}`, {
+    method: 'PUT',
+    body: JSON.stringify({ revenueAccountId }),
+  });
+}
+
 export function tambahProyek(badan: {
   year: number;
+  /** US-97 — bagian kode proyek. */
+  client: string;
+  projectType: string;
+  tahun?: number;
   name: string;
   category: KategoriPendapatan;
   revenueAccountId: string;
