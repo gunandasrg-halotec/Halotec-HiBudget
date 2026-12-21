@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HiBudget — Mockup v1.0</title>
 <!--
-  HiBudget — Mockup normatif v1.0 rev. 4 (USULAN, menunggu persetujuan pemilik produk; rev. 4: kartu dan grafik Siklus Kas di Dasbor, serta layar Laporan Berkala (keduanya menunggu persetujuan); serapan dari penjualan tanpa PPN (K-54), istilah Target Penjualan (tanpa PPN) / Penjualan (invoice, termasuk PPN) / Penerimaan Kas menggantikan Anggaran Pendapatan / Pendapatan / Omzet (K-51), potret piutang-hutang 31 Desember (K-52), angka uang tampil utuh dalam Rupiah (K-50), tombol Impor COA dari Jurnal pada Daftar Akun, catatan realisasi per baris kas mingguan, dan teks sumber MCP diselaraskan dengan hasil Sprint 12; rev. 3: desain baru layar akses (K-44); rev. 2: kode acuan tidak ditampilkan (K-42), layar Masuk dan Aktivasi/Setel ulang dengan lihat/sembunyikan kata sandi (K-43); rev. 1 menutup celah yang muncul saat pembangunan Sprint 1–9: pemilih tahun anggaran, lonceng notifikasi, pemetaan produk Jurnal → proyek, ekspor lembar kas mingguan) · tema visual: palet logo PT Halotec Indonesia (merah #D52B39, abu-abu arang #3a3b40, putih) · acuan PRD_HiBudget_v1.0.md dan SRS_HiBudget_v1.0.md.
+  HiBudget — Mockup normatif v1.0 rev. 7 (USULAN, menunggu persetujuan pemilik produk; rev. 7: Sprint 15 — HPP disusun per proyek × akun HPP × bulan saat proyek didaftarkan, HPP umum tetap manual, Leads tidak diproyeksikan, margin per proyek; rev. 6: Sprint 14 — Target Penjualan satu nilai dari Direktur, nilai proyek terpisah, pencapaian bertingkat, Penerimaan Kas tiga angka, invoice terhadap nilai proyek, Salin dari tahun lalu dihapus, acuan PRD rev. 19 dan SRS rev. 20; rev. 5: keadaan "PPN belum terisi" pada layar Penjualan (menunggu Q-41), acuan PRD rev. 18 dan SRS rev. 19, label kaki diperbarui; rev. 4: kartu dan grafik Siklus Kas di Dasbor, serta layar Laporan Berkala (keduanya menunggu persetujuan); serapan dari penjualan tanpa PPN (K-54), istilah Target Penjualan (tanpa PPN) / Penjualan (invoice, termasuk PPN) / Penerimaan Kas menggantikan Anggaran Pendapatan / Pendapatan / Omzet (K-51), potret piutang-hutang 31 Desember (K-52), angka uang tampil utuh dalam Rupiah (K-50), tombol Impor COA dari Jurnal pada Daftar Akun, catatan realisasi per baris kas mingguan, dan teks sumber MCP diselaraskan dengan hasil Sprint 12; rev. 3: desain baru layar akses (K-44); rev. 2: kode acuan tidak ditampilkan (K-42), layar Masuk dan Aktivasi/Setel ulang dengan lihat/sembunyikan kata sandi (K-43); rev. 1 menutup celah yang muncul saat pembangunan Sprint 1–9: pemilih tahun anggaran, lonceng notifikasi, pemetaan produk Jurnal → proyek, ekspor lembar kas mingguan) · tema visual: palet logo PT Halotec Indonesia (merah #D52B39, abu-abu arang #3a3b40, putih) · acuan PRD_HiBudget_v1.0.md dan SRS_HiBudget_v1.0.md.
   Berkas HTML mandiri, tanpa dependensi luar. Semua angka adalah DATA ILUSTRASI.
   Panel "Demo" di atas bukan bagian aplikasi: dipakai untuk berganti peran, skenario data, dan status MCP Jurnal.
   Kode FR-/BR- tiap layar tercatat di sumber (argumen head()) untuk penelusuran, tidak ditampilkan (K-42).
@@ -97,6 +97,7 @@ tr.sec td{background:var(--navy);color:#e8f4ff;font-weight:700;letter-spacing:.0
 tr.tot td{background:#f1f5fb;font-weight:700} tr.tot td.st1,tr.tot td.st2{background:#f1f5fb}
 tr.hi td{background:#fff8e8} tr.hi td.st1,tr.hi td.st2{background:#fff8e8}
 tr.lock td{color:#8a9490}
+input.num{text-align:right;font-variant-numeric:tabular-nums}
 td.cell input{width:118px;text-align:right;border:1px solid transparent;background:#f3f7fd;border-radius:5px;padding:3px 5px;font-variant-numeric:tabular-nums}
 td.cell input:hover{border-color:var(--line)} td.cell input:focus{outline:2px solid var(--brand);background:#fff}
 td.cell input[disabled]{background:transparent;color:#59635f}
@@ -109,6 +110,29 @@ td.cell input[disabled]{background:transparent;color:#59635f}
 .fl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
 .fl select,.fl input,.f select,.f input,.f textarea{border:1px solid var(--line);border-radius:7px;padding:6px 9px;background:#fff}
 .f{display:grid;gap:10px}.f label{display:grid;gap:4px;font-weight:600;font-size:12px;color:#4a5753}
+.f3{display:grid;gap:12px;grid-template-columns:.9fr 1.7fr 1.1fr 1.3fr;align-items:start}
+.f3 label{display:grid;gap:4px;font-weight:600;font-size:12px;color:#4a5753;min-width:0}
+.f3 input,.f3 select{min-width:0;width:100%}
+.mg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 10px}
+.mg label{display:grid;gap:3px;font-weight:600;font-size:11px;color:#6b7a75;min-width:0}
+.mg input{text-align:right;padding:6px 8px;min-width:0;width:100%}
+.msec{margin-top:14px;padding-top:12px;border-top:1px solid var(--line2)}
+.msec h4{margin:0 0 2px;font-size:13px}.msec .hint{font-size:11px;color:#6b7a75;margin-bottom:10px}
+.mtot{display:flex;justify-content:flex-end;gap:8px;align-items:baseline;margin-top:10px;font-size:12px;color:#4a5753}
+.mtot b{font-size:14px}
+.ptbl{border-collapse:collapse;font-size:11px;width:auto}
+.ptbl th{font-weight:600;padding:0 3px 6px;text-align:center;font-size:10px;background:transparent;color:#6b7a75;border:0;text-transform:uppercase;letter-spacing:.04em;position:static}
+.ptbl th:first-child{text-align:left}
+.ptbl td{padding:2px;vertical-align:middle;border:0;background:transparent}
+.ptbl input{width:69px;text-align:right;padding:5px 4px;font-size:10px}
+.ptbl select{width:146px;font-size:10px;padding:5px 4px}
+.ptbl th:last-child,.ptbl td:last-child{width:24px}
+.ptbl .lbl{font-weight:600;font-size:12px;white-space:nowrap;color:#4a5753}
+.ptbl .tot{text-align:right;font-weight:700;font-size:12px;white-space:nowrap;padding-left:10px}
+.ptbl tr.sep td{border-top:1px solid var(--line2);height:8px;padding:0}
+.ptbl tr.res td{padding-top:8px}
+.hbdel{color:var(--bad);font-size:12px;padding:0 4px}
+@media(max-width:700px){.f3{grid-template-columns:1fr}.mg{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .tl{list-style:none;margin:0;padding:0}.tl li{position:relative;padding:0 0 14px 24px}.tl li:before{content:"";position:absolute;left:5px;top:5px;width:11px;height:11px;border-radius:50%;background:#c3cedd}
 .tl li:after{content:"";position:absolute;left:10px;top:18px;bottom:-2px;width:1px;background:var(--line)}.tl li:last-child:after{display:none}
 .tl li.done:before{background:var(--ok)}.tl li.cur:before{background:#e09a1f;box-shadow:0 0 0 4px #ffe8bd}.tl li.rej:before{background:var(--bad)}
@@ -301,6 +325,15 @@ const LEAVES=[]; Object.keys(G).forEach(s=>G[s].forEach(g=>g.l.forEach(x=>LEAVES
 const CAPEX0=[
  ['Server & storage pusat data','Hardware',{2:150}],['Laptop karyawan (10 unit)','Peralatan kantor',{1:150}],
  ['Kendaraan operasional','Kendaraan',{5:450}],['Peralatan uji & kalibrasi','Peralatan teknis',{3:200}],['Renovasi kantor Jakarta','Bangunan & sarana',{8:300}]];
+const CLI={'P-24-01':'Pelindo','P-24-02':'JICT','P-25-01':'JAGS','P-25-04':'Pelindo','P-27-01':'JICT','P-27-02':'Pelindo','P-27-03':'JAGS','P-27-04':'JICT','P-27-05':'Angkasa Pura','P-27-06':'JICT','P-27-07':'Pelabuhan Panjang','P-27-08':'KSOP Belawan','P-27-09':'JAGS'};
+const JENIS=['Autogate','BPA','Maintenance','M2M','Lainnya'];
+const AKJ={Autogate:'4-10000',BPA:'4-20000',Maintenance:'4-30000'};
+/* Kode proyek = tag transaksi Mekari Jurnal: #Client_Jenis_Nama_Tahun (mengikuti pola tag yang sudah dipakai Halotec, mis. #Autogate_Grobogan.2026) */
+const nmPendek=n=>String(n||'').replace(/\s*\(.*$/,'').trim();
+/* tiap bagian digabung tanpa spasi: 'PT. Semen Padang' → 'PTSemenPadang'; garis bawah hanya memisah Client, Jenis, Nama, Tahun */
+const bersihTag=x=>String(x||'').replace(/[^0-9A-Za-z]/g,'');
+function kodeProyek(cl,jk,n,y){let nm=nmPendek(n);if(jk)nm=nm.replace(new RegExp('^'+jk+'[\\s_]+','i'),'');
+  return '#'+[cl,jk,nm,y].map(bersihTag).filter(Boolean).join('_')}
 const PROJ0=[
  ['P-24-01','Autogate Terminal A (kontrak multi-tahun)','Autogate Terminal A','Autogate','co','2024'],
  ['P-24-02','Sistem BPA Gudang B','BPA Gudang B','BPA','co','2024'],
@@ -324,7 +357,7 @@ const fj=n=>Math.round((n||0)*1e6).toLocaleString('id-ID');
 const PPN=0.11,dpp=v=>v==null?v:v/(1+PPN);
 const fd=n=>(n||0).toLocaleString('id-ID',{minimumFractionDigits:1,maximumFractionDigits:1});   // bukan uang (mis. hari)
 const rpIn=v=>Math.round((v||0)*1e6);      // nilai isian (Rupiah utuh) dari data juta
-const inRp=v=>(parseFloat(v)||0)/1e6;      // isian Rupiah utuh -> juta
+const inRp=v=>(parseFloat(String(v==null?'':v).replace(/\./g,'').replace(/,/g,'.'))||0)/1e6;  // isian Rupiah berformat #.### -> juta
 const f0=n=>Math.round(n||0).toLocaleString('id-ID');
 const fRp=j=>Math.round((j||0)*1e6).toLocaleString('id-ID');
 const fp=x=>(x*100).toLocaleString('id-ID',{maximumFractionDigits:1})+'%';
@@ -334,17 +367,45 @@ const $=(s,r=document)=>r.querySelector(s);
 /* ===== State ===== */
 const S={role:'amf',page:'dasbor',tab:{},sc:'A',mcp:true,month:0,sel:null,
   bud:{},rev:{},capex:[],proj:[],kas:{},kasEdit:{},kasManual:{},rules:{},log:[],annual:{status:'draf',mk:false,dir:false,note:''},real:false,syncAt:'—',today:'12 Des 2026'};
+/* Sprint 15 (usulan): HPP per proyek × akun HPP × bulan. S.hppU = HPP umum (manual); p.h = HPP proyek; S.bud[akun HPP] = umum + proyeksi (tanpa Leads) */
+const HPPL=()=>LEAVES.filter(l=>l.sec==='hpp');
+const hppUmumAkun=l=>l.g==='5-40000';
+const hppEligible=()=>HPPL().filter(l=>!hppUmumAkun(l));
+const hppProjArr=p=>Object.values(p.h||{}).reduce((s,a)=>addA(s,a),zero());
+const rpParse=v=>Number(String(v).replace(/\./g,'').replace(/,/g,'.')||0)/1e6;
+function rebuildRev(){REV.forEach(a=>KATS.forEach(k=>{S.rev[a.c][k]=k==='ld'?zero():S.proj.filter(p=>p.akun===a.c&&p.kat===k).reduce((s,p)=>addA(s,p.m||zero()),zero())}))}
+function rebuildHpp(){HPPL().forEach(l=>{S.bud[l.c]=addA(S.hppU[l.c],S.proj.filter(p=>p.kat!=='ld').reduce((s,p)=>addA(s,(p.h&&p.h[l.c])||zero()),zero()))})}
+const hppProyekTot=()=>S.proj.filter(p=>p.kat!=='ld').reduce((s,p)=>addA(s,hppProjArr(p)),zero());
+/* Sprint 14 (K-55, K-56): Target Penjualan satu nilai per tahun (jt Rp, tanpa PPN), diisi Direktur. null = belum diisi */
+const canSetTarget=()=>!annualLocked()&&(R()==='dir'||isSuper());
+const canEditNilaiProyek=()=>!annualLocked()&&(R()==='amf'||R()==='mk'||R()==='dir'||isSuper());
+const nilaiKat=k=>S.proj.filter(p=>p.kat===k).reduce((s,p)=>s+sum(p.m||zero()),0);
+function pencapaian(){const T=S.target,a=nilaiKat('co')+nilaiKat('kt'),b=a+nilaiKat('cm'),c=b+nilaiKat('ld');
+  return[['a','Carry Over + Berkontrak',a],['b','+ Committed Work (angka utama)',b],['c','+ Leads (potensi, tidak dipakai di angka lain)',c]].map(x=>({id:x[0],n:x[1],v:x[2],pct:T?x[2]/T:null,sisa:T?T-x[2]:null}))}
+function blokPencapaian(){const T=S.target;
+  return`<div class="card" style="margin-bottom:12px"><h3>Pencapaian nilai proyek terhadap Target Penjualan ${S.yr}</h3><div class="cb">${T?'':'<div class="note warn" style="margin-bottom:8px"><b>Target belum diisi.</b> Persen dan sisa tampil “—” sampai Direktur mengisi Target Penjualan.</div>'}
+  <div class="tw" style="border:0;max-height:none"><table><thead><tr><th>Tingkat</th><th class="n">Nilai proyek (Rp)</th><th class="n">% thd target</th><th class="n">Sisa thd target (Rp)</th></tr></thead><tbody>${pencapaian().map(r=>`<tr${r.id==='b'?' class="tot"':''}><td>${r.id==='c'?'<span class="chip info">potensi</span> ':''}(${r.id}) ${r.n}</td><td class="n">${fj(r.v)}</td><td class="n">${r.pct==null?'—':fp(r.pct)}</td><td class="n">${r.sisa==null?'—':fj(r.sisa)}</td></tr>`).join('')}</tbody></table></div>
+  <div class="sticky-note" style="margin-top:6px">Nilai proyek tanpa PPN. Leads tidak dihitung sebagai pencapaian dan tidak masuk rencana Laba Rugi maupun Anggaran Kas.</div></div></div>`}
 function initData(){
   S.bud={};LEAVES.forEach(l=>S.bud[l.c]=W[l.w].map(w=>r1(l.ann*w)));
   S.rev={};REV.forEach(a=>{S.rev[a.c]={};KATS.forEach(k=>S.rev[a.c][k]=W[k].map(w=>r1((a.v[k]||0)*w)))});
   S.capex=CAPEX0.map((c,i)=>({id:'A-'+(i+1),n:c[0],k:c[1],m:Array.from({length:12},(_,j)=>c[2][j]||0)}));
-  S.proj=PROJ0.map(p=>({c:p[0],n:p[1],jr:p[2],jk:p[3],kat:p[4],y:p[5]}));
+  S.proj=PROJ0.map(p=>({id:p[0],cl:CLI[p[0]]||'Klien',n:p[1],jr:p[2],jk:p[3],kat:p[4],y:p[5]}));
+  S.proj.forEach(p=>p.c=kodeProyek(p.cl,p.jk,p.n,p.y));
   /* Alokasi nilai target penjualan ke tiap proyek (K-26): dipakai saat proyek berpindah kategori */
-  const AK={Autogate:'4-10000',BPA:'4-20000',Maintenance:'4-30000'};
-  S.proj.forEach(p=>{p.akun=AK[p.jk]||'4-40000';p.w=.5+hash(p.c)});
+  S.proj.forEach(p=>{p.akun=AKJ[p.jk]||'4-40000';p.w=.5+hash(p.id)});
   REV.forEach(a=>KATS.forEach(k=>{const ps=S.proj.filter(p=>p.akun===a.c&&p.kat===k);const tw=ps.reduce((s,p)=>s+p.w,0)||1;
     ps.forEach(p=>p.m=S.rev[a.c][k].map(v=>r1(v*p.w/tw)))}));
   S.proj.forEach(p=>{if(!p.m)p.m=zero()});
+  /* HPP demo: tiap akun HPP dipecah 70% ke proyek (proporsional nilai proyek bulan itu) dan 30% HPP umum (biaya bersama); PPh seluruhnya HPP umum */
+  S.hppU={};{const old={};HPPL().forEach(l=>old[l.c]=S.bud[l.c].slice());
+    const tm=MONTHS.map((_,m)=>S.proj.reduce((x,p)=>x+p.m[m],0));S.proj.forEach(p=>p.h={});
+    HPPL().forEach(l=>{S.hppU[l.c]=old[l.c].slice();if(hppUmumAkun(l))return;S.hppU[l.c]=zero();S.proj.forEach(p=>p.h[l.c]=zero());
+      for(let m=0;m<12;m++){const o=old[l.c][m];if(!tm[m]||!o){S.hppU[l.c][m]=o;continue}
+        S.hppU[l.c][m]=r1(o*.3);S.proj.forEach(p=>{p.h[l.c][m]=r1(o*.7*p.m[m]/tm[m])})}});
+    S.proj.forEach(p=>{HPPL().forEach(l=>{if(p.h[l.c]&&!sum(p.h[l.c]))delete p.h[l.c]})})}
+  rebuildRev();rebuildHpp();
+  S.target=Math.round((nilaiKat('co')+nilaiKat('kt')+nilaiKat('cm'))*1.12/1000)*1000;
   S.kas={};for(let i=0;i<12;i++)S.kas[i]={status:'draf',mk:false,dir:false,note:''};
   S.kasEdit={};S.kasManual={};S.log=[];
   S.ruleItems=KAS_RULES.map(r=>({id:r.id,label:r.label,pre:r.pre.slice(),fixed:r.id==='capex'}));
@@ -628,9 +689,9 @@ P.dasbor=()=>{
   const hBY=sum(hB),oBY=sum(oB),hRY=sum(hR),oRY=sum(oR);
   const capB=sum(idxB.map(m=>capexM(m))),capR=r1(sum(idxR.map(m=>capexM(m)*(.9+hash('cx'+m)*.15))));
   const row1=`<div class="grid g4">
-    ${kpi('Target penjualan',fRp(bY),`${perL.split(' (')[0]} · ${chip(aw.status)}`)}
-    ${kpi('<b>Penjualan</b> — invoice termasuk PPN',hasP?fRp(iY):dash,hasP?`${fp(dpp(iY)/bY)} dari target (penjualan tanpa PPN ${fRp(dpp(iY))}) · PPN ${fRp(iY-dpp(iY))} · invoice yang terbit pada periode ini`:'Belum ada realisasi',hasP?bar(dpp(iY)/bY,cl(dpp(iY)/bY)):'')}
-    ${kpi('<b>Penerimaan Kas</b>',hasP?fRp(kY):dash,hasP?`Pembayaran invoice <b>tahun lalu</b> ${fRp(kPrev)} · invoice <b>tahun ini</b> ${fRp(kCur)}`:'Belum ada realisasi',hasP?`<div class="bar" style="margin-top:6px;display:flex;overflow:hidden"><i style="width:${kY?kPrev/kY*100:0}%;background:#8795a8"></i><i style="width:${kY?kCur/kY*100:0}%;background:var(--brand)"></i></div><div class="sticky-note" style="margin-top:4px"><i style="display:inline-block;width:8px;height:8px;background:#8795a8;border-radius:2px"></i> tahun lalu &nbsp; <i style="display:inline-block;width:8px;height:8px;background:var(--brand);border-radius:2px"></i> tahun ini</div>`:'')}
+    ${kpi('Target Penjualan '+S.yr,S.target?fRp(S.target):'<span class="chip warn">belum diisi</span>',`Satu nilai tahunan dari Direktur · ${chip(aw.status)}<br>Nilai proyek terhadap target: (a) ${pencapaian()[0].pct==null?'—':fp(pencapaian()[0].pct)} · <b>(b) ${pencapaian()[1].pct==null?'—':fp(pencapaian()[1].pct)}</b> · (c) potensi ${pencapaian()[2].pct==null?'—':fp(pencapaian()[2].pct)}`)}
+    ${kpi('<b>Penjualan</b> — invoice termasuk PPN',hasP?fRp(iY):dash,hasP?`${S.target?fp(dpp(iY)/S.target):'—'} dari Target Penjualan tahunan, year-to-date (penjualan tanpa PPN ${fRp(dpp(iY))}) · PPN ${fRp(iY-dpp(iY))} · invoice yang terbit pada periode ini`:'Belum ada realisasi',hasP&&S.target?bar(dpp(iY)/S.target,cl(dpp(iY)/S.target)):'')}
+    ${kpi('<b>Penerimaan Kas</b>',hasP?fRp(kY):dash,hasP?`(1) dari invoice <b>tahun berjalan</b> ${fRp(kCur)} · (2) dari invoice <b>tahun lalu</b> ${fRp(kPrev)} · (3) <b>total</b> ${fRp(kY)}`:'Belum ada realisasi',hasP?`<div class="bar" style="margin-top:6px;display:flex;overflow:hidden"><i style="width:${kY?kPrev/kY*100:0}%;background:#8795a8"></i><i style="width:${kY?kCur/kY*100:0}%;background:var(--brand)"></i></div><div class="sticky-note" style="margin-top:4px"><i style="display:inline-block;width:8px;height:8px;background:#8795a8;border-radius:2px"></i> tahun lalu &nbsp; <i style="display:inline-block;width:8px;height:8px;background:var(--brand);border-radius:2px"></i> tahun ini</div>`:'')}
     ${kpi('Piutang terbuka akhir periode',hasP?fRp(piu):dash,hasP?`Piutang awal tahun ${fRp(arAwal())} + invoice − kas diterima · ${iY?fp(kCur/iY):'—'} dari invoice periode ini sudah tertagih`:'—')}</div>`;
   const row2=`<div class="grid g4">
     ${kpi('HPP — biaya proyek',hasP?fRp(hRY):fRp(hBY),hasP?`Anggaran ${fRp(hBY)} · serapan ${fp(sr_(hRY,hBY))}`:'Anggaran periode',hasP?bar(sr_(hRY,hBY),cl(sr_(hRY,hBY))):'')}
@@ -725,14 +786,14 @@ P.lapjadwal=()=>{
 /* ===== Anggaran Tahunan ===== */
 function monthCells(arr,tot=true){return arr.map(v=>`<td class="n">${fj(v)}</td>`).join('')+(tot?`<td class="n"><b>${fj(sum(arr))}</b></td>`:'')}
 const thM=`<th class="st1">Kode</th><th class="st2">Akun</th>${MONTHS.map(m=>`<th class="n">${m}</th>`).join('')}<th class="n">Total 2027</th>`;
-function inputCells(arr,key,sub,ok){return arr.map((v,i)=>`<td class="cell"><input type="number" step="1000" value="${rpIn(v)}" data-chg="${key}" data-c="${sub[0]}" data-k="${sub[1]||''}" data-m="${i}" ${ok?'':'disabled'}></td>`).join('')+`<td class="n"><b>${fj(sum(arr))}</b></td>`}
+function inputCells(arr,key,sub,ok){return arr.map((v,i)=>`<td class="cell"><input type="text" inputmode="numeric" class="num" value="${fj(v)}" data-chg="${key}" data-c="${sub[0]}" data-k="${sub[1]||''}" data-m="${i}" ${ok?'':'disabled'}></td>`).join('')+`<td class="n"><b>${fj(sum(arr))}</b></td>`}
 P.tahunan=()=>{
   if(yrLain())return head(`Anggaran Tahunan ${S.yr}`,'Memilih tahun lain memakai layar yang sama. Mockup ini hanya memuat angka tahun 2027; tahun lain ditampilkan untuk memperlihatkan siklus hidup dan tombol yang berlaku pada status itu.',['FR-01','FR-29','BR-01','K-24'],
    (yrSt()==='ditutup'&&R()==='dir'?`<button class="btn" data-act="toast" data-m="Anggaran tahunan ${S.yr} dibuka kembali (contoh) — tercatat di log audit">Buka kembali</button>`:''))+
    `<div class="note">Anggaran tahunan <b>${S.yr}</b> berstatus <b>${ST_LABEL[yrSt()]}</b>.${yrSt()==='ditutup'?` Dokumen terkunci; hanya Direktur yang dapat membukanya kembali${R()==='dir'?' — tombolnya ada di kanan atas.':'.'}`:' Pilih 2027 untuk melihat angka contoh.'}</div>`;
   const a=S.annual,tab=S.tab.tahunan||'lr',tabs=[['lr','Laba Rugi'],['kasy','Kas Tahunan'],['pend','Target Penjualan'],['hpp','HPP'],['opex','Beban Operasional'],['lain','Lain-lain'],['capex','CAPEX']];
   const tabsHtml=`<div class="tabs">${tabs.map(t=>`<a class="${t[0]===tab?'on':''}" data-act="tab" data-k="tahunan" data-v="${t[0]}">${t[1]}</a>`).join('')}</div>`;
-  const acts=`<button class="btn" data-act="fs">⛶ Mode presentasi</button><button class="btn" data-act="toast" data-m="Disalin dari realisasi 2026 (dari Jurnal) — contoh">Salin dari realisasi tahun lalu</button><button class="btn" data-act="toast" data-m="Impor Excel (contoh)">Impor Excel</button><button class="btn" data-act="toast" data-m="Ekspor Excel/PDF (contoh)">Ekspor</button>`+
+  const acts=`<button class="btn" data-act="fs">⛶ Mode presentasi</button><button class="btn" data-act="toast" data-m="Impor Excel (contoh)">Impor Excel</button><button class="btn" data-act="toast" data-m="Ekspor Excel/PDF (contoh)">Ekspor</button>`+
    ((R()==='amf'||isSuper())&&a.status==='draf'?`<button class="btn p" data-act="submitAnnual">Ajukan untuk persetujuan</button>`:'')+
    (canCloseAnnual()?`<button class="btn p" data-act="closeAnnual">Tutup anggaran tahunan</button>`:'')+
    (canReopenAnnual()?`<button class="btn" data-act="reopenAnnual">Buka kembali</button>`:'');
@@ -741,25 +802,48 @@ P.tahunan=()=>{
   if(a.status==='ditutup')note=`<div class="note warn"><b>Ditutup dan terkunci.</b> Anggaran tahunan 2027 dan perbandingan realisasinya final. Hanya <b>Direktur</b> yang dapat membuka kembali bila diperlukan.</div>`;
   else if(annualLocked())note=`<div class="note warn"><b>Tabel terkunci — menunggu keputusan.</b> Dokumen berstatus <b>${statusChip(a.status)[0]}</b>; selama diajukan, nilai anggaran tidak dapat disunting. Pengisian terbuka kembali bila dokumen disetujui atau dikembalikan ke penyusun.<div class="sticky-note" style="margin-top:6px">Catatan demo: untuk mencoba pengisian, pilih skenario <b>“Tanpa realisasi — awal penyusunan 2027”</b> pada panel demo di atas dan peran <b>Asisten Manajer Finance</b> atau <b>Staff Finance</b>.</div></div>`;
   else if(a.status==='berlaku')note=`<div class="note ok"><b>Berlaku — anggaran tahunan tetap dapat diubah.</b> Sama seperti anggaran kas: Asisten Manajer Finance masih dapat menyesuaikan nilai, dan setiap perubahan tercatat di Log Audit. Realisasi dari Jurnal sudah ditarik. Dokumen terkunci setelah <b>Ditutup</b> oleh GAF Manajer atau Direktur.</div>`;
-  else if(tab!=='lr'&&tab!=='kasy')note=`<div class="note ok"><b>Pengisian anggaran.</b> Ketik nilai langsung pada sel bulan Januari–Desember; subtotal, total tahun, dan tab ${tabLink('lr','Laba Rugi')} dihitung otomatis. Nilai awal juga dapat diambil lewat <b>Salin dari realisasi tahun lalu</b> atau <b>Impor Excel</b>, lalu disesuaikan per sel. Setelah lengkap, tekan <b>Ajukan untuk persetujuan</b>.</div>`;
+  else if(tab==='pend')note=`<div class="note"><b>Tab hanya-baca kecuali kartu target.</b> Target Penjualan satu nilai dari Direktur; rencana penjualan bulanan di bawahnya diproyeksikan dari nilai proyek dan diubah di Proyek &amp; Kategori.</div>`;
+  else if(tab!=='lr'&&tab!=='kasy'&&tab!=='hpp')note=`<div class="note ok"><b>Pengisian anggaran.</b> Ketik nilai langsung pada sel bulan Januari–Desember; subtotal, total tahun, dan tab ${tabLink('lr','Laba Rugi')} dihitung otomatis. Nilai awal juga dapat diisi lewat <b>Impor Excel</b>, lalu disesuaikan per sel. Setelah lengkap, tekan <b>Ajukan untuk persetujuan</b>.</div>`;
   else if(a.note)note=`<div class="note bad"><b>Dikembalikan dengan catatan:</b> ${esc(a.note)}</div>`;
   if(isStaff()&&!annualLocked())note+=`<div class="note">Anda hanya dapat mengisi akun <b>${R()==='smdn'?'Medan':'Jakarta'}</b>. Baris lain terkunci.</div>`;
-  const body=tab==='pend'?revTab():tab==='capex'?capexTab():tab==='lr'?lrTab():tab==='kasy'?kasTahunanTab():costTab(tab);
+  const body=tab==='pend'?revTab():tab==='capex'?capexTab():tab==='hpp'?hppTab():tab==='lr'?lrTab():tab==='kasy'?kasTahunanTab():costTab(tab);
   if(S.fs)return`<div class="fsmode"><div class="fsbar"><b>Anggaran Tahunan 2027 — ${tabs.find(t=>t[0]===tab)[1]}</b><span class="chip brand">Versi 1</span>${chip(a.status)}<span class="sticky-note">Rupiah penuh — data ilustrasi</span><span style="flex:1"></span>${tabsHtml}<button class="btn" data-act="fsx">✕ Keluar (Esc)</button></div>${body}</div>`;
   return head('Anggaran Tahunan 2027','Basis akrual. Struktur mengikuti laporan laba rugi (IS Rp) ditambah CAPEX. Angka dalam Rupiah penuh — data ilustrasi.',['FR-06…FR-14','FR-14a','BR-01','BR-02','BR-03','K-06','K-09','K-10'],acts)+
   `<div class="fl"><span class="chip brand">Versi 1</span>${chip(a.status)}<span class="sticky-note">Alur: Asisten Manajer Finance → GAF Manajer → Direktur (berurutan)</span></div>`+note+
   tabsHtml+body};
-function revTab(){const ok=canEditRev();let rows='',tk={};KATS.forEach(k=>tk[k]=zero());
-  REV.forEach(a=>{rows+=`<tr class="grp"><td class="st1 mono">${a.c}</td><td class="st2">${a.n}</td>${monthCells(revAkun(a))}</tr>`;
-    KATS.forEach(k=>{tk[k]=addA(tk[k],S.rev[a.c][k]);rows+=`<tr${ok?'':' class="lock"'}><td class="st1"></td><td class="st2" style="padding-left:24px"><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${KATC[k]};margin-right:6px"></i>${KAT[k]}</td>${inputCells(S.rev[a.c][k],'rev',[a.c,k],ok)}</tr>`})});
-  rows+=`<tr class="sec"><td class="st1" colspan="2">Total per kategori</td><td colspan="13"></td></tr>`+KATS.map(k=>`<tr class="tot"><td class="st1"></td><td class="st2">${KAT[k]}</td>${monthCells(tk[k])}</tr>`).join('')+`<tr class="tot"><td class="st1"></td><td class="st2">TOTAL PENJUALAN</td>${monthCells(revAll())}</tr>`;
-  return(ok?`<div class="fl"><button class="btn p sm" data-act="addRev">+ Tambah akun penjualan</button><span class="sticky-note">Baris = akun penjualan dari COA Jurnal. Akun baru dibuat di Jurnal, lalu ditarik ke sini.</span></div>`:'')+
-  `<div class="note">Target penjualan diisi <b>tanpa PPN</b>; serapan dihitung dari penjualan tanpa PPN, per <b>kategori × akun</b>, tanpa rincian per proyek. Kategori setiap proyek ditetapkan di <a href="#" data-act="go" data-p="proyek">Proyek & Kategori</a>. ${canEditRev()?'':'Hanya Asisten Manajer Finance yang dapat mengisi penjualan.'}</div><div class="tw"><table><thead><tr>${thM}</tr></thead><tbody>${rows}</tbody></table></div>`}
-function costTab(sec){let rows=`<tr class="sec"><td class="st1" colspan="2">${SEC[sec]}</td><td colspan="13"></td></tr>`;
-  G[sec].forEach(g=>{rows+=`<tr class="grp"><td class="st1 mono">${g.c}</td><td class="st2">${g.n}</td>${monthCells(grpArr(g))}</tr>`;
+function revTab(){const T=S.target;S.tab.open=S.tab.open||{};
+  const kartu=`<div class="card" style="margin-bottom:12px"><h3>Target Penjualan ${S.yr}</h3><div class="cb"><div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div style="font-size:26px;font-weight:700">${T?'Rp '+fj(T):'<span class="chip warn">Target belum diisi</span>'}</div><span class="sticky-note">Satu nilai per tahun, tanpa PPN, diisi Direktur; ikut status dokumen.</span><span style="flex:1"></span>${canSetTarget()?`<button class="btn p sm" data-act="setTarget">${T?'Ubah target':'Isi target'}</button>`:`<span class="sticky-note">${annualLocked()?'Terkunci — dokumen diajukan atau ditutup.':'Hanya Direktur yang dapat mengisi target.'}</span>`}</div></div></div>`;
+  let rows='';
+  KATS.forEach(k=>{const ps=S.proj.filter(p=>p.kat===k),open=!!S.tab.open['rv_'+k],tot=ps.reduce((s,p)=>addA(s,p.m||zero()),zero());
+    rows+=`<tr class="grp"><td class="st1" colspan="2"><a href="#" data-act="tgl" data-v="rv_${k}" aria-expanded="${open}" style="text-decoration:none"><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${KATC[k]};margin-right:6px"></i>${open?'▾':'▸'} ${KAT[k]}${k==='ld'?' <span class="chip">di luar rencana</span>':''} <span class="sticky-note">${ps.length} proyek</span></a></td>${monthCells(tot)}</tr>`;
+    if(open){if(!ps.length)rows+=`<tr><td class="st1"></td><td class="st2" colspan="14" style="padding-left:24px">Belum ada proyek — 0. <a href="#" data-act="go" data-p="proyek">+ Tambah proyek</a></td></tr>`;
+      ps.forEach(p=>{rows+=`<tr><td class="st1 mono">${p.c}</td><td class="st2" style="padding-left:24px">${esc(p.n)} <span class="sticky-note mono">${p.akun}</span></td>${monthCells(p.m||zero())}</tr>`})}});
+  const plan=KATS.filter(k=>k!=='ld').reduce((s,k)=>addA(s,S.proj.filter(p=>p.kat===k).reduce((x,p)=>addA(x,p.m||zero()),zero())),zero());
+  rows+=`<tr class="tot"><td class="st1" colspan="2">RENCANA PENJUALAN (tanpa Leads)</td>${monthCells(plan)}</tr>`;
+  return kartu+blokPencapaian()+`<div class="note">Rencana penjualan bulanan di bawah adalah <b>proyeksi hanya-baca</b> dari <b>nilai proyek</b> dan menjadi sumber Laba Rugi dan Anggaran Kas. ${canEditNilaiProyek()?'':'Hanya Asisten Manajer Finance, GAF Manajer, dan Direktur yang dapat mengubah nilai proyek. '}Ubah nilai dan kategori di <a href="#" data-act="go" data-p="proyek">Proyek &amp; Kategori</a>. Penjualan yang belum punya proyek tidak masuk Laba Rugi; hanya terlihat sebagai selisih terhadap target.</div><div class="tw"><table><thead><tr>${thM}</tr></thead><tbody>${rows}</tbody></table></div>`}
+function hppTab(){const op=S.tab.open=S.tab.open||{},edN=canEditNilaiProyek();
+  const hp=hppProyekTot(),hu=HPPL().reduce((x,l)=>addA(x,S.hppU[l.c]),zero()),plan=KATS.filter(k=>k!=='ld').reduce((x,k)=>addA(x,S.proj.filter(p=>p.kat===k).reduce((y,p)=>addA(y,p.m),zero())),zero());
+  const sm=`<div class="card" style="margin-bottom:12px"><h3>Ringkasan HPP ${S.yr}</h3><div class="cb"><div class="tw" style="border:0;max-height:none"><table><thead><tr><th>Uraian</th><th class="n">Rp</th><th class="n">% thd rencana penjualan</th></tr></thead><tbody>
+   <tr><td>Rencana penjualan (nilai proyek, tanpa Leads)</td><td class="n">${fj(sum(plan))}</td><td class="n">100%</td></tr>
+   <tr><td>HPP proyek (proyeksi, tanpa Leads)</td><td class="n">${fj(sum(hp))}</td><td class="n">${sum(plan)?fp(sum(hp)/sum(plan)):'—'}</td></tr>
+   <tr><td>HPP umum (manual)</td><td class="n">${fj(sum(hu))}</td><td class="n">${sum(plan)?fp(sum(hu)/sum(plan)):'—'}</td></tr>
+   <tr class="tot"><td>Total HPP (ke Laba Rugi dan Anggaran Kas)</td><td class="n">${fj(sum(hp)+sum(hu))}</td><td class="n">${sum(plan)?fp((sum(hp)+sum(hu))/sum(plan)):'—'}</td></tr>
+   <tr class="tot"><td>Laba kotor rencana</td><td class="n">${fj(sum(plan)-sum(hp)-sum(hu))}</td><td class="n">${sum(plan)?fp((sum(plan)-sum(hp)-sum(hu))/sum(plan)):'—'}</td></tr></tbody></table></div></div></div>`;
+  let rows=`<tr class="sec"><td class="st1" colspan="2">HPP PROYEK — proyeksi hanya-baca dari biaya proyek</td><td colspan="13"></td></tr>`;
+  KATS.forEach(k=>{const ps=S.proj.filter(p=>p.kat===k),open=!!op['hk_'+k],tot=ps.reduce((x,p)=>addA(x,hppProjArr(p)),zero());
+    rows+=`<tr class="grp"><td class="st1" colspan="2"><a href="#" data-act="tgl" data-v="hk_${k}" aria-expanded="${open}" style="text-decoration:none"><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${KATC[k]};margin-right:6px"></i>${open?'▾':'▸'} ${KAT[k]}${k==='ld'?' <span class="chip">di luar rencana</span>':''} <span class="sticky-note">${ps.length} proyek</span></a></td>${monthCells(tot)}</tr>`;
+    if(open){if(!ps.length)rows+=`<tr><td class="st1"></td><td class="st2" colspan="14" style="padding-left:24px">Belum ada proyek — 0. <a href="#" data-act="go" data-p="proyek">+ Tambah proyek</a></td></tr>`;
+      ps.forEach(p=>{const po=!!op['hp_'+p.c],arr=hppProjArr(p);
+        rows+=`<tr><td class="st1 mono">${p.c}</td><td class="st2" style="padding-left:20px"><a href="#" data-act="tgl" data-v="hp_${p.c}" aria-expanded="${po}" style="color:inherit">${po?'▾':'▸'} ${esc(p.n)}</a>${sum(arr)?'':' <span class="chip warn">HPP belum diisi</span>'}</td>${monthCells(arr)}</tr>`;
+        if(po)Object.keys(p.h||{}).forEach(c=>{const L=LEAVES.find(x=>x.c===c);rows+=`<tr><td class="st1 mono">${c}</td><td class="st2" style="padding-left:44px">${L.n}</td>${monthCells(p.h[c])}</tr>`})})}});
+  rows+=`<tr class="tot"><td class="st1" colspan="2">TOTAL HPP PROYEK (tanpa Leads)</td>${monthCells(hp)}</tr>`;
+  return sm+`<div class="note"><b>HPP disusun per proyek.</b> Biaya proyek per akun HPP dan bulan diisi di <a href="#" data-act="go" data-p="proyek">Proyek &amp; Kategori</a> saat proyek didaftarkan${edN?'':' (hanya Asisten Manajer Finance, GAF Manajer, dan Direktur)'}; baris di bawah adalah proyeksinya. Proyek <b>Leads</b> tidak masuk rencana. Biaya yang tidak melekat ke satu proyek (gaji tim produksi bersama, pajak) tetap diisi manual sebagai <b>HPP umum</b>.</div>
+   <div class="tw" style="margin-bottom:14px"><table><thead><tr>${thM}</tr></thead><tbody>${rows}</tbody></table></div>`+costTab('hpp','hppU',S.hppU)}
+function costTab(sec,key,src){key=key||'bud';src=src||S.bud;let rows=`<tr class="sec"><td class="st1" colspan="2">${sec==='hpp'?'HPP UMUM — diisi manual per akun':SEC[sec]}</td><td colspan="13"></td></tr>`;`<tr class="sec"><td class="st1" colspan="2">${SEC[sec]}</td><td colspan="13"></td></tr>`;
+  G[sec].forEach(g=>{rows+=`<tr class="grp"><td class="st1 mono">${g.c}</td><td class="st2">${g.n}</td>${monthCells(g.l.reduce((x,l)=>addA(x,src[l[0]]),zero()))}</tr>`;
     g.l.forEach(l=>{const L=LEAVES.find(x=>x.c===l[0]),ok=canEditLeaf(L),mine=ok||R()==='amf'||isSuper();
-      rows+=`<tr class="${ok?'':'lock'}"><td class="st1 mono">${l[0]}</td><td class="st2" style="padding-left:20px">${l[1]} ${L.loc!=='ALL'?`<span class="chip" style="font-size:10px">${L.loc==='MDN'?'Medan':'Jakarta'}</span>`:''}${l[0]==='6-48000'?' <span class="chip info" style="font-size:10px">input dari jadwal penyusutan Jurnal</span>':''}</td>${inputCells(S.bud[l[0]],'bud',[l[0]],ok)}</tr>`})});
-  rows+=`<tr class="tot"><td class="st1"></td><td class="st2">TOTAL ${SEC[sec].split(' (')[0].toUpperCase()}</td>${monthCells(secArr(sec))}</tr>`;
+      rows+=`<tr class="${ok?'':'lock'}"><td class="st1 mono">${l[0]}</td><td class="st2" style="padding-left:20px">${l[1]} ${L.loc!=='ALL'?`<span class="chip" style="font-size:10px">${L.loc==='MDN'?'Medan':'Jakarta'}</span>`:''}${l[0]==='6-48000'?' <span class="chip info" style="font-size:10px">input dari jadwal penyusutan Jurnal</span>':''}</td>${inputCells(src[l[0]],key,[l[0]],ok)}</tr>`})});
+  rows+=`<tr class="tot"><td class="st1"></td><td class="st2">TOTAL ${sec==='hpp'?'HPP UMUM':SEC[sec].split(' (')[0].toUpperCase()}</td>${monthCells(G[sec].reduce((x,g)=>g.l.reduce((y,l)=>addA(y,src[l[0]]),x),zero()))}</tr>`;
   const okAdd=!annualLocked()&&(R()==='amf'||isSuper()),avail=COA_EXTRA.filter(x=>x[2]===sec&&!LEAVES.some(l=>l.c===x[0])).length;
   return(okAdd?`<div class="fl"><button class="btn p sm" data-act="addRow" data-sec="${sec}">+ Tambah baris akun</button><span class="sticky-note">${avail} akun di COA Jurnal belum dianggarkan. HiBudget tidak membuat akun baru: buat di Jurnal lalu sinkron.</span></div>`:'')+
   `<div class="tw"><table><thead><tr>${thM}</tr></thead><tbody>${rows}</tbody></table></div>`}
@@ -807,7 +891,7 @@ function cyTotals(){
 function kasTahunanTab(){
   const ed=!annualLocked()&&(R()==='amf'||isSuper()),op=S.tab.open||{},T=cyTotals();
   const cells=(arr,tot=true)=>arr.map(v=>`<td class="n">${fj(v)}</td>`).join('')+(tot?`<td class="n"><b>${fj(sum(arr))}</b></td>`:'');
-  const inp=(g,id,arr)=>arr.map((v,i)=>`<td class="cell"><input type="number" step="1000" value="${rpIn(v)}" data-chg="cy" data-g="${g}" data-id="${id}" data-m="${i}" ${ed?'':'disabled'}></td>`).join('')+`<td class="n"><b>${fj(sum(arr))}</b></td>`;
+  const inp=(g,id,arr)=>arr.map((v,i)=>`<td class="cell"><input type="text" inputmode="numeric" class="num" value="${fj(v)}" data-chg="cy" data-g="${g}" data-id="${id}" data-m="${i}" ${ed?'':'disabled'}></td>`).join('')+`<td class="n"><b>${fj(sum(arr))}</b></td>`;
   const src=(s,t)=>`<span class="src ${s}">${s==='a'?'ANGGARAN':s==='j'?'JURNAL':'MANUAL'}</span> <span class="sticky-note">${t}</span>`;
   const R1=(lbl,s,arr,cls,ind)=>`<tr class="${cls||''}"><td class="st2 l0" style="padding-left:${ind||10}px">${lbl}</td><td>${s||''}</td>${cells(arr)}</tr>`;
   const RE=(lbl,s,g,id,arr,ind)=>`<tr class="${ed?'':'lock'}"><td class="st2 l0" style="padding-left:${ind||26}px">${lbl}</td><td>${s}</td>${inp(g,id,arr)}</tr>`;
@@ -862,7 +946,7 @@ P.kas=()=>{
   const row=(r,sec)=>{const tot=sum(r.weeks),diff=r.derived!=null?r1(tot-r.derived):0,canE=ed&&!isStaff();
     return`<tr class="${r.edited||diff?'hi':''}"><td class="st2 l0" style="min-width:300px">${esc(r.label)}${r.acc&&!r.manual?` <span class="mono">${esc(r.acc)}</span>`:''}${r.manual&&canE?` <a href="#" data-act="delKas" data-id="${r.id}" title="Hapus baris">✕</a>`:''}</td>
      <td><span class="src ${r.src}">${r.src==='a'?'ANGGARAN':r.src==='j'?'JURNAL':'MANUAL'}</span> <span class="sticky-note">${esc(r.srcTxt)}</span></td>
-     ${r.weeks.map((v,w)=>`<td class="cell"><input type="number" step="1000" value="${rpIn(v)}" data-chg="kas" data-id="${r.id}" data-w="${w}" ${canE?'':'disabled'}></td>`).join('')}
+     ${r.weeks.map((v,w)=>`<td class="cell"><input type="text" inputmode="numeric" class="num" value="${fj(v)}" data-chg="kas" data-id="${r.id}" data-w="${w}" ${canE?'':'disabled'}></td>`).join('')}
      <td class="n"><b>${fj(tot)}</b></td><td class="n">${r.derived!=null?fj(r.derived):'—'}</td><td class="n" style="color:${diff?'var(--bad)':'inherit'}">${r.derived!=null?(diff?fj(diff):'0,0'):''}</td></tr>`};
   const line=(l,arr,cls)=>`<tr class="${cls}"><td class="st2 l0" colspan="2">${l}</td>${arr.map(v=>`<td class="n">${fj(v)}</td>`).join('')}<td class="n"><b>${fj(arr[4]!=null?arr[4]:sum(arr))}</b></td><td colspan="2"></td></tr>`;
   const kt=T.tr.map((v,w)=>T.aw[w]+v);
@@ -960,25 +1044,25 @@ P.pend=()=>{const M=[0,1,2],pa0={co:0,kt:0,cm:0,ld:0};
   const blk=k=>{const b=M.map(m=>revKat(k,m)),iv=M.map(m=>invK(k,m)),ks=M.map(m=>kasK(k,m));let pa=pa0[k];const pi=M.map((m,i)=>S.real?(pa+=(iv[i]||0)-(ks[i]||0)):null);
     const c=a=>a.map(v=>`<td class="n">${v==null?'—':fj(v)}</td>`).join('');
     return`<tr class="grp"><td colspan="6"><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${KATC[k]};margin-right:7px"></i>${KAT[k]}</td></tr>
-     <tr><td style="padding-left:20px">Anggaran (akrual)</td>${c(b)}<td class="n"><b>${fj(sum(b))}</b></td><td></td></tr>
+     <tr><td style="padding-left:20px">Rencana penjualan (nilai proyek)</td>${c(b)}<td class="n"><b>${fj(sum(b))}</b></td><td></td></tr>
      <tr><td style="padding-left:20px">Realisasi berdasarkan <b>invoice</b> (termasuk PPN)</td>${c(iv)}<td class="n"><b>${S.real?fj(sum(iv)):'—'}</b></td><td class="n">—</td></tr>
-     <tr><td style="padding-left:20px">Penjualan <b>tanpa PPN</b> (dasar serapan)</td>${c(iv.map(dpp))}<td class="n"><b>${S.real?fj(dpp(sum(iv))):'—'}</b></td><td class="n">${S.real&&sum(b)?fp(dpp(sum(iv))/sum(b)):'—'}</td></tr>
-     <tr><td style="padding-left:20px">Realisasi berdasarkan <b>penerimaan kas</b></td>${c(ks)}<td class="n"><b>${S.real?fj(sum(ks)):'—'}</b></td><td class="n">${S.real&&sum(b)?fp(dpp(sum(ks))/sum(b)):'—'}</td></tr>
+     <tr><td style="padding-left:20px">Penjualan <b>tanpa PPN</b> (dasar serapan)</td>${c(iv.map(dpp))}<td class="n"><b>${S.real?fj(dpp(sum(iv))):'—'}</b></td><td class="n">—</td></tr>
+     <tr><td style="padding-left:20px">Realisasi berdasarkan <b>penerimaan kas</b></td>${c(ks)}<td class="n"><b>${S.real?fj(sum(ks)):'—'}</b></td><td class="n">—</td></tr>
      <tr class="tot"><td style="padding-left:20px">Piutang akhir periode (invoice − kas)</td>${c(pi)}<td class="n">${S.real?fj(pi[2]):'—'}</td><td></td></tr>`};
   const tb=M.map(m=>revTot(m)),ti=M.map(m=>S.real?KATS.reduce((s,k)=>s+(invK(k,m)||0),0):0),tkc=M.map(m=>S.real?KATS.reduce((s,k)=>s+(kasK(k,m)||0),0):0);
   const tkp=M.map((m,i)=>S.real?(kp[i]||0):0),tk=tkc.map((v,i)=>r1(v+tkp[i]));
   const cN=a=>a.map(v=>`<td class="n">${v==null?'—':fj(v)}</td>`).join('');
   const omzet=`<tr class="sec"><td colspan="6">PENERIMAAN KAS — SELURUH KAS DITERIMA</td></tr>
-   <tr><td style="padding-left:20px"><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#8795a8;margin-right:7px"></i>Pembayaran invoice <b>tahun lalu</b> <span class="sticky-note">penjualannya diakui tahun lalu</span></td>${cN(tkp.map((v,i)=>S.real?v:null))}<td class="n"><b>${S.real?fj(sum(tkp)):'—'}</b></td><td class="n">—</td></tr>
-   <tr><td style="padding-left:20px"><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--brand);margin-right:7px"></i>Pembayaran invoice <b>tahun ini</b></td>${cN(tkc.map((v,i)=>S.real?v:null))}<td class="n"><b>${S.real?fj(sum(tkc)):'—'}</b></td><td class="n">${S.real&&sum(ti)?fp(sum(tkc)/sum(ti))+' dari invoice':'—'}</td></tr>
-   <tr class="tot hi"><td style="padding-left:20px">TOTAL PENERIMAAN KAS</td>${cN(tk.map((v,i)=>S.real?v:null))}<td class="n"><b>${S.real?fj(sum(tk)):'—'}</b></td><td class="n">—</td></tr>
-   <tr class="tot"><td style="padding-left:20px">PENJUALAN (invoice terbit tahun ini, termasuk PPN)</td>${cN(ti.map((v,i)=>S.real?v:null))}<td class="n"><b>${S.real?fj(sum(ti)):'—'}</b></td><td class="n">${S.real&&sum(tb)?fp(dpp(sum(ti))/sum(tb)):'—'}</td></tr>`;
-  const pj=S.proj.filter(p=>p.kat!=='cm'||true).map(p=>{const w=.2+hash(p.c)*.8,tot=sum(M.map(m=>invK(p.kat,m)||0)),n=S.proj.filter(x=>x.kat===p.kat).reduce((s,x)=>s+.2+hash(x.c)*.8,0),iv=tot*w/n;
-    return`<tr><td class="mono">${p.c}</td><td>${esc(p.n)}</td><td><span class="chip" style="background:${KATC[p.kat]}20;color:${KATC[p.kat]}">${KAT[p.kat].split(' (')[0]}</span></td><td class="n">${S.real&&p.kat!=='cm'?fj(iv):'—'}</td><td class="n">${S.real&&p.kat!=='cm'?fj(iv*.8):'—'}</td></tr>`}).join('');
-  return head('Penjualan: Invoice vs Penerimaan Kas','Penjualan = total invoice <b>termasuk PPN</b> (sinkron dengan penerimaan kas); target penjualan disusun <b>tanpa PPN</b>, sehingga serapan dihitung dari penjualan <b>tanpa PPN</b> (baris PPN ditampilkan terpisah). Realisasi ditampilkan dua basis berdampingan: <b>penjualan</b> (invoice terbit tahun berjalan, akrual) dan <b>penerimaan kas</b> (seluruh kas diterima, termasuk pembayaran invoice tahun lalu). Rupiah penuh — data ilustrasi.',['FR-32','FR-33','FR-55','BR-05','BR-30','K-07','K-35'])+mcpDown()+noReal()+
-  `<div class="grid g21"><div class="card"><h3>Per kategori — Jan s.d. Mar 2027</h3><div class="tw" style="border:0;max-height:none"><table><thead><tr><th>Uraian</th>${M.map(m=>`<th class="n">${MONTHS[m]}</th>`).join('')}<th class="n">Total</th><th class="n">% thd anggaran</th></tr></thead><tbody>${KATS.map(blk).join('')}${omzet}</tbody></table></div></div>
+   <tr><td style="padding-left:20px"><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#8795a8;margin-right:7px"></i>(2) Pembayaran invoice <b>tahun lalu</b> <span class="sticky-note">penjualannya diakui tahun lalu</span></td>${cN(tkp.map((v,i)=>S.real?v:null))}<td class="n"><b>${S.real?fj(sum(tkp)):'—'}</b></td><td class="n">—</td></tr>
+   <tr><td style="padding-left:20px"><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--brand);margin-right:7px"></i>(1) Pembayaran invoice <b>tahun ini</b></td>${cN(tkc.map((v,i)=>S.real?v:null))}<td class="n"><b>${S.real?fj(sum(tkc)):'—'}</b></td><td class="n">${S.real&&sum(ti)?fp(sum(tkc)/sum(ti))+' dari invoice':'—'}</td></tr>
+   <tr class="tot hi"><td style="padding-left:20px">(3) TOTAL PENERIMAAN KAS</td>${cN(tk.map((v,i)=>S.real?v:null))}<td class="n"><b>${S.real?fj(sum(tk)):'—'}</b></td><td class="n">—</td></tr>
+   <tr class="tot"><td style="padding-left:20px">PENJUALAN (invoice terbit tahun ini, termasuk PPN)</td>${cN(ti.map((v,i)=>S.real?v:null))}<td class="n"><b>${S.real?fj(sum(ti)):'—'}</b></td><td class="n">${S.real&&S.target?fp(dpp(sum(ti))/S.target)+' dari Target Penjualan':'—'}</td></tr>`;
+  const pj=S.proj.filter(p=>p.kat!=='cm'||true).map(p=>{const w=.2+hash(p.c)*.8,tot=sum(M.map(m=>invK(p.kat,m)||0)),n=S.proj.filter(x=>x.kat===p.kat).reduce((s,x)=>s+.2+hash(x.c)*.8,0),iv=tot*w/n,tertaut=p.kat==='co'||p.kat==='kt';
+    return`<tr><td class="mono">${p.c}</td><td>${esc(p.n)}</td><td><span class="chip" style="background:${KATC[p.kat]}20;color:${KATC[p.kat]}">${KAT[p.kat].split(' (')[0]}</span></td><td class="n">${fj(sum(p.m||zero()))}</td><td class="n">${S.real&&tertaut?fj(dpp(iv)):'—'}</td><td class="n">${S.real&&tertaut&&sum(p.m)?fp(dpp(iv)/sum(p.m)):(tertaut?'—':'<span class="chip warn">belum tertaut ke Jurnal</span>')}</td><td class="n">${S.real&&tertaut?fj(iv*.8):'—'}</td></tr>`}).join('');
+  return head('Penjualan: Invoice vs Penerimaan Kas','Penjualan = total invoice <b>termasuk PPN</b> (sinkron dengan penerimaan kas); target penjualan disusun <b>tanpa PPN</b>, sehingga serapan dihitung dari penjualan <b>tanpa PPN</b> (baris PPN ditampilkan terpisah). Realisasi ditampilkan dua basis berdampingan: <b>penjualan</b> (invoice terbit tahun berjalan, akrual) dan <b>penerimaan kas</b> (seluruh kas diterima, termasuk pembayaran invoice tahun lalu). Rupiah penuh — data ilustrasi.',['FR-32','FR-33','FR-55','BR-05','BR-30','K-07','K-35'])+mcpDown()+noReal()+(S.real?`<div class="note warn"><b>PPN belum terisi.</b> Bulan yang punya invoice tetapi porsi PPN-nya belum terisi (data lama sebelum sinkron ulang, atau berkas CSV tanpa akun PPN keluaran) ditandai <span class="chip">PPN belum terisi</span> pada kolom bulan; serapan sementara memakai total invoice sampai PPN terisi. Keadaan ini tidak memblokir layar.</div>`:'')+
+  `<div class="grid g21"><div class="card"><h3>Per kategori — Jan s.d. Mar 2027</h3><div class="tw" style="border:0;max-height:none"><table><thead><tr><th>Uraian</th>${M.map(m=>`<th class="n">${MONTHS[m]}</th>`).join('')}<th class="n">Total</th><th class="n">Catatan</th></tr></thead><tbody>${KATS.map(blk).join('')}${omzet}</tbody></table></div></div>
   <div class="card"><h3>Total: anggaran, invoice, kas</h3><div class="cb">${svgBars(M.map(m=>MONTHS[m]),[{n:'Anggaran',c:'#b9bec7',d:tb},{n:'Invoice',c:'#2f3238',d:ti},{n:'Kas tahun ini',c:'#D52B39',d:tkc},{n:'Kas tahun lalu',c:'#8795a8',d:tkp}],{h:240})}${legend([{n:'Anggaran',c:'#b9bec7'},{n:'Invoice',c:'#2f3238'},{n:'Penerimaan kas',c:'#D52B39'}])}</div></div></div>
-  <div class="card"><h3>Rincian per proyek (dari produk Jurnal)</h3><div class="tw" style="border:0;max-height:none"><table><thead><tr><th>Kode</th><th>Proyek</th><th>Kategori 2027</th><th class="n">Invoice</th><th class="n">Kas</th></tr></thead><tbody>${pj}</tbody></table></div></div>`};
+  <div class="card"><h3>Rincian per proyek (dari produk Jurnal) — invoice terhadap nilai proyek</h3><div class="tw" style="border:0;max-height:none"><table><thead><tr><th>Kode</th><th>Proyek</th><th>Kategori 2027</th><th class="n">Nilai proyek</th><th class="n">Invoice (tanpa PPN)</th><th class="n">Invoice ÷ nilai proyek</th><th class="n">Kas</th></tr></thead><tbody>${pj}</tbody></table></div></div>`};
 /* ===== Laporan Kas Mingguan ===== */
 P.lapkas=()=>{const mi=Math.min(S.tab.lk??0,11),ok=S.real&&mi<REALM()&&kasRealOn(mi),T=kasTotals(mi),R_=kasReal(mi);
   const mt=MONTHS.map((m,i)=>`<a class="${i===mi?'on':''}" data-act="lk" data-v="${i}">${m} <span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${{draf:'#b8c1be',diajukan:'#e09a1f',disetujui:'#17794a',ditutup:'#3a3b40'}[S.kas[i].status]}"></span></a>`).join('');
@@ -1012,20 +1096,22 @@ P.lapkas=()=>{const mi=Math.min(S.tab.lk??0,11),ok=S.real&&mi<REALM()&&kasRealOn
    ${[['Penerimaan',sum(T.tr),ok?sum(R_.tr):null,true],['Pengeluaran',sum(T.te),ok?sum(R_.te):null,false],['Saldo akhir bulan',T.se,ok?R_.ak[3]:null,true],['Pengeluaran di luar anggaran tahunan',sum(T.exp.filter(r=>r.manual).map(r=>sum(r.weeks))),ok?sum(R_.exp.filter(r=>r.manual).map(r=>sum(r.r))):null,false]].map(x=>`<tr><td>${x[0]}</td><td class="n">${fj(x[1])}</td><td class="n">${x[2]==null?'—':fj(x[2])}</td><td class="n" style="color:${x[2]==null?'inherit':dif(r1(x[2]-x[1]),x[3])}">${x[2]==null?'—':fj(r1(x[2]-x[1]))}</td></tr>`).join('')}
    </tbody></table></div><div class="sticky-note" style="margin-top:8px">Baris “di luar anggaran tahunan” adalah pengeluaran manual seperti pajak dan kas cadangan.</div><div class="sticky-note" style="margin-top:8px">Mockup menggambarkan keadaan akhir dengan realisasi di setiap baris. Pada tahap pertama, realisasi yang tersedia per minggu adalah penerimaan, <b>total pengeluaran</b> (dari mutasi akun kas dan bank di buku besar, tanpa pemindahan antarrekening), dan saldo; realisasi per baris anggaran tampil “—” sampai Jurnal memberi lawan akun tiap pembayaran.</div></div></div></div>`};
 /* ===== Master ===== */
-P.proyek=()=>{const ed=(R()==='amf'||isSuper())&&!annualLocked();
-  const tot=k=>sum(S.proj.filter(p=>p.kat===k).map(p=>sum(p.m)));
-  const unal=k=>r1(sum(MONTHS.map((_,m)=>revKat(k,m)))-tot(k));
-  const ringkas=`<div class="tw" style="max-height:none;margin-bottom:14px"><table><thead><tr><th>Kategori penjualan 2027</th><th class="n">Nilai proyek terdaftar</th><th class="n">Belum dirinci per proyek</th><th class="n">Anggaran kategori</th></tr></thead><tbody>
+P.proyek=()=>{const ed=(R()==='amf'||isSuper())&&!annualLocked(),edN=canEditNilaiProyek();
+  const tot=k=>nilaiKat(k);
+  const mrg=(v,h)=>h?`<td class="n">${fj(h)}</td><td class="n"><b>${fj(v-h)}</b></td><td class="n">${v?fp((v-h)/v):'—'}</td>`:`<td class="n" colspan="3"><span class="chip warn">HPP belum diisi</span></td>`;
+  const ringkas=`<div class="tw" style="max-height:none;margin-bottom:14px"><table><thead><tr><th>Kategori penjualan 2027</th><th class="n">Jumlah proyek</th><th class="n">Nilai proyek</th><th class="n">HPP proyek</th><th class="n">Margin</th><th class="n">Margin %</th></tr></thead><tbody>
    ${KATS.map(k=>{const ps=S.proj.filter(p=>p.kat===k);
-     return`<tr><td><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${KATC[k]};margin-right:7px"></i>${KAT[k]} <span class="sticky-note">${ps.length} proyek</span></td><td class="n">${fj(tot(k))}</td><td class="n">${fj(unal(k))}</td><td class="n"><b>${fj(sum(MONTHS.map((_,m)=>revKat(k,m))))}</b></td></tr>`}).join('')}
-   <tr class="tot"><td>TOTAL TARGET PENJUALAN 2027</td><td class="n">${fj(sum(KATS.map(tot)))}</td><td class="n">${fj(sum(KATS.map(unal)))}</td><td class="n"><b>${fj(sum(MONTHS.map((_,m)=>revTot(m))))}</b></td></tr></tbody></table></div>`;
-  return head('Proyek & Kategori Penjualan','Di Jurnal, proyek dimasukkan sebagai produk dan dikelompokkan sebagai kategori produk. Empat kategori penjualan — Carry Over, Berkontrak, Committed Work, dan Leads — ditetapkan di sini per tahun anggaran. Memindahkan proyek antarkategori ikut memindahkan nilai anggarannya.',['FR-03','FR-04','FR-04a','K-07','K-09','K-16','K-26'],ed?`<button class="btn p" data-act="addProj">+ Tambah proyek</button>`:'')+
-  `<div class="note"><b>Leads</b> adalah peluang yang masih dalam proses penjualan (tender, penawaran, prospek) dan yang peluang menangnya dinilai cukup tinggi; <b>Committed Work</b> adalah pekerjaan yang hampir pasti diperoleh meski belum berkontrak. Keduanya belum punya kontrak/invoice, sehingga <b>belum ditautkan</b> ke produk Jurnal. Setelah kontrak terbit: tautkan ke produk Jurnal dan pindahkan kategori ke Berkontrak. ${ed?'':'Perubahan kategori hanya oleh Asisten Manajer Finance saat anggaran masih draf.'}</div>`+ringkas+
-  `<div class="tw" style="max-height:none"><table><thead><tr><th>Kode</th><th>Proyek</th><th>Mulai</th><th>Produk di Jurnal</th><th>Akun</th><th class="n">Nilai anggaran 2027</th><th>Kategori penjualan 2027</th></tr></thead><tbody>
-  ${S.proj.map((p,i)=>`<tr><td class="mono">${p.c}</td><td>${esc(p.n)}</td><td>${p.y}</td><td>${p.jr==='—'?'<span class="chip warn">belum ada di Jurnal</span>':`<span class="chip info">${esc(p.jr)}</span>`}</td><td class="mono">${p.akun}</td>
-  <td class="n">${fj(sum(p.m))}</td>
+     return`<tr><td><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${KATC[k]};margin-right:7px"></i>${KAT[k]}</td><td class="n">${ps.length}</td><td class="n"><b>${fj(tot(k))}</b></td>${mrg(tot(k),sum(ps.map(p=>sum(hppProjArr(p)))))}</tr>`}).join('')}
+   <tr class="tot"><td>Total</td><td class="n">${S.proj.length}</td><td class="n"><b>${fj(sum(KATS.map(tot)))}</b></td>${mrg(sum(KATS.map(tot)),sum(S.proj.map(p=>sum(hppProjArr(p)))))}</tr></tbody></table></div>`;
+  const tgt=`<div class="note"><b>Target Penjualan ${S.yr}:</b> ${S.target?'Rp '+fj(S.target):'<span class="chip warn">belum diisi</span>'} — diisi Direktur di <a href="#" data-act="go" data-p="tahunan">Anggaran Tahunan</a>. Nilai proyek di halaman ini <b>bukan target</b>; keduanya dibandingkan pada blok pencapaian di bawah.</div>`;
+  return head('Proyek & Kategori Penjualan','Di Jurnal, proyek dimasukkan sebagai produk dan dikelompokkan sebagai kategori produk. Empat kategori penjualan — Carry Over, Berkontrak, Committed Work, dan Leads — ditetapkan di sini per tahun anggaran. Setiap proyek punya <b>kode proyek</b> yang dipakai sebagai <b>tag di Mekari Jurnal</b> (invoice dan biaya proyek yang ditag dapat dipisahkan per proyek dan ditarik kembali ke HiBudget), serta nilai proyek dan HPP proyek per bulan (beberapa akun HPP per proyek) yang diisi saat proyek didaftarkan; memindahkan proyek antarkategori ikut memindahkan nilai dan HPP-nya.',['FR-03','FR-04','FR-04a','FR-08a','K-07','K-16','K-26','K-55','K-56'],ed?`<button class="btn p" data-act="addProj">+ Tambah proyek</button>`:'')+
+  `<div class="note"><b>Leads</b> adalah peluang yang masih dalam proses penjualan (tender, penawaran, prospek) dan yang peluang menangnya dinilai cukup tinggi; <b>Committed Work</b> adalah pekerjaan yang hampir pasti diperoleh meski belum berkontrak. Keduanya belum punya kontrak/invoice, sehingga <b>belum ditautkan</b> ke produk Jurnal. Setelah kontrak terbit: tautkan ke produk Jurnal dan pindahkan kategori ke Berkontrak. ${ed?'':'Perubahan kategori hanya oleh Asisten Manajer Finance saat anggaran masih draf.'}</div>`+tgt+blokPencapaian()+ringkas+
+  `<div class="tw" style="max-height:none"><table><thead><tr><th style="min-width:170px">Kode proyek (tag Jurnal)</th><th>Proyek</th><th>Mulai</th><th>Produk di Jurnal</th><th>Akun</th><th class="n">Nilai proyek 2027</th><th class="n">HPP proyek 2027</th><th class="n">Margin</th><th class="n">Margin %</th><th>Kategori penjualan 2027</th></tr></thead><tbody>
+  ${S.proj.map((p,i)=>`<tr><td class="mono" style="font-size:10px;word-break:break-word">${esc(p.c)}</td><td>${esc(p.n)}</td><td>${p.y}</td><td>${p.jr==='—'?'<span class="chip warn">belum ada di Jurnal</span>':`<span class="chip info">${esc(p.jr)}</span>`}</td><td class="mono">${p.akun}</td>
+  <td class="n">${edN?`<a href="#" data-act="nilaiProj" data-i="${i}" title="Ubah nilai proyek" style="color:inherit">${fj(sum(p.m))} ✎</a>`:fj(sum(p.m))}</td>
+  ${(()=>{const h=sum(hppProjArr(p)),v=sum(p.m);return h?`<td class="n">${edN?`<a href="#" data-act="hppProj" data-i="${i}" title="Ubah HPP proyek" style="color:inherit">${fj(h)} ✎</a>`:fj(h)}</td><td class="n">${fj(v-h)}</td><td class="n">${v?fp((v-h)/v):'—'}</td>`:`<td class="n" colspan="3">${edN?`<a href="#" data-act="hppProj" data-i="${i}">HPP belum diisi — isi ✎</a>`:'<span class="chip warn">HPP belum diisi</span>'}</td>`})()}
   <td><select data-chg="projKat" data-i="${i}" ${ed?'':'disabled'}>${KATS.map(k=>`<option value="${k}" ${k===p.kat?'selected':''}>${KAT[k]}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div>
-  <div class="sticky-note" style="margin-top:8px">Mengubah kategori memindahkan <b>nilai anggaran proyek</b> dari kategori lama ke kategori baru pada akun yang sama, bulan per bulan. Total target penjualan tidak berubah. Perubahan tercatat di Log Audit.</div>`};
+  <div class="sticky-note" style="margin-top:8px">Mengubah kategori memindahkan <b>nilai proyek</b> dari kategori lama ke kategori baru pada akun yang sama, bulan per bulan. Nilai proyek dan HPP proyek tanpa PPN dan bukan realisasi Jurnal; diubah oleh Asisten Manajer Finance, GAF Manajer, atau Direktur. Margin = nilai proyek − HPP proyek (rencana). Realisasi per proyek mengikuti <b>tag proyek di Jurnal</b>: transaksi tanpa tag tidak dapat dipisahkan per proyek dan dilaporkan di Sinkronisasi Jurnal. Perubahan tercatat di Log Audit.</div>`};
 P.aset=()=>head('Item Aset CAPEX','Daftar item aset yang dianggarkan. Item ditambahkan langsung di HiBudget; hanya anggaran perolehan (tanpa penyusutan).',['FR-09','K-10'],(R()==='amf'||isSuper())?`<button class="btn p" data-act="addAset">+ Tambah item aset</button>`:'')+
   `<div class="tw" style="max-height:none"><table><thead><tr><th>ID</th><th>Item aset</th><th>Kategori aset</th><th>Bulan perolehan</th><th class="n">Anggaran (Rp)</th></tr></thead><tbody>${S.capex.map(c=>`<tr><td class="mono">${c.id}</td><td>${esc(c.n)}</td><td>${esc(c.k)}</td><td>${c.m.map((v,i)=>v?MFULL[i]:'').filter(Boolean).join(', ')||'—'}</td><td class="n">${fj(sum(c.m))}</td></tr>`).join('')}<tr class="tot"><td colspan="4">Total CAPEX</td><td class="n">${fj(sum(S.capex.map(c=>sum(c.m))))}</td></tr></tbody></table></div>`;
 P.akun=()=>{const q=(S.tab.q||'').toLowerCase(),all=[...REV.map(a=>({c:a.c,n:a.n,t:'Penjualan'})),...Object.keys(G).flatMap(s=>G[s].flatMap(g=>g.l.map(l=>({c:l[0],n:l[1],t:s==='hpp'?'HPP':s==='opex'?'Beban Operasional':l[0][0]==='8'?'Pendapatan Lain':'Beban Lain',g:g.n,loc:(LEAVES.find(x=>x.c===l[0])||{}).loc}))))];
@@ -1045,6 +1131,7 @@ P.sync=()=>{const ok=S.mcp,cs=S.csv,adm=(R()==='mk'||R()==='adm'||R()==='amf'||i
    ['Penerimaan pembayaran','Realisasi penerimaan kas',ok?(S.real?'78 penerimaan':'0'):(cs?'dari mutasi akun kas/bank':'—'),true],
    ['Saldo bank','Realisasi saldo kas mingguan',ok?(S.real?'4 rekening':'0'):(cs?'dari saldo akhir akun bank':'—'),true],
    ['Perolehan aset (CAPEX)','Realisasi CAPEX',ok?(S.real?'6 aset':'0'):(cs?'dari akun 1-2xxxx':'—'),true],
+   ['Tag proyek (invoice dan biaya)','Realisasi penjualan dan HPP per proyek — dari tag proyek di Jurnal',ok?(S.real?'11 tag · 9 cocok · 2 belum terdaftar':'0'):'<span class="chip warn">tidak tersedia di buku besar</span>',true],
    ['Piutang terbuka per invoice (aging)','Saldo awal anggaran kas tahunan & piutang terbuka',ok?(S.real?'23 invoice':'0'):'<span class="chip warn">tidak tersedia di buku besar</span>',false]];
   // Pemetaan produk Jurnal → proyek HiBudget (SRS-I06). Invoice tanpa pemetaan tetap tersimpan dan dilaporkan.
   const PRODJ=[['PRD-AG-01','Autogate System — Pelindo Belawan','P-27-01','Berkontrak'],
@@ -1052,12 +1139,21 @@ P.sync=()=>{const ok=S.mcp,cs=S.csv,adm=(R()==='mk'||R()==='adm'||R()==='amf'||i
    ['PRD-BPA-01','BPA — Bandara Kualanamu','P-27-05','Berkontrak'],
    ['PRD-MTC-01','Maintenance — kontrak tahunan','P-27-06','Berkontrak'],
    ['PRD-AG-03','Autogate System — proyek baru','','']];
+  /* Tag proyek di Jurnal (usulan Sprint 15): kode proyek HiBudget dipakai sebagai tag transaksi */
+  const TAGJ=S.proj.filter(p=>p.jr!=='—').slice(0,4).map((p,i)=>[p.c,p.n,12+i*4,18+i*7]).concat([['#ILCS_Autogate_Peremajaan.TO3_2025','(tag lama — belum dirapikan mengikuti kode proyek)',3,6]]);
+  const tagAsing=TAGJ.filter(t=>t[1].startsWith('(')).length;
+  const tagCard=`<div class="card" style="margin-top:14px"><h3>Tag proyek di Jurnal <span class="chip info">usulan Sprint 15</span> ${tagAsing?`<span class="chip warn">${tagAsing} tag belum terdaftar</span>`:'<span class="chip ok">cocok</span>'}</h3><div class="cb">
+   <div class="note">Kode proyek HiBudget dipakai sebagai <b>tag transaksi di Mekari Jurnal</b>, mengikuti pola <span class="mono">#Client_Jenis_Nama_Tahun</span>. Invoice dan biaya proyek yang diberi tag ini dapat dipisahkan per proyek, sehingga <b>penjualan dan HPP punya realisasi per proyek</b> — bukan hanya rencana. Transaksi tanpa tag tetap tersimpan dan dihitung pada total, tetapi tidak muncul pada rincian per proyek.</div>
+   <div class="tw" style="border:0;max-height:none"><table><thead><tr><th style="min-width:230px">Tag di Jurnal</th><th>Proyek HiBudget</th><th class="n">Transaksi penjualan</th><th class="n">Transaksi biaya (HPP)</th></tr></thead><tbody>
+   ${TAGJ.map(t=>`<tr${t[1].startsWith('(')?' class="warnrow"':''}><td class="mono" style="font-size:10px">${esc(t[0])}</td><td>${t[1].startsWith('(')?`<span class="chip warn">${esc(t[1])}</span>`:esc(t[1])}</td><td class="n">${t[2]}</td><td class="n">${t[3]}</td></tr>`).join('')}
+   </tbody></table></div>
+   <div class="sticky-note" style="margin-top:8px">Tag di Mekari Jurnal ditulis sama persis seperti kode proyek di HiBudget. Tag lama dirapikan di Jurnal mengikuti kode ini; yang belum dirapikan dan tag yang bukan proyek (mis. nama PIC) dilaporkan di sini dan tidak menghentikan sinkronisasi.</div></div></div>`;
   const belum=PRODJ.filter(p=>!p[2]).length;
   const petaCard=`<div class="card" style="margin-top:14px"><h3>Pemetaan produk Jurnal → proyek HiBudget ${belum?`<span class="chip warn">${belum} belum dipetakan</span>`:'<span class="chip ok">lengkap</span>'}</h3><div class="cb">
    <div class="tw" style="border:0;max-height:none"><table><thead><tr><th>Produk di Jurnal</th><th>Nama produk</th><th>Proyek HiBudget</th><th>Kategori</th></tr></thead><tbody>
-   ${PRODJ.map(p=>`<tr${p[2]?'':' class="warnrow"'}><td class="mono">${p[0]}</td><td>${esc(p[1])}</td><td>${p[2]?`<span class="mono">${p[2]}</span>`:(adm?`<select data-chg="mapProd"><option value="">— pilih proyek —</option>${S.proj.map(x=>`<option value="${x.c}">${x.c} — ${esc(x.n)}</option>`).join('')}</select>`:'<span class="chip warn">belum dipetakan</span>')}</td><td>${p[3]?esc(p[3]):'—'}</td></tr>`).join('')}
+   ${PRODJ.map(p=>{const pr=S.proj.find(x=>x.id===p[2]);return `<tr${p[2]?'':' class="warnrow"'}><td class="mono">${p[0]}</td><td>${esc(p[1])}</td><td>${p[2]?`<span class="mono" style="font-size:10px">${esc(pr?pr.c:p[2])}</span>`:(adm?`<select data-chg="mapProd"><option value="">— pilih proyek —</option>${S.proj.map(x=>`<option value="${x.c}">${x.c} — ${esc(x.n)}</option>`).join('')}</select>`:'<span class="chip warn">belum dipetakan</span>')}</td><td>${p[3]?esc(p[3]):'—'}</td></tr>`}).join('')}
    </tbody></table></div>
-   <div class="sticky-note" style="margin-top:8px">Penjualan per proyek pada dasbor dan laporan berasal dari pemetaan ini. Invoice yang produknya belum dipetakan <b>tetap tersimpan</b> dan dihitung pada total penjualan, tetapi tidak muncul pada rincian per proyek. Satu proyek dipetakan ke satu produk Jurnal.</div></div></div>`;
+   <div class="sticky-note" style="margin-top:8px">Penjualan per proyek pada dasbor dan laporan berasal dari pemetaan ini. Invoice yang produknya belum dipetakan <b>tetap tersimpan</b> dan dihitung pada total penjualan, tetapi tidak muncul pada rincian per proyek. Satu proyek dipetakan ke satu produk Jurnal. Pemetaan ini dipertahankan untuk invoice lama; untuk transaksi baru, <b>tag proyek</b> di atas menjadi cara utama memisahkan penjualan dan HPP per proyek.</div></div></div>`;
   const langkah=[['1. Ekspor dari Jurnal','Di Mekari Jurnal: Laporan → Buku Besar → pilih periode → Ekspor CSV. Ekspor seluruh akun agar penjualan, biaya, kas, dan CAPEX ikut terbawa.'],
    ['2. Unggah berkas','Unggah berkas CSV ke HiBudget. Berkas disimpan sebagai lampiran impor beserta nama pengunggah dan waktunya.'],
    ['3. Pemetaan kolom','HiBudget mencocokkan kolom berkas dengan kolom yang dibutuhkan: Tanggal, No. Transaksi, Kode Akun, Nama Akun, Keterangan, Debit, Kredit, Produk/Proyek, dan Tag/Lokasi. Pemetaan dapat disesuaikan bila format ekspor berubah.'],
@@ -1072,7 +1168,7 @@ P.sync=()=>{const ok=S.mcp,cs=S.csv,adm=(R()==='mk'||R()==='adm'||R()==='amf'||i
    <div class="sticky-note" style="margin-top:8px">Buku besar memuat jurnal per akun, sehingga realisasi akrual, kas, dan CAPEX dapat dihitung. Yang <b>tidak</b> ada di buku besar adalah daftar piutang terbuka per invoice; selama mode cadangan, saldo piutang awal pada Anggaran Kas Tahunan diisi manual atau dari ekspor <i>Aged Receivables</i> terpisah.</div></div></div>
   <div class="card"><h3>Pola impor CSV buku besar</h3><div class="cb">${langkah.map(x=>`<div style="padding:8px 0;border-bottom:1px solid var(--line2)"><b>${x[0]}</b><div class="sticky-note" style="margin-top:3px">${x[1]}</div></div>`).join('')}
    <div class="sticky-note" style="margin-top:8px">Impor hanya menulis data realisasi; anggaran tidak pernah diubah oleh impor. HiBudget tetap tidak pernah menulis ke Jurnal.</div></div></div></div>`+
-  petaCard+
+  tagCard+petaCard+
   (cs?`<div class="card" style="margin-top:14px"><h3>Riwayat impor</h3><div class="cb"><div class="tw" style="border:0;max-height:none"><table><thead><tr><th>Waktu</th><th>Berkas</th><th>Periode</th><th class="n">Baris</th><th>Oleh</th><th>Hasil</th></tr></thead><tbody>
    <tr><td class="mono">${cs.at}</td><td>${esc(cs.file)}</td><td>${MONTHS[0]}–${MONTHS[cs.months-1]} 2027</td><td class="n">${cs.rows.toLocaleString("id-ID")}</td><td>${esc(cs.by)}</td><td><span class="chip ok">Berhasil · 0 galat</span></td></tr>
    </tbody></table></div></div></div>`:'')};
@@ -1095,15 +1191,35 @@ P.audit=()=>head('Log Audit','Perubahan anggaran, keputusan persetujuan, dan sin
 
 /* ===== Shell & render ===== */
 function toast(m){const d=document.createElement('div');d.textContent=m;$('#toast').appendChild(d);setTimeout(()=>d.remove(),3200)}
-function modal(title,body,ok,okLabel='Simpan'){const b=$('#modal .box');b.innerHTML=`<h3>${title}</h3><div class="mb">${body}</div><div class="mf"><button class="btn" data-act="mclose">Batal</button>${ok?`<button class="btn p" data-act="mok">${okLabel}</button>`:''}</div>`;$('#modal').classList.add('on');modal.ok=ok}
+function modal(title,body,ok,okLabel='Simpan'){const b=$('#modal .box');b.style.width='';b.innerHTML=`<h3>${title}</h3><div class="mb">${body}</div><div class="mf"><button class="btn" data-act="mclose">Batal</button>${ok?`<button class="btn p" data-act="mok">${okLabel}</button>`:''}</div>`;$('#modal').classList.add('on');modal.ok=ok}
 const mclose=()=>$('#modal').classList.remove('on');
+/* Semua isian angka tampil berformat #.### sambil diketik (K-50: Rupiah penuh) */
+function fmtNum(el){const pos=el.selectionStart==null?el.value.length:el.selectionStart;
+  const sblm=el.value.slice(0,pos).replace(/\D/g,'').length;
+  const digit=el.value.replace(/\D/g,'').replace(/^0+(?=\d)/,'');
+  const out=digit?Number(digit).toLocaleString('id-ID'):'';
+  if(out!==el.value){el.value=out;let n=0,i=0;for(;i<out.length&&n<sblm;i++){if(out[i]>='0'&&out[i]<='9')n++}
+    try{el.setSelectionRange(i,i)}catch(_){}}}
+document.addEventListener('input',e=>{const el=e.target;if(el.tagName==='INPUT'&&el.classList.contains('num'))fmtNum(el)},true);
+const mwide=px=>{const b=$('#modal .box');if(b){b.style.width='min('+px+'px,96vw)'}};
+function totIn(cls,out){const e=$(out);if(e)e.textContent=fj([...document.querySelectorAll(cls)].reduce((s,x)=>s+rpParse(x.value),0))}
+let HB=0;
+function hppRowHtml(n){return `<tr class="hblk" data-b="${n}"><td><select class="ha" data-b="${n}">${hppEligible().map(l=>`<option value="${l.c}">${l.c} — ${l.n}</option>`).join('')}</select></td>${MONTHS.map((m,i)=>`<td><input class="hv num" data-b="${n}" data-i="${i}" inputmode="numeric" placeholder="0" oninput="recalcAdd()"></td>`).join('')}<td class="tot" id="t_hb${n}">0</td><td>${n>1?`<a href="#" class="hbdel" title="Hapus akun ini" onclick="delHppBlok(${n});return false">✕</a>`:''}</td></tr>`}
+function addHppBlok(){const w=$('#hblist');if(!w)return false;HB++;w.insertAdjacentHTML('beforeend',hppRowHtml(HB));recalcAdd();return false}
+function delHppBlok(n){const el=document.querySelector('.hblk[data-b="'+n+'"]');if(el)el.remove();recalcAdd();return false}
+function kodePrev(){const e=$('#pc');if(!e)return;e.value=kodeProyek(($('#pcl')||{}).value,($('#pjk')||{}).value,($('#pn')||{}).value,($('#py')||{}).value)}
+function recalcAdd(){const nv=[...document.querySelectorAll('.nv')].reduce((s,x)=>s+rpParse(x.value),0);let hp=0;
+  document.querySelectorAll('.hblk').forEach(bl=>{const t=[...bl.querySelectorAll('.hv')].reduce((s,x)=>s+rpParse(x.value),0);hp+=t;const e=$('#t_hb'+bl.dataset.b);if(e)e.textContent=fj(t)});
+  const sn=$('#t_nv'),sh=$('#t_hpp'),sm=$('#t_mrg');if(sn)sn.textContent=fj(nv);if(sh)sh.textContent=fj(hp);
+  if(sm)sm.innerHTML=nv?`${fj(nv-hp)} <span style="font-weight:400;color:#6b7a75">(${fp((nv-hp)/nv)})</span>`:'—'}
+const mBulan=(cls,ph)=>`<div class="mg">${MONTHS.map((m,i)=>`<label>${m}<input class="${cls} num" data-i="${i}" inputmode="numeric" placeholder="${ph||'0'}" oninput="totIn('.${cls}','#t_${cls}')"></label>`).join('')}</div><div class="mtot">Total setahun <b id="t_${cls}">0</b></div>`;
 function renderDemo(){const d=$('#demo');
   d.innerHTML=`<b>Demo (bukan bagian aplikasi)</b>
   <label>Peran <select data-chg="role">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${k===S.role?'selected':''}>${v}</option>`).join('')}</select></label>
   <label>Skenario data <select data-chg="sc"><option value="B" ${S.sc==='B'?'selected':''}>Dengan realisasi — tahun berjalan, Jan–Mar 2027 (5 Apr 2027)</option><option value="A" ${S.sc==='A'?'selected':''}>Tanpa realisasi — awal penyusunan 2027 (12 Des 2026)</option></select></label>
   <label>MCP Jurnal <select data-chg="mcp"><option value="1" ${S.mcp?'selected':''}>Tersedia</option><option value="0" ${S.mcp?'':'selected'}>Tidak tersedia</option></select></label>
   <label>Layar <select data-chg="auth">${[['','Aplikasi'],['masuk','Masuk'],['lupa','Lupa kata sandi'],['aktivasi','Aktivasi akun'],['setel','Setel ulang kata sandi'],['tautan','Tautan tidak berlaku']].map(([v,t])=>`<option value="${v}" ${v===(S.auth||'')?'selected':''}>${t}</option>`).join('')}</select></label>
-  <span class="sp"></span><span>Mockup v1.0 rev. 4 (usulan) · acuan PRD v1.0 rev. 12 &amp; SRS v1.0 rev. 13 · semua angka ilustrasi</span>`}
+  <span class="sp"></span><span>Mockup v1.0 rev. 7 (usulan) · acuan PRD v1.0 rev. 20 &amp; SRS v1.0 rev. 21 · semua angka ilustrasi</span>`}
 function renderSide(){let o=`<div class="logo"><img src="${LOGO}" alt="HALOTEC Indonesia"><div class="app">Hi<b>Budget</b></div></div><div class="nav">`,np=pendingCount();
   NAV.forEach(n=>{if(n[0]==='g'){o+=`<div class="nav-g">${n[1]}</div>`;return}
     if(!n[2].split(' ').includes(R()))return;
@@ -1189,13 +1305,13 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if
   else if(a==='submitAnnual'){S.annual.status='menunggu_mk';S.annual.note='';addLog(ROLES[R()],'Mengajukan Anggaran Tahunan 2027 v1');toast('Diajukan ke GAF Manajer (tahap 1)');render()}
   else if(a==='submitKas'){const k=S.kas[S.month];k.status='diajukan';k.mk=false;k.dir=false;k.note='';addLog(ROLES[R()],`Mengajukan Anggaran Kas ${MFULL[S.month]} 2027 v1`);toast('Diajukan ke GAF Manajer dan Direktur (paralel)');render()}
   else if(a==='delKas'){S.kasManual[S.month]=(S.kasManual[S.month]||[]).filter(x=>x.id!==d.id);render()}
-  else if(a==='addKasRow')modal('Tambah baris manual',`<div class="f"><label>Jenis<select id="mt"><option value="e">Pengeluaran</option><option value="r">Penerimaan</option></select></label><label>Uraian<input id="ml" placeholder="mis. Setoran PPN masa Maret"></label><label>Minggu<select id="mw">${WK.map((w,i)=>`<option value="${i}">${w}</option>`).join('')}</select></label><label>Nilai (Rp)<input id="mv" type="number" step="0.1"></label><label>Dasar / keterangan<input id="mn" placeholder="mis. estimasi, basis bulan lalu"></label></div>`,()=>{
+  else if(a==='addKasRow')modal('Tambah baris manual',`<div class="f"><label>Jenis<select id="mt"><option value="e">Pengeluaran</option><option value="r">Penerimaan</option></select></label><label>Uraian<input id="ml" placeholder="mis. Setoran PPN masa Maret"></label><label>Minggu<select id="mw">${WK.map((w,i)=>`<option value="${i}">${w}</option>`).join('')}</select></label><label>Nilai (Rp)<input id="mv" type="text" inputmode="numeric" class="num" step="0.1"></label><label>Dasar / keterangan<input id="mn" placeholder="mis. estimasi, basis bulan lalu"></label></div>`,()=>{
     const l=$('#ml').value.trim(),v=inRp($('#mv').value);if(!l||!v){toast('Uraian dan nilai wajib diisi');return false}
     const w=[0,0,0,0];w[+$('#mw').value]=v;const mi=S.month;(S.kasManual[mi]||defManual(mi)).push({id:'mn'+Date.now(),t:$('#mt').value,label:l,note:$('#mn').value||'manual',weeks:w});toast('Baris manual ditambahkan');return true})
-  else if(a==='addAset')modal('Tambah item aset CAPEX',`<div class="f"><label>Nama item aset<input id="an"></label><label>Kategori aset<select id="ak"><option>Hardware</option><option>Kendaraan</option><option>Peralatan kantor</option><option>Peralatan teknis</option><option>Bangunan & sarana</option></select></label><label>Bulan perolehan<select id="am">${MFULL.map((m,i)=>`<option value="${i}">${m}</option>`).join('')}</select></label><label>Nilai perolehan (Rp)<input id="av" type="number" step="0.1"></label></div>`,()=>{
+  else if(a==='addAset')modal('Tambah item aset CAPEX',`<div class="f"><label>Nama item aset<input id="an"></label><label>Kategori aset<select id="ak"><option>Hardware</option><option>Kendaraan</option><option>Peralatan kantor</option><option>Peralatan teknis</option><option>Bangunan & sarana</option></select></label><label>Bulan perolehan<select id="am">${MFULL.map((m,i)=>`<option value="${i}">${m}</option>`).join('')}</select></label><label>Nilai perolehan (Rp)<input id="av" type="text" inputmode="numeric" class="num" step="0.1"></label></div>`,()=>{
     const n=$('#an').value.trim(),v=inRp($('#av').value);if(!n||!v){toast('Nama dan nilai wajib diisi');return false}
     const m=Array(12).fill(0);m[+$('#am').value]=v;S.capex.push({id:'A-'+(S.capex.length+1),n,k:$('#ak').value,m});addLog(ROLES[R()],'Menambah item aset CAPEX: '+n);toast('Item aset ditambahkan');return true})
-  else if(a==='addInv'){const k=d.k;modal('Tambah rencana invoice — '+KAT[k],`<div class="f"><label>Proyek / pelanggan<input id="in" placeholder="mis. Autogate Terminal K"></label><label>Nilai invoice (Rp)<input id="iv" type="number" step="0.1"></label><label>Bulan terbit<select id="im">${MONTHS.map((m,i)=>`<option value="${i}">${MFULL[i]} 2027</option>`).join('')}</select></label><label>Pola tertagih<select id="ip"><option value="1">55% bulan terbit · 35% bulan berikut · 10% dua bulan berikut</option><option value="2">100% bulan terbit</option><option value="0">Kosong — jadwalkan manual</option></select></label></div>`,()=>{
+  else if(a==='addInv'){const k=d.k;modal('Tambah rencana invoice — '+KAT[k],`<div class="f"><label>Proyek / pelanggan<input id="in" placeholder="mis. Autogate Terminal K"></label><label>Nilai invoice (Rp)<input id="iv" type="text" inputmode="numeric" class="num" step="0.1"></label><label>Bulan terbit<select id="im">${MONTHS.map((m,i)=>`<option value="${i}">${MFULL[i]} 2027</option>`).join('')}</select></label><label>Pola tertagih<select id="ip"><option value="1">55% bulan terbit · 35% bulan berikut · 10% dua bulan berikut</option><option value="2">100% bulan terbit</option><option value="0">Kosong — jadwalkan manual</option></select></label></div>`,()=>{
     const n=$('#in').value.trim(),v=inRp($('#iv').value),mi=+$('#im').value,pol=$('#ip').value;
     if(!n||!v){toast('Proyek dan nilai wajib diisi');return false}
     const arr=Array(12).fill(0);
@@ -1215,7 +1331,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if
       const c=$('#rv').value,x=REV_EXTRA.find(y=>y[0]===c);
       REV.push({c:x[0],n:x[1],v:{co:0,kt:0,cm:0,ld:0}});S.rev[x[0]]={};KATS.forEach(k=>S.rev[x[0]][k]=zero());
       addLog(ROLES[R()],`Menambah akun penjualan ${x[0]} — ${x[1]}`);toast('Akun penjualan ditambahkan');return true})}
-  else if(a==='addCyRow')modal('Tambah baris pajak / setoran lain',`<div class="f"><label>Uraian<input id="cn" placeholder="mis. Setoran PPh Badan"></label><label>Nilai (Rp)<input id="cv" type="number" step="0.1"></label><label>Bulan pembayaran<select id="cm2">${MONTHS.map((m,i)=>`<option value="${i}">${MFULL[i]} 2027</option>`).join('')}</select></label></div>`,()=>{
+  else if(a==='addCyRow')modal('Tambah baris pajak / setoran lain',`<div class="f"><label>Uraian<input id="cn" placeholder="mis. Setoran PPh Badan"></label><label>Nilai (Rp)<input id="cv" type="text" inputmode="numeric" class="num" step="0.1"></label><label>Bulan pembayaran<select id="cm2">${MONTHS.map((m,i)=>`<option value="${i}">${MFULL[i]} 2027</option>`).join('')}</select></label></div>`,()=>{
     const n=$('#cn').value.trim(),v=inRp($('#cv').value);if(!n||!v){toast('Uraian dan nilai wajib diisi');return false}
     const m=Array(12).fill(0);m[+$('#cm2').value]=v;S.cy.tax.push({id:'tx'+(S.cy.tax.length+1),label:n,m});toast('Baris ditambahkan');return true})
   else if(a==='addRule'){const opts=Object.keys(G).map(sec=>`<optgroup label="${SEC[sec]}">${G[sec].map(g=>`<option value="${g.l.map(l=>l[0]).join('|')}">${g.c} — ${g.n} (${g.l.length} akun)</option>`+g.l.map(l=>`<option value="${l[0]}">&nbsp;&nbsp;${l[0]} — ${l[1]}</option>`).join('')).join('')}</optgroup>`).join('');
@@ -1311,8 +1427,34 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if
   else if(a==='reopenKas'){const i=+d.i;modal('Buka kembali Anggaran Kas '+MFULL[i]+' 2027',`<div class="f"><label>Alasan membuka kembali (wajib)<textarea id="rk" rows="3" placeholder="Tulis alasan…"></textarea></label><div class="sticky-note">Dokumen kembali berstatus Disetujui dan dapat disesuaikan Asisten Manajer Finance.</div></div>`,()=>{
     const v=$('#rk').value.trim();if(!v){toast('Alasan wajib diisi');return false}
     S.kas[i].status='disetujui';addLog(ROLES[R()],`Membuka kembali Anggaran Kas ${MFULL[i]} 2027: ${v}`);toast('Anggaran Kas '+MFULL[i]+' dibuka kembali');return true})}
-  else if(a==='addProj')modal('Tambah proyek',`<div class="f"><label>Nama proyek<input id="pn"></label><label>Kategori penjualan 2027<select id="pk">${KATS.map(k=>`<option value="${k}">${KAT[k]}</option>`).join('')}</select></label><label>Produk di Jurnal (kosong bila belum ada)<input id="pj" placeholder="mis. Autogate Terminal K"></label></div>`,()=>{
-    const n=$('#pn').value.trim();if(!n){toast('Nama proyek wajib diisi');return false}S.proj.push({c:'P-27-'+String(S.proj.length).padStart(2,'0'),n,jr:$('#pj').value.trim()||'—',jk:$('#pj').value.trim()?'Autogate':'—',kat:$('#pk').value,y:'2027'});toast('Proyek ditambahkan');return true})
+  else if(a==='setTarget')modal('Target Penjualan '+S.yr,`<div class="f"><label>Target Penjualan (Rp, tanpa PPN)<input id="tg" class="num" inputmode="numeric" value="${S.target?fj(S.target):''}" placeholder="mis. 25.000.000.000"></label><div class="sticky-note">Satu nilai per tahun; tidak dipecah per bulan atau kategori. Perubahan tercatat di Log Audit (nilai lama → nilai baru). Kosongkan untuk menghapus target.</div></div>`,()=>{
+    const raw=$('#tg').value.replace(/\./g,'').replace(/,/g,'.').trim(),v=raw===''?null:Number(raw);if(v!==null&&(!isFinite(v)||v<0)){toast('Nilai tidak sah');return false}
+    const old=S.target;S.target=v===null?null:v/1e6;addLog(ROLES[R()],`Mengubah Target Penjualan ${S.yr}: ${old?fj(old):'kosong'} → ${S.target?fj(S.target):'kosong'}`);toast('Target Penjualan disimpan');return true})
+  else if(a==='nilaiProj'){const p=S.proj[+d.i];modal('Nilai proyek — '+p.c+' '+esc(p.n),`<div class="hint" style="font-size:12px;color:#6b7a75;margin-bottom:10px">Nilai proyek per bulan (Rp, tanpa PPN). Bukan realisasi Jurnal. ${p.kat==='ld'?'Proyek <b>Leads</b>: nilai tersimpan tetapi tidak masuk rencana Laba Rugi dan Anggaran Kas.':'Rencana penjualan Laba Rugi dan Anggaran Kas ikut berubah.'}</div>${MONTHS.map((m,i)=>'').join('')}<div class="mg">${MONTHS.map((m,i)=>`<label>${m}<input class="nv num" data-i="${i}" inputmode="numeric" value="${fj(p.m[i])}" oninput="totIn('.nv','#t_nv')"></label>`).join('')}</div><div class="mtot">Total setahun <b id="t_nv">${fj(sum(p.m))}</b></div>`,()=>{
+    const m=[...document.querySelectorAll('.nv')].map(x=>Number(x.value.replace(/\./g,'').replace(/,/g,'.')||0)/1e6);if(m.some(x=>!isFinite(x)||x<0)){toast('Nilai tidak sah');return false}
+    p.m=m;rebuildRev();rebuildHpp();addLog(ROLES[R()],`Mengubah nilai proyek ${p.c} ${p.n}`);toast('Nilai proyek disimpan');return true});mwide(820)}
+  else if(a==='hppProj'){const p=S.proj[+d.i],el=hppEligible();modal('HPP proyek — '+p.c+' '+esc(p.n),`<div class="sticky-note" style="margin-bottom:6px">Biaya proyek per akun HPP (5-xxxxx) dan bulan, Rp tanpa PPN. ${p.kat==='ld'?'Proyek <b>Leads</b>: biaya tersimpan tetapi <b>tidak masuk</b> rencana Laba Rugi dan Anggaran Kas.':'Rencana HPP Laba Rugi dan Anggaran Kas ikut berubah.'} HPP yang tidak melekat ke satu proyek (mis. gaji tim bersama, pajak) diisi sebagai <b>HPP umum</b> di tab HPP.</div><div style="overflow:auto;max-height:55vh"><table style="font-size:11px"><thead><tr><th style="text-align:left">Akun</th>${MONTHS.map(m=>`<th>${m}</th>`).join('')}</tr></thead><tbody>${el.map(l=>`<tr><td style="white-space:nowrap">${l.c} ${l.n}</td>${MONTHS.map((m,i)=>`<td><input class="hp num" data-a="${l.c}" data-i="${i}" inputmode="numeric" style="width:78px;text-align:right" value="${(p.h&&p.h[l.c]&&p.h[l.c][i])?fj(p.h[l.c][i]):''}" placeholder="0"></td>`).join('')}</tr>`).join('')}</tbody></table></div>`,()=>{
+    const h={};document.querySelectorAll('.hp').forEach(x=>{const v=rpParse(x.value);if(!isFinite(v)||v<0){h.__bad=1}else{(h[x.dataset.a]=h[x.dataset.a]||zero())[+x.dataset.i]=v}});if(h.__bad){toast('Nilai tidak sah');return false}
+    const old=sum(hppProjArr(p));Object.keys(h).forEach(k=>{if(!sum(h[k]))delete h[k]});p.h=h;rebuildHpp();addLog(ROLES[R()],`Mengubah HPP proyek ${p.c} ${p.n}: ${fj(old)} → ${fj(sum(hppProjArr(p)))}`);toast('HPP proyek disimpan');return true});mwide(1180)}
+  else if(a==='addProj'){HB=0;modal('Tambah proyek',`<div class="f3"><label><span>Nama client <b style="color:var(--bad)">*</b></span><input id="pcl" placeholder="mis. JICT" oninput="kodePrev()"></label><label><span>Jenis proyek <b style="color:var(--bad)">*</b></span><select id="pjk" onchange="kodePrev()">${JENIS.map(j=>`<option value="${j}">${j}</option>`).join('')}</select></label><label><span>Nama proyek <b style="color:var(--bad)">*</b></span><input id="pn" placeholder="mis. JAGS" oninput="kodePrev()"></label><label>Tahun<input id="py" value="${S.yr}" inputmode="numeric" oninput="kodePrev()"></label></div>
+    <div class="f3" style="grid-template-columns:2fr 1fr 1.2fr;margin-top:10px"><label>Kode proyek (otomatis, tag Jurnal)<input id="pc" readonly style="background:#f3f6f5;font-family:ui-monospace,Menlo,monospace;font-size:11px"></label><label>Kategori penjualan ${S.yr}<select id="pk">${KATS.map(k=>`<option value="${k}">${KAT[k]}</option>`).join('')}</select></label><label>Produk di Jurnal<input id="pj" placeholder="kosong bila belum ada di Jurnal"></label></div>
+    <div class="sticky-note" style="margin-top:8px">Kode disusun dari <b>Client, Jenis proyek, Nama proyek, dan Tahun</b> menjadi <span class="mono">#Client_Jenis_Nama_Tahun</span> (mis. <span class="mono">#JICT_Maintenance_JAGS_2027</span>; tiap bagian digabung tanpa spasi, seperti <span class="mono">#PTSemenPadang_Autogate_Terminal3_2027</span>), mengikuti pola tag yang sudah dipakai Halotec di Jurnal, dan dipakai sebagai <b>tag transaksi di Mekari Jurnal</b>. Invoice dan biaya proyek yang diberi tag ini dapat dipisahkan per proyek dan ditarik kembali ke HiBudget, sehingga penjualan dan HPP punya realisasi per proyek. Kode harus unik dan tidak diubah setelah dipakai di Jurnal.</div>
+    ${canEditNilaiProyek()?`<div class="msec"><h4>Rencana proyek per bulan <span style="font-weight:400;font-size:12px">— opsional, Rp tanpa PPN</span></h4><div class="hint">Kosong = proyek bernilai 0 dan dapat diisi kemudian. Nilai proyek menjadi rencana penjualan Laba Rugi dan Anggaran Kas (kecuali Leads). Satu proyek boleh memakai <b>beberapa akun HPP</b> — tambahkan satu baris per akun.</div>
+    <div style="overflow:auto"><table class="ptbl"><thead><tr><th>Baris</th>${MONTHS.map(m=>`<th>${m}</th>`).join('')}<th class="tot">Total</th><th></th></tr></thead>
+    <tbody><tr><td class="lbl">Nilai proyek<br><span style="font-weight:400;color:#6b7a75">(penjualan)</span></td>${MONTHS.map((m,i)=>`<td><input class="nv num" data-i="${i}" inputmode="numeric" placeholder="0" oninput="recalcAdd()"></td>`).join('')}<td class="tot" id="t_nv">0</td><td></td></tr>
+    <tr class="sep"><td colspan="15"></td></tr></tbody>
+    <tbody id="hblist">${hppRowHtml(++HB)}</tbody>
+    <tbody><tr class="res"><td class="lbl">Total HPP proyek</td><td colspan="12"></td><td class="tot" id="t_hpp">0</td><td></td></tr>
+    <tr><td class="lbl">Margin rencana</td><td colspan="12"></td><td class="tot" id="t_mrg">—</td><td></td></tr></tbody></table></div>
+    <button class="btn sm" style="margin-top:8px" onclick="return addHppBlok()">+ Tambah akun HPP</button></div>`:''}`,()=>{
+    const cl=$('#pcl').value.trim(),jk=$('#pjk').value,n=$('#pn').value.trim(),yy=$('#py').value.trim()||String(S.yr);
+    if(!cl){toast('Nama client wajib diisi');return false}
+    if(!n){toast('Nama proyek wajib diisi');return false}
+    const kd=kodeProyek(cl,jk,n,yy);
+    if(S.proj.some(x=>x.c.toLowerCase()===kd.toLowerCase())){toast('Kode proyek sudah dipakai: '+kd);return false}
+    const m=zero();document.querySelectorAll('.nv').forEach(x=>{m[+x.dataset.i]=Number(x.value.replace(/\./g,'').replace(/,/g,'.')||0)/1e6});
+    const h={};document.querySelectorAll('.hblk').forEach(bl=>{const ak=bl.querySelector('.ha').value,arr=zero();bl.querySelectorAll('.hv').forEach(x=>{arr[+x.dataset.i]=rpParse(x.value)});if(sum(arr)>0)h[ak]=addA(h[ak]||zero(),arr)});
+    S.proj.push({id:kd,c:kd,cl,n,jr:$('#pj').value.trim()||'—',jk,kat:$('#pk').value,y:yy,akun:AKJ[jk]||'4-40000',m,h});rebuildRev();rebuildHpp();addLog(ROLES[R()],`Menambah proyek ${n} dengan kode ${kd} (tag Jurnal); ${Object.keys(h).length} akun HPP`);toast('Proyek ditambahkan: '+kd);return true});mwide(canEditNilaiProyek()?1300:620)}
 });
 /* ===== Event: ubah ===== */
 document.addEventListener('change',e=>{const el=e.target.closest('[data-chg]');if(!el)return;const d=el.dataset,k=d.chg,v=el.value;
@@ -1321,6 +1463,7 @@ document.addEventListener('change',e=>{const el=e.target.closest('[data-chg]');i
   else if(k==='ccf'){S.tab.ccf=+v;if((S.tab.cct??cccEnd())<+v)S.tab.cct=+v;render()}
   else if(k==='cct'){S.tab.cct=+v;if((S.tab.ccf??0)>+v)S.tab.ccf=+v;render()}
   else if(k==='role'){S.role=v;render()}else if(k==='sc'){setScenario(v);render()}else if(k==='mcp'){S.mcp=v==='1';render()}
+  else if(k==='hppU'){S.hppU[d.c][+d.m]=inRp(v);rebuildHpp();if(S.annual.status==='berlaku')addLog(ROLES[R()],`Mengubah HPP umum setelah berlaku: ${d.c} ${MONTHS[+d.m]} → ${fj(inRp(v))}`);render()}
   else if(k==='bud'){S.bud[d.c][+d.m]=inRp(v);if(S.annual.status==='berlaku')addLog(ROLES[R()],`Mengubah anggaran tahunan setelah berlaku: ${d.c} ${MONTHS[+d.m]} → ${fj(inRp(v))}`);render()}
   else if(k==='rev'){S.rev[d.c][d.k][+d.m]=inRp(v);render()}
   else if(k==='capex'){S.capex.find(c=>c.id===d.c).m[+d.m]=inRp(v);render()}
@@ -1335,10 +1478,9 @@ document.addEventListener('change',e=>{const el=e.target.closest('[data-chg]');i
   else if(k==='userCak'){const u=S.users[+d.i],lama=u.cak;u.cak=v;addLog(ROLES[R()],`Mengubah cakupan ${u.n} dari ${CAKUP[lama]} menjadi ${CAKUP[v]}`);toast(`Cakupan ${u.n}: ${CAKUP[v]}`);render()}
   else if(k==='userRole'){const u=S.users[+d.i],lama=u.r;u.r=v;addLog(ROLES[R()],`Mengubah peran ${u.n} dari ${ROLES[lama]} menjadi ${ROLES[v]}`);toast(`Peran ${u.n} diubah menjadi ${ROLES[v]}`);render()}
   else if(k==='projKat'){const p=S.proj[+d.i],old=p.kat;
-    if(old!==v&&p.m){S.rev[p.akun][old]=S.rev[p.akun][old].map((x,m)=>r1(x-p.m[m]));S.rev[p.akun][v]=S.rev[p.akun][v].map((x,m)=>r1(x+p.m[m]))}
-    p.kat=v;
-    addLog(ROLES[R()],`Memindahkan proyek ${p.c} — ${p.n} dari ${KAT[old]} ke ${KAT[v]}; target penjualan ${fj(sum(p.m))} ikut dipindahkan pada akun ${p.akun}`);
-    toast(`${p.n}: anggaran ${fj(sum(p.m))} dipindahkan ke ${KAT[v].split(' (')[0]}`);render()}
+    p.kat=v;rebuildRev();rebuildHpp();
+    addLog(ROLES[R()],`Memindahkan proyek ${p.c} — ${p.n} dari ${KAT[old]} ke ${KAT[v]}; nilai proyek ${fj(sum(p.m))} dan HPP proyek ${fj(sum(hppProjArr(p)))} ikut dipindahkan pada akun ${p.akun}${v==='ld'?' (Leads tidak masuk rencana Laba Rugi)':''}`);
+    toast(`${p.n}: nilai proyek dan HPP proyek dipindahkan ke ${KAT[v].split(' (')[0]}`);render()}
   else if(k==='coaq'){S.tab.q=v;render();const i=$('[data-chg="coaq"]');if(i){i.focus();i.setSelectionRange(v.length,v.length)}}});
 /* ===== Boot ===== */
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.fs){S.fs=false;try{document.fullscreenElement&&document.exitFullscreen()}catch(err){}render()}});

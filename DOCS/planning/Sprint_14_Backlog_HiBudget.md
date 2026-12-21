@@ -1,8 +1,8 @@
 # Sprint 14 Backlog — HiBudget: Target Penjualan, Nilai Proyek, dan Pencapaian
 
 **Tanggal** : 2026-12-19 (revisi 16:15) · **Pelaksana** : Claude Code · **Kondisi kode acuan** : `main` terbaru (jalankan `git pull` lebih dulu)
-**Status** : **SIAP DIKERJAKAN** — seluruh pertanyaan dan konfirmasi (K1 … K3) terjawab pemilik produk (19 Des 2026). Menggantikan versi PR #69 yang memakai model "nilai proyek = sumber target".
-**Acuan** : PRD v1.0 rev. 18 (FR-04a, FR-08, FR-12, FR-13, BR-11) · SRS v1.0 rev. 19 (API-07, API-16, API-18, ENT-09, ENT-15, RUL-01, RUL-12, RUL-22, RUL-26, RUL-27) · K-26, K-35, K-51, K-53, K-54 · Sprint 13 (US-79)
+**Status** : **SELESAI** — US-83 … US-91 dibangun dan digabung ke `main` (19–20 Des 2026). Tindak lanjut manual di bagian "Hasil pembangunan". Menggantikan versi PR #69 yang memakai model "nilai proyek = sumber target".
+**Acuan** : PRD v1.0 rev. 18 (kini rev. 19) (FR-04a, FR-08, FR-12, FR-13, BR-11) · SRS v1.0 rev. 19 (kini rev. 20) (API-07, API-16, API-18, ENT-09, ENT-15, RUL-01, RUL-12, RUL-22, RUL-26, RUL-27) · K-26, K-35, K-51, K-53, K-54 · Sprint 13 (US-79)
 **Cara kerja** : mengikuti `Backlog_dan_Sprint_HiBudget_v1.0.md`; K-45 (tiap US satu commit, satu sprint satu PR)
 
 ## Latar belakang
@@ -214,6 +214,20 @@ Urutan disengaja: US-83 dan US-84 mengganti teks lebih dulu; US-85 dan US-86 men
 **Uji:** uji skrip pada basis data uji dengan dokumen draf dan berlaku; idempotensi.
 
 ---
+
+## Hasil pembangunan (dicatat 20 Des 2026)
+Sumber: `CHANGELOG.md` dan `issues/2026-12-19_catatan-teknis-sprint-14.md`. Seluruh sembilan cerita selesai; dokumen acuan diselaraskan (PRD rev. 19, SRS rev. 20, Mockup rev. 6, K-55 … K-57).
+
+| Hal | Keputusan teknis Claude Code |
+| :--- | :--- |
+| Proyeksi (US-86) | Memakai `annual_budget_line` sebagai proyeksi (`apps/api/src/proyek/proyeksi.ts`); pembaca lain tidak berubah, versi lama tetap |
+| Versi baru dokumen (US-85) | Kode belum punya alur versi baru, sehingga Target Penjualan belum tersalin ke versi baru; kolom `sales_target` melekat pada baris dokumen |
+| API RUL-12 | Nama field tetap `anggaran`; teks layar "nilai proyek kategori" |
+| Lembar Excel | Nama "Target Penjualan" dipertahankan walau isinya nilai proyek (Q-43: usul ganti "Nilai Proyek") |
+| Hak (US-89) | Menambah proyek tetap `kelola_master` (AMF); nilai awal ikut hak `ubah_nilai_proyek` (Q-44) |
+| US-91 | Skrip, bukan migrasi: `pnpm -F api db:kosongkan-penjualan -- --tulis`; tidak otomatis saat deploy |
+
+**Tindak lanjut manual:** (1) jalankan skrip US-91 pada dokumen draf 2027 setelah deploy; (2) migrasi `20261219100000_us_85_target_penjualan` lewat `prisma migrate deploy`; (3) perbandingan visual 1440 px terhadap mockup rev. 6 (juga Sprint 13); (4) bahas Q-43 dan Q-44.
 
 ## Definition of Done sprint
 - `pnpm lint && pnpm test && pnpm -F api test:e2e && pnpm -F web build` lolos.
